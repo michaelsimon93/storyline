@@ -10,7 +10,7 @@ const DARK = "#07080b";
 // A few real primaries: the lightest, a mid-tone, a dark, and the extremes.
 const TEAMS: Record<string, string> = {
   LAL_gold: "#fdb927", UTA_yellow: "#f9a01b", MIA_red: "#98002e", BOS_green: "#007a33",
-  GSW_blue: "#1d428a", ATL_red: "#e03a3e", SAS_silver: "#c4ced4", BKN_black: "#000000", WHITE: "#ffffff",
+  GSW_blue: "#1d428a", POR_red: "#e03a3e", SAS_silver: "#c4ced4", BKN_black: "#000000", WHITE: "#ffffff",
 };
 
 describe("textOnTeamColor", () => {

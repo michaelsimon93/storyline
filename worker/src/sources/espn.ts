@@ -72,6 +72,13 @@ export async function getGames(isoDate: string): Promise<EspnGame[]> {
   });
 }
 
+/** A jersey number the database can store ("0", "00", "23"), else null: a cosmetic field must not fail the ingest. */
+function jerseyOf(raw: unknown): string | null {
+  if (typeof raw !== "string" && typeof raw !== "number") return null;
+  const t = String(raw).trim();
+  return /^\d{1,2}$/.test(t) ? t : null;
+}
+
 export async function getRoster(teamEspnId: string): Promise<EspnRosterPlayer[]> {
   const data = await fetchJson<any>(`${BASE}/teams/${teamEspnId}/roster`);
   const athletes = must<any[]>(data.athletes, "roster athletes");
@@ -79,7 +86,7 @@ export async function getRoster(teamEspnId: string): Promise<EspnRosterPlayer[]>
     espnId: String(must(a.id, "athlete id")),
     fullName: must(a.fullName, "athlete name"),
     injuryStatus: mostSevere(((a.injuries ?? []) as { status?: unknown }[]).map((i) => String(i?.status ?? "")))?.raw ?? null, // all injuries, worst wins (STO-90)
-    headshotUrl: a.headshot?.href ?? null,
-    jersey: a.jersey === undefined || a.jersey === null || String(a.jersey).trim() === "" ? null : String(a.jersey).trim(),
+    headshotUrl: a.headshot?.href || null,
+    jersey: jerseyOf(a.jersey),
   }));
 }

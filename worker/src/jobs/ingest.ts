@@ -70,8 +70,11 @@ export async function ingest(
     // created in the same statement as its ESPN ID, ID first, so a team never exists without the
     // ID that finds it, and a run that loses a race to another writes nothing.
     const teamsIn = [...new Map(games.flatMap((g) => [g.home, g.away]).map((t) => [t.espnId, t])).values()]
-      .map((t) => ({ name: t.name, abbr: abbrFromEspn(t.abbr), espn: t.espnId, kalshi: kalshiFromEspn(t.abbr),
-        pc: teamColors(abbrFromEspn(t.abbr)).primary, sc: teamColors(abbrFromEspn(t.abbr)).secondary }));
+      .map((t) => {
+        const abbr = abbrFromEspn(t.abbr);
+        const { primary, secondary } = teamColors(abbr);
+        return { name: t.name, abbr, espn: t.espnId, kalshi: kalshiFromEspn(t.abbr), pc: primary, sc: secondary };
+      });
     const teamsJson = JSON.stringify(teamsIn);
     await db.query(
       `with i as (select * from jsonb_to_recordset($1) as t(name text, abbr text, espn text, kalshi text, pc text, sc text)),

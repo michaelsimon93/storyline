@@ -438,10 +438,10 @@ test("an ESPN jersey number the database can't store doesn't fail the night's in
   await ingest(d, SLATE);
   assert.equal((await lastRun(d)).status, "ok");
   const { rows } = await d.query(`select full_name, jersey_number from players
-                                   where full_name in ('Jalen Suggs', 'Anthony Black', 'Paolo Banchero') order by 1`);
+                                   where full_name in ('Jalen Suggs', 'Anthony Black', 'Franz Wagner') order by 1`);
   assert.deepEqual(rows, [
     { full_name: "Anthony Black", jersey_number: null },
+    { full_name: "Franz Wagner", jersey_number: "22" },
     { full_name: "Jalen Suggs", jersey_number: null },
-    { full_name: "Paolo Banchero", jersey_number: "5" },
   ], "an unstorable number is dropped to null (the card falls back); the rest of the roster keeps theirs");
 });
