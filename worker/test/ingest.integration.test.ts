@@ -830,6 +830,19 @@ describe("team colors and jersey numbers (STO-148)", () => {
     assert.deepEqual(p, { jersey_number: null, headshot_url: null });
   });
 
+  // Attacks the deploy path: teams stored before this migration have null colors, and only the refresh
+  // update (not the insert) can fill them. A refresh that skipped colors would leave every live team blank.
+  test("teams stored before the migration (null colors) get their colors on the next ingest", { skip }, async () => {
+    restore();
+    restore = installFetch(slateRoutes).restore;
+    await db!.query(`update teams set primary_color = null, secondary_color = null`);
+    await ingest(db!, "2026-11-13");
+    assert.deepEqual((await read()).teams, [
+      { abbr: "MIL", primary_color: "#00471B", secondary_color: "#EEE1C6" },
+      { abbr: "ORL", primary_color: "#0077C0", secondary_color: "#C4CED4" },
+    ]);
+  });
+
   test("the database refuses a malformed color or number", { skip }, async () => {
     await assert.rejects(db!.query(`update teams set primary_color = 'gold'`), /check constraint/);
     await assert.rejects(db!.query(`update players set jersey_number = '123'`), /check constraint/);

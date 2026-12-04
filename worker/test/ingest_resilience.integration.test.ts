@@ -419,3 +419,29 @@ test("a replay doesn't mark a finished game or a later game as postponed", { ski
   await ingest(d, "2026-11-15");
   assert.deepEqual((await gamesBySlate(d)).map((g) => g.status), ["final", "scheduled", "scheduled"]);
 });
+
+// ------------------------------------------------------------------ odd ESPN jersey numbers (STO-148)
+
+// Attacks: one jersey value from ESPN that the players_jersey_number check refuses (3 digits, a letter)
+// fails the whole night's ingest, against this file's rule that messy ESPN data must not.
+test("an ESPN jersey number the database can't store doesn't fail the night's ingest", { skip }, async () => {
+  const d = await db("odd_jersey");
+  useFetch((url) => {
+    if (!/\/teams\/19\/roster$/.test(url.pathname)) return undefined;
+    const body = structuredClone(fixture("espn-roster-19.json")) as { athletes: { fullName: string; jersey?: unknown }[] };
+    for (const a of body.athletes) {
+      if (a.fullName === "Jalen Suggs") a.jersey = "100";
+      if (a.fullName === "Anthony Black") a.jersey = "0A";
+    }
+    return json(body);
+  });
+  await ingest(d, SLATE);
+  assert.equal((await lastRun(d)).status, "ok");
+  const { rows } = await d.query(`select full_name, jersey_number from players
+                                   where full_name in ('Jalen Suggs', 'Anthony Black', 'Paolo Banchero') order by 1`);
+  assert.deepEqual(rows, [
+    { full_name: "Anthony Black", jersey_number: null },
+    { full_name: "Jalen Suggs", jersey_number: null },
+    { full_name: "Paolo Banchero", jersey_number: "5" },
+  ], "an unstorable number is dropped to null (the card falls back); the rest of the roster keeps theirs");
+});
