@@ -22,7 +22,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 ## 1. Structure
 
 - **Three layers.**
-  - **Tokens:** one tokens file (path set in STO-42).
+  - **Tokens:** `web/app/tokens.css` (CSS variables, exposed to Tailwind v4 via `@theme inline`). See [ADR-026](decisions/026-design-system-shadcn-tokens-dev-catalog.md).
   - **Building blocks:** shadcn, restyled, in `web/components/ui`.
   - **Storyline components:** `web/components/storyline`.
 - **Screens only put components together.** No colors, sizes or one-off styles in screen files. A missing look means a missing variant on a component.
@@ -32,7 +32,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 
 ## 2. Tokens
 
-**No raw color codes outside the tokens file.** A CI check is planned with STO-42; until it exists, `ui-reviewer` enforces this. Use tokens by meaning, never by hue: a "win" is `--win` even where another green would look the same. Dark theme only.
+**No raw color codes outside the tokens file.** CI enforces it: `npm run check:colors` in `web/` (allowlist in `web/scripts/check-raw-colors.mjs`). Use tokens by meaning, never by hue: a "win" is `--win` even where another green would look the same. Dark theme only.
 
 ### Color
 
@@ -77,6 +77,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 | Card display: player name, line, card number, stat tiles, price numerals (24/800), YES/NO label (15) | Barlow Condensed | 700–800 | 44, 36, 34, 30, 28, 24, 22, 20, 17, 15 |
 | Titles: screen titles, empty-state and modal headings | Inter | 800, sentence case, -0.02em | 26 (modal and empty-state headings 26–28) |
 | CTAs, including "Collect $10" | Inter | 700 | 14–17 |
+| Buttons on a filled `--yes` or `--no` (primary buttons, picked YES/NO) | Inter | 700 | 19 (large text: `--text` is 3.64:1 on `--yes`, 4.03:1 on `--no`) |
 | Body: blurbs, metadata, labels, inputs | Inter | 400–700 | 17 (inputs), 15, 14, 13, 12, 11 |
 
 - Barlow stays on cards for identity. Everything else that was Barlow is now Inter.
@@ -280,7 +281,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 ## 8. Decided / still open
 
 **Decided** (enforced in the rules above)
-- shadcn components restyled with our tokens. `/dev/components` is the catalog. Storybook comes in v1.1 (STO-42, 43, 44).
+- shadcn components restyled with our tokens. `/dev/components` is the catalog. Storybook comes in v1.1 (STO-42, 43, 44, [ADR-026](decisions/026-design-system-shadcn-tokens-dev-catalog.md)).
 - One `StoryCard` with a `state` prop. Picks are final, one per card, $5.
 - End card in the loop. "Done" means seen all 10, not picked all 10 (STO-16, 20).
 - "Ruled out" never refunds until the market voids (STO-14, ADR-004).

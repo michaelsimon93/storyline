@@ -1,6 +1,28 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter/index.css";
+@import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/barlow-condensed/800.css";
+@import "./tokens.css";
 
 body {
-  background: #07080b;
-  color: #f4f5f7;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+/* One focus ring for every interactive element (design.md §7). */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Reduced motion: opacity only, no slide, scale or shimmer (design.md §2 Motion). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-property: opacity !important;
+    scroll-behavior: auto !important;
+  }
 }
