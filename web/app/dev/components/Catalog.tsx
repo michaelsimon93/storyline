@@ -20,8 +20,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 const SWATCHES = [
-  "bg", "surface", "surface-2", "surface-raised", "border", "yes", "yes-soft", "yes-border", "no", "no-soft",
-  "no-border", "reward", "reward-deep", "win", "loss", "void",
+  "bg", "surface", "surface-2", "surface-raised", "border", "border-subtle", "divider-idle",
+  "text", "text-2", "text-3", "text-muted", "text-disabled",
+  "yes", "yes-soft", "yes-border", "yes-text", "no", "no-soft", "no-border", "no-text",
+  "reward", "reward-light", "reward-ink", "reward-soft", "reward-border", "reward-deep",
+  "win", "loss", "void", "error", "glass-bg", "glass-border", "scrim",
 ] as const;
 
 export function Catalog() {
@@ -45,9 +48,17 @@ export function Catalog() {
         </div>
       </Section>
 
+      <Section title="Glass, scrim and sheen">
+        <div className="relative h-24 overflow-hidden rounded-tile bg-surface-raised">
+          <div className="sheen absolute inset-0" />
+          <div className="glass absolute inset-x-4 bottom-3 grid h-11 place-items-center rounded-tile text-[13px]">Glass</div>
+        </div>
+        <div className="grid h-12 place-items-center rounded-tile bg-scrim text-[13px] text-text-3">Scrim over --bg</div>
+      </Section>
+
       <Section title="Type">
         <p className="font-display text-[44px] leading-none font-extrabold uppercase">Barlow 44</p>
-        <p className="font-display text-[24px] font-extrabold">48¢</p>
+        <p className="font-display text-[24px] font-extrabold">48%</p>
         <p className="text-[26px] font-extrabold tracking-[-0.02em]">Inter title, sentence case</p>
         <p className="text-[15px]">Inter body 15. Supporting copy lives here.</p>
         <p className="text-[11px] text-text-muted">Inter 11, the smallest allowed.</p>
@@ -61,6 +72,14 @@ export function Catalog() {
           <Button variant="secondary" disabled>Disabled</Button>
           <Button variant="ghost">Ghost</Button>
           <Button variant="reward">Collect $10</Button>
+          <Button variant="reward" disabled>Collect $10</Button>
+          <Button variant="ghost" disabled>Ghost</Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="sm">Small</Button>
+          <Button shape="control">Control corners</Button>
+          <Button variant="secondary" size="icon" aria-label="Icon only">+</Button>
+          <Button variant="secondary" size="icon" aria-label="Icon only, disabled" disabled>+</Button>
         </div>
       </Section>
 
@@ -77,6 +96,10 @@ export function Catalog() {
           <Button variant="yes" shape="control" className="flex-1" disabled>YES</Button>
           <Button variant="no" shape="control" className="flex-1" disabled>NO</Button>
         </div>
+        <div className="flex gap-3">
+          <Button variant="yes" shape="control" className="flex-1" aria-pressed disabled>✓ YES</Button>
+          <Button variant="no" shape="control" className="flex-1" aria-pressed disabled>✓ NO</Button>
+        </div>
       </Section>
 
       <Section title="Input + Label: resting, error, disabled">
@@ -90,6 +113,10 @@ export function Catalog() {
           <p id="dev-email-err" aria-live="polite" className="min-h-4 text-[13px] text-error">
             {invalid ? "That doesn't look like an email." : ""}
           </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="dev-long">Long value</Label>
+          <Input id="dev-long" defaultValue="A very long display name that keeps going past the edge of the field" />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="dev-off">Disabled</Label>

@@ -22,7 +22,7 @@ export function TabBar() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-14 items-center justify-center px-1 text-sm",
+                  "flex min-h-14 items-center justify-center px-1 text-sm focus-visible:outline-offset-[-2px]",
                   active ? "font-bold text-text" : "text-text-muted",
                 )}
               >

@@ -20,5 +20,5 @@ For the catalog: **a hidden `/dev/components` page now** versus **Storybook now*
 
 ## Consequences
 - Screens never carry one-off styles. A missing look means a missing variant on a component.
-- Filled YES/NO buttons use 19px bold text, because light text on `--yes` and `--no` is about 4:1 (design.md §7). The color-contrast test enforces the 4.5:1 and 3:1 pairs.
+- Filled YES/NO buttons use 19px bold text, because `--text` on `--yes` is 3.64:1 and on `--no` 4.03:1 (design.md §7). The color-contrast test enforces the 4.5:1 and 3:1 pairs.
 - Reversing this means restyling every component, so it's recorded here.

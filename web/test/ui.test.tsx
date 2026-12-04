@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 describe("Button", () => {
@@ -20,6 +21,8 @@ describe("Button", () => {
 describe("Dialog", () => {
   function setup() {
     render(
+      <>
+        <button>Outside</button>
       <Dialog>
         <DialogTrigger asChild><Button>Open</Button></DialogTrigger>
         <DialogContent>
@@ -27,7 +30,8 @@ describe("Dialog", () => {
           <DialogDescription>Body</DialogDescription>
           <Button>Inside</Button>
         </DialogContent>
-      </Dialog>,
+      </Dialog>
+      </>,
     );
   }
 
@@ -40,6 +44,9 @@ describe("Dialog", () => {
       await user.tab();
       expect(dialog).toContainElement(document.activeElement as HTMLElement);
     }
+    // Tab alone can't prove a trap (Radix loops Tab even when non-modal); moving focus outside must be undone.
+    act(() => screen.getByRole("button", { name: "Outside", hidden: true }).focus());
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
   });
 
   it("closes on Escape and returns focus to the trigger", async () => {
@@ -72,5 +79,48 @@ describe("ToggleGroup", () => {
     await user.click(screen.getByRole("radio", { name: "B" }));
     expect(screen.getByRole("radio", { name: "B" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "A" })).not.toBeChecked();
+  });
+});
+
+describe("Drawer", () => {
+  function setup() {
+    render(
+      <>
+        <button>Outside</button>
+      <Drawer>
+        <DrawerTrigger asChild><Button>Open sheet</Button></DrawerTrigger>
+        <DrawerContent>
+          <DrawerTitle>Sheet</DrawerTitle>
+          <DrawerDescription>Body</DrawerDescription>
+          <Button>Inside</Button>
+        </DrawerContent>
+      </Drawer>
+      </>,
+    );
+  }
+
+  it("traps focus: Tab never leaves the drawer", async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole("button", { name: "Open sheet" }));
+    const dialog = screen.getByRole("dialog");
+    for (let i = 0; i < 5; i++) {
+      await user.tab();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+    // Tab alone can't prove a trap (Radix loops Tab even when non-modal); moving focus outside must be undone.
+    act(() => screen.getByRole("button", { name: "Outside", hidden: true }).focus());
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it("closes on Escape and returns focus to the trigger", async () => {
+    const user = userEvent.setup();
+    setup();
+    const trigger = screen.getByRole("button", { name: "Open sheet" });
+    await user.click(trigger);
+    await user.keyboard("{Escape}");
+    // vaul keeps the sheet mounted until its close animation ends, which jsdom never fires.
+    await waitFor(() => expect(screen.getByRole("dialog", { hidden: true })).toHaveAttribute("data-state", "closed"));
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 });

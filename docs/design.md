@@ -77,6 +77,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 | Card display: player name, line, card number, stat tiles, price numerals (24/800), YES/NO label (15) | Barlow Condensed | 700–800 | 44, 36, 34, 30, 28, 24, 22, 20, 17, 15 |
 | Titles: screen titles, empty-state and modal headings | Inter | 800, sentence case, -0.02em | 26 (modal and empty-state headings 26–28) |
 | CTAs, including "Collect $10" | Inter | 700 | 14–17 |
+| Buttons on a filled `--yes` or `--no` (primary buttons, picked YES/NO) | Inter | 700 | 19 (large text: `--text` is 3.64:1 on `--yes`, 4.03:1 on `--no`) |
 | Body: blurbs, metadata, labels, inputs | Inter | 400–700 | 17 (inputs), 15, 14, 13, 12, 11 |
 
 - Barlow stays on cards for identity. Everything else that was Barlow is now Inter.

@@ -21,7 +21,7 @@ function useCarousel() {
 }
 
 // Why: Embla does the swipe physics; arrow keys and 44px buttons give a non-gesture path (design.md §7).
-export function Carousel({ className, children, ...props }: React.ComponentProps<"div">) {
+export function Carousel({ className, children, onKeyDownCapture, ...props }: React.ComponentProps<"div">) {
   const [viewportRef, api] = useEmblaCarousel({ align: "center" });
   const [canPrev, setCanPrev] = React.useState(false);
   const [canNext, setCanNext] = React.useState(false);
@@ -45,11 +45,14 @@ export function Carousel({ className, children, ...props }: React.ComponentProps
         role="region"
         aria-roledescription="carousel"
         className={cn("relative", className)}
+        {...props}
         onKeyDownCapture={(e) => {
+          onKeyDownCapture?.(e);
+          // Arrow keys move the caret in a text field; only steal them from everything else.
+          if ((e.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) return;
           if (e.key === "ArrowLeft") api?.scrollPrev();
           if (e.key === "ArrowRight") api?.scrollNext();
         }}
-        {...props}
       >
         {children}
       </div>

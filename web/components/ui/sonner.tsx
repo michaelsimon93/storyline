@@ -6,9 +6,10 @@ import { Toaster as Sonner } from "sonner";
 // Why: duration comes from --toast-duration so the token file stays the one place for it (design.md §2 Motion).
 // Sonner's live region announces politely (design.md §7).
 export function Toaster() {
-  const [duration, setDuration] = React.useState(2600);
+  const [duration, setDuration] = React.useState<number>();
   React.useEffect(() => {
-    const ms = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--toast-duration"), 10);
+    const raw = getComputedStyle(document.documentElement).getPropertyValue("--toast-duration").trim();
+    const ms = raw.endsWith("ms") ? parseFloat(raw) : raw.endsWith("s") ? parseFloat(raw) * 1000 : NaN;
     if (ms > 0) setDuration(ms);
   }, []);
   return (
