@@ -6,6 +6,19 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
 
 ---
 
+## Brand
+
+From the STO-58 brand review (canvas above). Rationale for card style and imagery: [ADR-025](decisions/025-card-style-and-player-imagery.md).
+
+- **Feels like:** clean, modern, smooth, dark. A trading card you'd want to flip through, in a modern app.
+- **Who it's for:** NBA fans who'd rather talk through a game with friends than study odds. They open it daily to flip through the day's storylines, with or without making a pick.
+- **Must not look like** a sportsbook or DFS app (no odds ladders, no "lock it in", no real-money cues), or a stock-trading app. It feels like a prediction market: YES/NO, % prices, a payout line.
+- **Principles:** story first, line second. Fewer, better (a set you can finish). The market is the source of truth. A community, not just a product.
+- **Voice:** a group chat with betting buddies, or a friend at the bar. Casual but informative, a little shit-talking, hype for players. Not AI-sounding. Copy rules are in §5.
+- **Surfaces:** foil for cards (style A, "modern foil"), glass for navigation and sheets (tab bar, half sheet, edit-name sheet).
+
+---
+
 ## 1. Structure
 
 - **Three layers.**
@@ -39,23 +52,35 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
 | `--yes` / `--yes-soft` / `--yes-border` / `--yes-text` | #2F7BF6 / #1B2232 / #2F3A52 / #8DB6FF | YES: selected fill, resting fill, outline, YES-colored text |
 | `--no` / `--no-soft` / `--no-border` / `--no-text` | #C9541F / #2A1E1C / #4A3530 / #F2A27E | NO, same pattern |
 | `--reward` / `--reward-light` / `--reward-ink` / `--reward-soft` | #F5B82E / #FFD873 / #1A1406 / #1F1A0A | The daily claim, the end card, the brand bolt, the split between YES and NO |
+| `--reward-border` | #5C4E22 | Claim modal, end card, Wrap up chip |
+| `--reward-deep` | #3A3320 | End card foil, Wrap up chip |
+| `--divider-idle` | #3A3F4D | The YES/NO divider when idle |
+| `--glass-bg` / `--glass-border` / `--glass-blur` | rgba(21,24,33,.72) / rgba(255,255,255,.10) / 20px | Glass surfaces: tab bar, half sheet, edit-name sheet |
+| `--scrim` | rgba(4,5,8,.72) (.62 for a sheet over the list) | Behind modals and sheets |
+| `--sheen` | linear-gradient(115deg, transparent 32%, rgba(255,255,255,.10) 46%, rgba(255,255,255,.03) 54%, transparent 68%) | Overlay on every card. Shifts with device tilt in the app |
 | `--win` | #7BD88F | Won |
 | `--loss` | #FF8A8A | Lost |
 | `--void` | #C9CDD6 | Void, ruled out, result pending |
 | `--error` | #FF8A8A | Form errors |
 
-- **Team colors** (card foil, number disc, name band) come from card data, not tokens. They're the only colors allowed outside the tokens file, and only inside `StoryCard` and `PickRow` avatars.
-- **Gold (`--reward`) is reserved** for the claim, the end card, the brand bolt and the YES/NO divider. Never use it for a regular CTA.
+- **Team colors** (card foil, number disc, name band) come from card data, not tokens. They're the only colors allowed outside the tokens file, and only inside `StoryCard`, list rows and `PickRow` avatars.
+  - They come from a static 30-team table (primary, secondary) built by the worker (STO-148).
+  - Text on a team color is chosen by luminance, and a primary that is too light is darkened, so contrast stays at 4.5:1 or better. *Not yet verified for light teams such as the Lakers' gold.*
+- **Gold (`--reward`) is reserved** for the claim, the end card, the Wrap up chip, the brand bolt and the YES/NO divider (`--divider-idle` when idle). Never use it for a regular CTA.
+- **Picked emphasis uses `--yes-text` and `--no-text`.** No one-off blues or oranges (the canvas used #5E8CFF and #E0763A before the review).
 - **Regular primary buttons use `--yes`** (blue) with white text.
 
 ### Type
 
 | Role | Family | Weight | Sizes (px) |
 |---|---|---|---|
-| Display: headings, numbers, prices, buttons, names | Barlow Condensed | 700–800 | 44, 36, 34, 30, 28, 22, 20, 17 |
+| Card display: player name, line, card number, stat tiles, price numerals (24/800), YES/NO label (15) | Barlow Condensed | 700–800 | 44, 36, 34, 30, 28, 24, 22, 20, 17, 15 |
+| Titles: screen titles, empty-state and modal headings | Inter | 800, sentence case, -0.02em | 26 (modal and empty-state headings 26–28) |
+| CTAs, including "Collect $10" | Inter | 700 | 14–17 |
 | Body: blurbs, metadata, labels, inputs | Inter | 400–700 | 17 (inputs), 15, 14, 13, 12, 11 |
 
-- Display text is uppercase, except numbers and prices.
+- Barlow stays on cards for identity. Everything else that was Barlow is now Inter.
+- Barlow display text is uppercase, except numbers and prices. Inter titles are sentence case.
 - Labels (11–12px Inter 600–700) are uppercase with 0.08–0.12em letter spacing.
 - Nothing is smaller than 11px.
 
@@ -82,6 +107,10 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
 | `--shadow-card` | `0 18px 40px rgba(0,0,0,.55)` |
 | `--shadow-modal` | `0 24px 60px rgba(0,0,0,.6)` |
 
+### Glass
+
+Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass-border` and a `--glass-blur` backdrop blur, with `--scrim` behind sheets.
+
 ### Motion
 
 | Token | Value | Use |
@@ -99,18 +128,25 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
 
 ### Anatomy (top to bottom)
 
-1. **Foil frame:** 7px of team-color gradient, `--radius-card`, `--shadow-card`.
+1. **Foil frame:** 7px of team-color gradient, `--radius-card`, `--shadow-card`. Style A, "modern foil" (ADR-025). The `--sheen` overlay covers the whole card.
 2. **Art area (184px):**
    - Top row: the hook badge (bolt icon plus hook name) on the left; the status badge, or `#n/10` on Open cards, on the right.
-   - Center: a disc with the player's number in team colors. A headshot can replace it later.
+   - Center: the player's ESPN headshot. The fallback is a disc with the player's number in team colors, used when the URL is missing or the image fails to load. No team logos in v1.
    - Bottom: the name band, with the player name (uppercase) on the left and `TEAM · POS` on the right.
 3. **Line row:** the stat and line ("25+ PTS") on the left; opponent and time ("vs BOS · 7:30 PM") on the right.
 4. **Stat row (optional):** in Live (v1.1) and Settled cards, for example "Finished with 31 PTS · needed 25".
 5. **Blurb:** `--text-2`, 14px, about 3 lines at most. The style guide limits blurb length; the card never scrolls.
-6. **Pick buttons:** YES on the left and NO on the right. Each button's width is proportional to its price, with a 4px `--reward` divider between them. 50px tall.
+6. **Pick buttons:** YES on the left and NO on the right. Each button's width is proportional to its price, with a 4px divider between them (`--reward`, or `--divider-idle` when idle). 50px tall. Price first: see §4.
 7. **Footer line:** the payout line, the user's pick, or the status message (§4, §5). One line, centered, 11.5–12px.
 
-**Size:** 300px wide. Previous and next cards peek about 33px from each side, at 0.94 scale and 0.45 opacity. Peeking cards are inert and hidden from screen readers.
+**Size:** 300 × 488px. Previous and next cards peek about 30px from each side, at 0.94 scale and 0.45 opacity. Peeking cards are inert and hidden from screen readers.
+
+### Player imagery
+
+- **Headshots come from ESPN.** The default is to store the ESPN URL on the player row. Mirroring images into Supabase Storage is the upgrade path. *Michael hasn't confirmed this choice, and the URL pattern and jersey-number source are unverified: check both in the worker (STO-148).*
+- **Every card works without an image.** The number-circle fallback is a first-class state, not an error state.
+- **No team logos in v1.** This wasn't a formal decision, so revisit it if logos are wanted.
+- **The flip gesture is reserved for style B** (back-of-card stats, v1.1), so don't use it for tap-to-expand.
 
 ### States
 
@@ -139,16 +175,15 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
 
 ### Around the card
 
-- **End card:** an 11th slot between #10 and #1. The carousel still loops, so swiping past the end card goes to #1. It has a `--reward` foil and two variants:
+- **End card:** an 11th slot between #10 and #1. The carousel still loops, so swiping past the end card goes to #1. It has a gold foil (`--reward-deep` fill, `--reward-border` edge) and two variants:
   - **Some unseen:** "N storylines left," with shortcuts to up to 3 unseen cards, then "+N more".
   - **All seen:** "All caught up," with stat tiles for picks today and "If all hit", plus a "Track my picks" button.
   - "Seen" means the card was the active card on this device on this storyline day.
-- **Page dots (11):**
-  - Active card: 18px wide, `--text`.
-  - Picked: `--yes`.
-  - Seen: `--text-muted`.
-  - Unseen: `--border`.
-  - End card: square; `--reward` once all 10 are seen, otherwise dim gold.
+- **Story ticker** replaces the page dots (STO-147, built after the card carousel in STO-16). It is a row of mini story chips under the carousel: 140 × 48px, `--radius-tile`, 148px step, with the edges fading over 9%.
+  - Current chip: bright border.
+  - Picked: border in `--yes-text` or `--no-text`, plus a badge with the letter Y or N. Never color alone.
+  - Skipped: 55% opacity.
+  - The carousel loops, so the **Wrap up** chip (`--reward-border` and `--reward-deep`, a reward tint) sits left of the first story.
 - **Empty states** replace the carousel. They never show an error or a blank screen:
 
 | Situation | Headline | Supporting line | Also shows |
@@ -157,11 +192,18 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
 | Running late (not published by 12:00 ET, or the pipeline failed) | "Today's storylines are running late" | "Check back soon. They'll show up here on their own." | Claim box; link to open picks |
 | No games today | "No games today" | "Back tomorrow." | Claim box |
 
+### Half sheet and list view
+
+Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
+
+- **List row:** a mini card with a team-color gradient, a 48px number circle, a display-only price bar and a one-line blurb. The one-line blurb is a separate short blurb (about 48 characters).
+- **Half sheet:** opens when a row is tapped. About 74% of the screen height, `--radius-sheet` on the top corners, a grabber, `--scrim` behind (.62 over the list), glass surface. It holds the real `StoryCard`, and picks happen there.
+
 ## 4. Price and payout display
 
 - **Prices are whole percentages:** "58%". Never "¢", "58c", decimals or odds formats ("+150", "1.72").
 - **Each button shows its own side's ask price.** YES and NO don't have to add up to 100%.
-- **Button label format:** `YES 58%` and `NO 42%`, in Barlow Condensed 20px/800. The side name is uppercase; the price is weight 600 at 85% opacity.
+- **Buttons are price first:** the price numeral ("58%") is Barlow Condensed 24px/800, with the side label (YES or NO) in Barlow Condensed 15px, uppercase, 0.06em tracking.
 - **Payout = `round(500 × 100 ÷ price_cents)` cents.** One rounding rule, used everywhere. Only use the shared helper; never recompute it in a component.
 - **Payout line, before a pick:** "$5 pick · YES pays $8.62 · NO pays $11.90".
 - **Money display:**
@@ -174,7 +216,7 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
 ## 5. Copy rules
 
 - **Say "storylines" or "stories," never "deck" or "pack."**
-  - Header: "Today's Storylines".
+  - Screen header: "Storylines".
   - Tabs: Stories · Picks · Leaders.
   - CTAs: "Open today's stories".
 - **Keep the app sport-agnostic outside cards.** Say "game," "when the game starts" and "first game," not "tip-off," "NBA" or "court." Sport terms are fine inside a card (line, stat, blurb, status).
@@ -184,6 +226,13 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
   - Headline: "The best stories in sports, one pick at a time".
   - Three steps: read why it matters, pick YES or NO, picks lock when the game starts.
   - CTA: "Play now".
+- **Blurb voice** (written into the curation prompt, STO-149):
+  - Sound like a group chat with betting buddies: casual, informative, a little shit-talking, hype for players. Not AI-sounding.
+  - Hook first, at most 2 stats, about 220 characters.
+  - Trash talk aims at lines, matchups and teams, never at injuries or personal matters.
+  - Only use the facts supplied (ADR-014).
+  - Ban em dashes, "Tonight,", "buckle up" and triads. Never "guaranteed" or "free money".
+  - The list view needs a separate short blurb (about 48 characters).
 - **Errors are plain and specific,** for example "Use at least 4 characters." Never "Something went wrong" when the cause is known.
 - **Fixed strings:**
   - Claim: "Your daily $10", "Collect $10", "Not now", "$10 added".
@@ -208,7 +257,7 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
   - Stat tiles (Record, Net total, Open), then **Tonight**, then **Settled**.
   - Each row: team-color avatar, player, "LINE · SIDE at N%" (or a status sub-line), status, and detail.
   - Row statuses match §3: live, upcoming ("pays $X"), result pending, Won, Lost, "Ruled out" (sub-line "$5 back when the game settles"; after the void, "Refunded"), "Didn't play · Refunded".
-- **List and Leaders tabs:** "Coming soon" screens only.
+- **List and Leaders tabs:** "Coming soon" screens only. The list view and its half sheet are designed (§3) but ship after v1.
 
 ## 7. Accessibility minimums
 
@@ -216,7 +265,7 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
   - Body text ≥ 4.5:1.
   - White on filled `--yes` or `--no` is about 4:1, so it's allowed only for large text: ≥ 18.66px bold or ≥ 24px regular.
   - Never put small text on those fills.
-- **Never use color alone.** Every result, state or side also has a word or symbol (Won/Lost, ✓, YES/NO, the badge).
+- **Never use color alone.** Every result, state or side also has a word or symbol (Won/Lost, ✓, YES/NO, the badge). Picked chips in the ticker carry the letter Y or N.
 - **Touch targets ≥ 44 × 44px**, including icon buttons, dots that act as controls, and the sheet's close button.
 - **Use real elements:** `<button>`, `<a href>`, `<input>` with a `<label>`. No click handlers on `div` or `span`.
 - **Pick buttons use `aria-pressed`.** Disabled buttons are actually `disabled`, not just styled that way.
@@ -236,8 +285,14 @@ Visual reference: the "Storyline v1 designs" canvas (private, linked from STO-45
 - End card in the loop. "Done" means seen all 10, not picked all 10 (STO-16, 20).
 - "Ruled out" never refunds until the market voids (STO-14, ADR-004).
 - Price delay: picks pause past `max_price_age_seconds`, enforced in `place_pick` (STO-41).
+- **Brand review (STO-58, ADR-025):** card style A, "modern foil", in v1; style B (stats flip) with v1.1 stats. ESPN headshots with a number-circle fallback. No team logos in v1.
+- Inter for screen titles and CTAs, Barlow on cards. Glass surfaces. Price-first YES/NO buttons. A ticker of story chips replaces the page dots. The list view is designed for after v1.
+- **Deferred to v1.1:** stake tiers (Coin flip / Gut call / Lock), the back-of-card stats flip, a detail sheet with fact bullets, live stats, the "price moved" confirmation.
 - The daily claim is in v1, as a once-a-day modal with a pill as the fallback (STO-22).
 - **Claim day = storyline day.** The claim opens at the `storyline_day()` rollover (03:00 ET by default, configurable via STO-48) and expires at the next one. Because the hour can change, UI copy says "today" or "tomorrow," never a clock time.
 
 **Still open**
 - **"Paused" state:** spec §4 shows a paused market as "Ruled out." This file splits it into its own "Paused" state. Confirm.
+- **Headshot hosting:** ESPN URL on the player row (default) or a mirror in Supabase Storage. Michael hasn't confirmed (ADR-025).
+- **Team logos:** none in v1, but never formally decided.
+- **Contrast on light team colors** (for example the Lakers' gold) isn't verified yet (STO-148).
