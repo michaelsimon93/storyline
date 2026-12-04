@@ -134,3 +134,13 @@ Railway stops the old worker with SIGTERM on every deploy. The worker catches it
 - **A shell in between** has the same problem. Railpack runs the start command as `bash -c <command>`, so the command starts with `exec`, which replaces the shell with node.
 
 `worker/test/shutdown.integration.test.ts` runs the exact command in `railpack.json` and fails if either regression comes back.
+
+## Web preview on Vercel (STO-15)
+
+The web app in `web/` deploys previews through Vercel. The shell has no data and no keys, so no environment variables are needed yet. Production env vars and secrets come with STO-21.
+
+1. Vercel → **Add New → Project** → import this repo.
+2. **Root Directory:** `web`. The framework (Next.js) and Node 22 come from `web/vercel.json` and `web/package.json`. Leave the build and install commands on their defaults.
+3. Every PR touching `web/` gets a preview URL. Open it on a phone and use **Share → Add to Home Screen** (iOS) or **Install app** (Android) to check the name, icon and launch behavior.
+
+CI's `web` job runs the typecheck, tests and `next build` on every PR. It is separate from Vercel's build.

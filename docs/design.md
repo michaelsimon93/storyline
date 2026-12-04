@@ -217,7 +217,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 
 - **Say "storylines" or "stories," never "deck" or "pack."**
   - Screen header: "Storylines".
-  - Tabs: Stories · Picks · Leaders.
+  - Tabs: Stories · Picks · List · Leaders (STO-15; List and Leaders are "coming soon" in v1, §6).
   - CTAs: "Open today's stories".
 - **Keep the app sport-agnostic outside cards.** Say "game," "when the game starts" and "first game," not "tip-off," "NBA" or "court." Sport terms are fine inside a card (line, stat, blurb, status).
 - **Use prediction-market words, not betting words.** Say "pick," "YES/NO," "pays," "price." Never "bet," "wager," "odds," "over/under," "parlay," "cash."
