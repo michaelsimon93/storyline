@@ -5,13 +5,13 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { TABS, isActiveTab } from "@/lib/tabs";
 
-// Plain on purpose: glass styling and tokens arrive with STO-42.
+// Why: glass surface per design.md §2 Glass.
 export function TabBar() {
   const pathname = usePathname();
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 border-t border-neutral-800 bg-neutral-950 pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 glass border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto flex max-w-md">
         {TABS.map(({ href, label }) => {
@@ -22,8 +22,8 @@ export function TabBar() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-14 items-center justify-center px-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white",
-                  active ? "font-semibold text-white" : "text-neutral-400",
+                  "flex min-h-14 items-center justify-center px-1 text-sm",
+                  active ? "font-bold text-text" : "text-text-muted",
                 )}
               >
                 {label}

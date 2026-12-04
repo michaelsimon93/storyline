@@ -1,0 +1,154 @@
+/*
+ * Storyline design tokens (STO-42, docs/design.md §2). The ONE file allowed to hold raw color codes.
+ * Layer 1: plain CSS variables, named by meaning. Layer 2: `@theme inline` below exposes them as Tailwind
+ * utilities (bg-surface, text-text-muted, rounded-card ...) without copying values.
+ * Dark theme only.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces and lines */
+  --bg: #07080b;
+  --surface: #10121a;
+  --surface-2: #151821;
+  --surface-raised: #2a2f3d;
+  --border: #262a36;
+  --border-subtle: #1f2330;
+  --divider-idle: #3a3f4d;
+
+  /* Text, most to least prominent */
+  --text: #f4f5f7;
+  --text-2: #d7dae1;
+  --text-3: #b4b9c4;
+  --text-muted: #9aa0ae;
+  --text-disabled: #8a90a0;
+
+  /* YES / NO pairs: selected fill, resting fill, outline, colored text */
+  --yes: #2f7bf6;
+  --yes-soft: #1b2232;
+  --yes-border: #2f3a52;
+  --yes-text: #8db6ff;
+  --no: #c9541f;
+  --no-soft: #2a1e1c;
+  --no-border: #4a3530;
+  --no-text: #f2a27e;
+
+  /* Reward gold: the claim, end card, Wrap up chip, brand bolt, YES/NO divider. Never a regular CTA. */
+  --reward: #f5b82e;
+  --reward-light: #ffd873;
+  --reward-ink: #1a1406;
+  --reward-soft: #1f1a0a;
+  --reward-border: #5c4e22;
+  --reward-deep: #3a3320;
+
+  /* Results: always paired with a text label */
+  --win: #7bd88f;
+  --loss: #ff8a8a;
+  --void: #c9cdd6;
+  --error: #ff8a8a;
+
+  /* Glass, scrim, sheen */
+  --glass-bg: rgba(21, 24, 33, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-blur: 20px;
+  --scrim: rgba(4, 5, 8, 0.72);
+  --sheen: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.1) 46%,
+    rgba(255, 255, 255, 0.03) 54%,
+    transparent 68%
+  );
+
+  /* Focus ring: --yes-text is 8:1 on --bg, so it stays visible on every surface */
+  --ring: var(--yes-text);
+
+  /* Radius */
+  --radius-pill: 999px;
+  --radius-card: 22px;
+  --radius-card-inner: 16px;
+  --radius-sheet: 28px;
+  --radius-tile: 16px;
+  --radius-control: 14px;
+
+  /* Shadow */
+  --shadow-card: 0 18px 40px rgba(0, 0, 0, 0.55);
+  --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.6);
+
+  /* Motion */
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-sheet: 250ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --toast-duration: 2600ms;
+
+  /* Spacing beyond Tailwind's 4px scale */
+  --screen-padding: 24px;
+  --touch-target: 44px;
+}
+
+@theme inline {
+  --color-*: initial; /* drop Tailwind's default palette: only our names exist */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-divider-idle: var(--divider-idle);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-text-muted: var(--text-muted);
+  --color-text-disabled: var(--text-disabled);
+  --color-yes: var(--yes);
+  --color-yes-soft: var(--yes-soft);
+  --color-yes-border: var(--yes-border);
+  --color-yes-text: var(--yes-text);
+  --color-no: var(--no);
+  --color-no-soft: var(--no-soft);
+  --color-no-border: var(--no-border);
+  --color-no-text: var(--no-text);
+  --color-reward: var(--reward);
+  --color-reward-light: var(--reward-light);
+  --color-reward-ink: var(--reward-ink);
+  --color-reward-soft: var(--reward-soft);
+  --color-reward-border: var(--reward-border);
+  --color-reward-deep: var(--reward-deep);
+  --color-win: var(--win);
+  --color-loss: var(--loss);
+  --color-void: var(--void);
+  --color-error: var(--error);
+  --color-glass: var(--glass-bg);
+  --color-glass-border: var(--glass-border);
+  --color-scrim: var(--scrim);
+  --color-ring: var(--ring);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --radius-pill: var(--radius-pill);
+  --radius-card: var(--radius-card);
+  --radius-card-inner: var(--radius-card-inner);
+  --radius-sheet: var(--radius-sheet);
+  --radius-tile: var(--radius-tile);
+  --radius-control: var(--radius-control);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-modal: var(--shadow-modal);
+
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+
+  --ease-standard: var(--ease-standard);
+}
+
+@utility glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+@utility sheen {
+  background-image: var(--sheen);
+}
