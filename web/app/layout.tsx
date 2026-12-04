@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { TabBar } from "@/components/TabBar";
+import { APP_DESCRIPTION } from "@/lib/copy";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Storyline",
-  description: "Flip through today's NBA storylines.",
+  description: APP_DESCRIPTION,
   appleWebApp: { capable: true, title: "Storyline", statusBarStyle: "black-translucent" },
 };
 

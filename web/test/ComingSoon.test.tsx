@@ -6,8 +6,8 @@ import ListPage from "@/app/list/page";
 it.each([
   ["List", ListPage],
   ["Leaderboard", LeaderboardPage],
-])("%s tab shows Coming soon", (title, Page) => {
+])("%s tab shows its own coming-soon line", (title, Page) => {
   render(<Page />);
   expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
-  expect(screen.getByText("Coming soon")).toBeInTheDocument();
+  expect(screen.getByText(`${title} coming soon`)).toBeInTheDocument();
 });
