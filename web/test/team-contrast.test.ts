@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MIN_CONTRAST, contrastRatio, parseHex, textOnTeamColor } from "@/lib/team-contrast";
 
@@ -48,11 +50,34 @@ describe("textOnTeamColor", () => {
     }
   });
 
+  // Attacks rounding: the ratio is measured on the unrounded darkened color, but the hex returned
+  // (the color actually painted) is rounded. A brute force over all 16.7M colors finds 10,679 like this.
+  it("the color it returns to paint still reaches 4.5:1, and the ratio it reports is that color's", () => {
+    for (const hex of ["#006cfe", "#007eac", "#008195"]) {
+      const r = textOnTeamColor(hex, LIGHT, DARK);
+      const painted = contrastRatio(parseHex(r.background), parseHex(r.tone === "light" ? LIGHT : DARK));
+      expect(painted, `${hex} -> ${r.background}`).toBeGreaterThanOrEqual(MIN_CONTRAST);
+      expect(r.ratio, hex).toBeCloseTo(painted, 6);
+    }
+  });
+
   it("fails loudly if the text tokens can't reach 4.5:1", () => {
     expect(() => textOnTeamColor("#101010", "#101010", "#050505")).toThrow(/4\.5:1/);
   });
 
   it("rejects a malformed color instead of guessing", () => {
     expect(() => textOnTeamColor("gold", LIGHT, DARK)).toThrow();
+  });
+
+  it("works for every color in the real 30-team table (worker/src/domain/nbaTeams.ts)", () => {
+    // web can't import worker code, so read the table as text. A table change that breaks the rule fails here.
+    const src = readFileSync(resolve(process.cwd(), "../worker/src/domain/nbaTeams.ts"), "utf8");
+    const hexes = [...src.matchAll(/(?:primary|secondary): "(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1]);
+    expect(hexes).toHaveLength(60);
+    for (const hex of hexes) {
+      const r = textOnTeamColor(hex, LIGHT, DARK);
+      const text = parseHex(r.tone === "light" ? LIGHT : DARK);
+      expect(contrastRatio(parseHex(r.background), text), hex).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    }
   });
 });

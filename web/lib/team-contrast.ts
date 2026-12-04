@@ -33,16 +33,15 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
 export interface TeamTextChoice {
   /** The team color to paint: unchanged unless neither text tone reached 4.5:1 on it. */
   background: string;
-  /** Which text token to use on it: "light" is --text, "dark" is the dark ink. */
+  /** Which text token to use on it: "light" is --text, "dark" is --bg (the near-black ink). */
   tone: "light" | "dark";
   ratio: number;
 }
 
 /**
- * The rule: use whichever of the two text colors contrasts more with the team color. A narrow
- * band of saturated mid-tones (a bright saturated blue) misses 4.5:1 with both inks; for those
- * we darken the team color in 4% steps until the light text passes. Light colors (Lakers gold)
- * never darken: they take dark text. `light` and `dark` are the real text colors, so the ratio is
+ * The rule: use whichever of the two text colors contrasts more with the team color. Mid-tone
+ * blues and reds (about 5 of the 30 teams) miss 4.5:1 with both inks; for those we darken the
+ * team color in 4% steps until one passes. Light colors (Lakers gold) never darken: they take dark text. `light` and `dark` are the real text colors, so the ratio is
  * the one users get. Throws if the inks can't reach 4.5:1 even after darkening (a bad token change).
  */
 export function textOnTeamColor(teamHex: string, light: string, dark: string): TeamTextChoice {
@@ -56,7 +55,8 @@ export function textOnTeamColor(teamHex: string, light: string, dark: string): T
   };
   let pick = best(bg);
   for (let i = 0; pick.ratio < MIN_CONTRAST && i < 25; i++) {
-    bg = bg.map((v) => v * 0.96) as unknown as Rgb;
+    // Round each step, so the ratio we check is for the exact color we return.
+    bg = bg.map((v) => Math.round(v * 0.96)) as unknown as Rgb;
     pick = best(bg);
   }
   if (pick.ratio < MIN_CONTRAST) throw new Error(`Neither text color reaches ${MIN_CONTRAST}:1 on ${teamHex}`);
