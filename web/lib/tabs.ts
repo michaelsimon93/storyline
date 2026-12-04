@@ -1,5 +1,5 @@
-// Why: the four v1 tabs, labelled per docs/design.md §5 (the ticket's working names were Cards / My Picks / Leaderboard) in one place (STO-15, docs/design.md §6). List and Leaderboard are
-// "Coming soon" screens until after v1; each tab is a real route so it has a URL and survives refresh.
+// Why: the four v1 tabs, labelled per docs/design.md §5 (the ticket used Cards / My Picks / Leaderboard).
+// Each tab is a real route, so it has a URL and survives refresh (STO-15).
 export const TABS = [
   { href: "/", label: "Stories" },
   { href: "/picks", label: "Picks" },
