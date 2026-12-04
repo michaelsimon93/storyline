@@ -29,3 +29,4 @@ Short records of the decisions that shaped Storyline: the context, the options c
 | 023 | [Run the book as if the money were real](023-run-the-book-as-real-money.md) |
 | 024 | [Sources are pluggable; curation finds stories first](024-sources-are-pluggable-stories-come-first.md) |
 | 025 | [Card style A now; ESPN headshots with a number-circle fallback](025-card-style-and-player-imagery.md) |
+| 026 | [Design system: restyled shadcn blocks, Storyline tokens, a /dev page as the catalog](026-design-system-shadcn-tokens-dev-catalog.md) |

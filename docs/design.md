@@ -22,7 +22,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 ## 1. Structure
 
 - **Three layers.**
-  - **Tokens:** one tokens file (path set in STO-42).
+  - **Tokens:** `web/app/tokens.css` (CSS variables, exposed to Tailwind v4 via `@theme inline`). See [ADR-026](decisions/026-design-system-shadcn-tokens-dev-catalog.md).
   - **Building blocks:** shadcn, restyled, in `web/components/ui`.
   - **Storyline components:** `web/components/storyline`.
 - **Screens only put components together.** No colors, sizes or one-off styles in screen files. A missing look means a missing variant on a component.
@@ -32,7 +32,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 
 ## 2. Tokens
 
-**No raw color codes outside the tokens file.** A CI check is planned with STO-42; until it exists, `ui-reviewer` enforces this. Use tokens by meaning, never by hue: a "win" is `--win` even where another green would look the same. Dark theme only.
+**No raw color codes outside the tokens file.** CI enforces it: `npm run check:colors` in `web/` (allowlist in `web/scripts/check-raw-colors.mjs`). Use tokens by meaning, never by hue: a "win" is `--win` even where another green would look the same. Dark theme only.
 
 ### Color
 
@@ -280,7 +280,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 ## 8. Decided / still open
 
 **Decided** (enforced in the rules above)
-- shadcn components restyled with our tokens. `/dev/components` is the catalog. Storybook comes in v1.1 (STO-42, 43, 44).
+- shadcn components restyled with our tokens. `/dev/components` is the catalog. Storybook comes in v1.1 (STO-42, 43, 44, [ADR-026](decisions/026-design-system-shadcn-tokens-dev-catalog.md)).
 - One `StoryCard` with a `state` prop. Picks are final, one per card, $5.
 - End card in the loop. "Done" means seen all 10, not picked all 10 (STO-16, 20).
 - "Ruled out" never refunds until the market voids (STO-14, ADR-004).
