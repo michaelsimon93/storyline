@@ -76,3 +76,21 @@ test("kalshiSource is the MarketSource over listMarkets and getMarkets", async (
   assert.deepEqual((await kalshi.kalshiSource.listOpen("KXNBAPTS")).map((x) => x.ticker), ["A"]);
   assert.deepEqual((await kalshi.kalshiSource.getByIds(["T1", "T2"])).map((x) => x.ticker), ["T1", "T2"]);
 });
+
+test("ESPN roster: jersey is kept as text, and a missing or blank one is null (STO-148)", async () => {
+  restore = installFetch(() => json({ athletes: [
+    { id: "1", fullName: "Double Zero", jersey: "00", headshot: { href: "https://a.espncdn.com/x.png" } },
+    { id: "2", fullName: "No Number" },
+    { id: "3", fullName: "Blank Number", jersey: " " },
+  ] })).restore;
+  const roster = await espn.getRoster("19");
+  assert.deepEqual(roster.map((p) => p.jersey), ["00", null, null]);
+  assert.deepEqual(roster.map((p) => p.headshotUrl), ["https://a.espncdn.com/x.png", null, null]);
+});
+
+test("ESPN roster fixture carries real jersey numbers (STO-148)", async () => {
+  restore = installFetch(slateRoutes).restore;
+  const roster = await espn.getRoster("19");
+  assert.ok(roster.filter((p) => p.jersey !== null).length > 10);
+  assert.ok(roster.every((p) => p.jersey === null || /^\d{1,2}$/.test(p.jersey)));
+});

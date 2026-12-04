@@ -30,6 +30,8 @@ export interface EspnGame {
 export interface EspnRosterPlayer extends RosterPlayer {
   injuryStatus: string | null; // ESPN's own string for the most severe injury: "Out", "Day-To-Day", ...
   headshotUrl: string | null;
+  /** Kept as text ("0", "00", "23" are different numbers). Null when ESPN has none: 6 of 531 on 2026-12-04. */
+  jersey: string | null;
 }
 
 function mapStatus(name: string): EspnGame["status"] {
@@ -78,5 +80,6 @@ export async function getRoster(teamEspnId: string): Promise<EspnRosterPlayer[]>
     fullName: must(a.fullName, "athlete name"),
     injuryStatus: mostSevere(((a.injuries ?? []) as { status?: unknown }[]).map((i) => String(i?.status ?? "")))?.raw ?? null, // all injuries, worst wins (STO-90)
     headshotUrl: a.headshot?.href ?? null,
+    jersey: a.jersey === undefined || a.jersey === null || String(a.jersey).trim() === "" ? null : String(a.jersey).trim(),
   }));
 }

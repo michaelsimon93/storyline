@@ -64,8 +64,9 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 | `--error` | #FF8A8A | Form errors |
 
 - **Team colors** (card foil, number disc, name band) come from card data, not tokens. They're the only colors allowed outside the tokens file, and only inside `StoryCard`, list rows and `PickRow` avatars.
-  - They come from a static 30-team table (primary, secondary) built by the worker (STO-148).
-  - Text on a team color is chosen by luminance, and a primary that is too light is darkened, so contrast stays at 4.5:1 or better. *Not yet verified for light teams such as the Lakers' gold.*
+  - They are `teams.primary_color` and `teams.secondary_color` (#RRGGBB), written by ingest from the static 30-team table in `worker/src/domain/nbaTeams.ts`. ESPN is not a color source in v1.
+  - **Text on a team color** comes from `textOnTeamColor(teamHex, lightInk, darkInk)` in `web/lib/team-contrast.ts`. The rule: use whichever of the light (`--text`) or dark (`--bg`) ink contrasts more with the team color. If neither reaches 4.5:1 (a narrow band of saturated mid-tone blues), darken the team color in 4% steps until one does. Light colors never darken: the Lakers' gold (#FDB927) and the Jazz's yellow take dark text. The function returns the color to paint, the ink and the ratio. Apply it to both primary and secondary wherever text sits on them.
+  - Tests check Lakers gold, Jazz yellow, Spurs silver, dark teams and a 216-color grid.
 - **Gold (`--reward`) is reserved** for the claim, the end card, the Wrap up chip, the brand bolt and the YES/NO divider (`--divider-idle` when idle). Never use it for a regular CTA.
 - **Picked emphasis uses `--yes-text` and `--no-text`.** No one-off blues or oranges (the canvas used #5E8CFF and #E0763A before the review).
 - **Regular primary buttons use `--yes`** (blue) with white text.
@@ -132,7 +133,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 1. **Foil frame:** 7px of team-color gradient, `--radius-card`, `--shadow-card`. Style A, "modern foil" (ADR-025). The `--sheen` overlay covers the whole card.
 2. **Art area (184px):**
    - Top row: the hook badge (bolt icon plus hook name) on the left; the status badge, or `#n/10` on Open cards, on the right.
-   - Center: the player's ESPN headshot. The fallback is a disc with the player's number in team colors, used when the URL is missing or the image fails to load. No team logos in v1.
+   - Center: the player's ESPN headshot. The fallback is a disc with the player's number in team colors, used when the URL is missing or the image fails to load. If the player has no number either (6 of 531 on 2026-12-04, e.g. a new signing), the disc shows the player's initials. No team logos in v1. *The initials fallback is proposed in STO-148 for Michael to judge.*
    - Bottom: the name band, with the player name (uppercase) on the left and `TEAM · POS` on the right.
 3. **Line row:** the stat and line ("25+ PTS") on the left; opponent and time ("vs BOS · 7:30 PM") on the right.
 4. **Stat row (optional):** in Live (v1.1) and Settled cards, for example "Finished with 31 PTS · needed 25".
@@ -296,4 +297,4 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 - **"Paused" state:** spec §4 shows a paused market as "Ruled out." This file splits it into its own "Paused" state. Confirm.
 - **Headshot hosting:** ESPN URL on the player row (default) or a mirror in Supabase Storage. Michael hasn't confirmed (ADR-025).
 - **Team logos:** none in v1, but never formally decided.
-- **Contrast on light team colors** (for example the Lakers' gold) isn't verified yet (STO-148).
+- **Contrast on light team colors** is solved by the luminance rule in §2 (STO-148). Michael still judges how the lightest teams look in real cards.
