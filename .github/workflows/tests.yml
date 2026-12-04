@@ -114,11 +114,28 @@ jobs:
       - run: npm test
       - run: npm run test:integration
 
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
   # Merged = deployed (STO-130). After main's tests pass, apply any new migrations to Supabase.
   # Railway's "Wait for CI" holds the worker deploy until this workflow finishes, and the worker
   # also waits for its schema at startup (worker/src/lib/schema.ts) in case it doesn't.
   migrate:
-    needs: [schema, real-supabase, worker]
+    needs: [schema, real-supabase, worker, web]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

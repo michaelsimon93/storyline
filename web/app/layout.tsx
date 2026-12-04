@@ -1,0 +1,27 @@
+import type { Metadata, Viewport } from "next";
+import { TabBar } from "@/components/TabBar";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Storyline",
+  description: "Flip through today's NBA storylines.",
+  appleWebApp: { capable: true, title: "Storyline", statusBarStyle: "black-translucent" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#07080b",
+  viewportFit: "cover",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body className="min-h-dvh font-sans antialiased">
+        <main className="mx-auto max-w-md px-4 pt-[env(safe-area-inset-top)] pb-24">{children}</main>
+        <TabBar />
+      </body>
+    </html>
+  );
+}
