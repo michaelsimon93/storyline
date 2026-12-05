@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils";
 // the divider behind it: gold while a pick can still be made or has been made, `--divider-idle` when nothing
 // can be picked. A null price shows "—" (Price delayed, Paused). `dimmed` is a disabled pair that also fades,
 // for cards past tip-off where the user never picked, so they read as closed rather than broken. Picks are
-// final (design.md §8), so a picked pair is disabled too and keeps its filled ✓ side.
+// final (design.md §8), so a picked pair is disabled too and keeps its filled ✓ side. The picked label is 19px
+// bold (large text): --text is 3.64:1 on --yes and 4.03:1 on --no, so §7 forbids small text there, while §4
+// asks for 15px; the two disagree and large-when-picked satisfies both (design.md §8, STO-43).
 export type Side = "yes" | "no";
 
 export interface PickButtonsProps {
@@ -36,7 +38,7 @@ export function PickButtons({ yesCents, noCents, picked = null, mode = "open", s
     <div
       data-mode={picked ? "picked" : mode}
       className={cn(
-        "flex h-[50px] gap-1 overflow-hidden rounded-control",
+        "flex h-[50px] gap-1 rounded-control",
         idle ? "bg-divider-idle" : "bg-reward",
         mode === "dimmed" && picked === null && "opacity-55",
         className,
@@ -57,7 +59,8 @@ export function PickButtons({ yesCents, noCents, picked = null, mode = "open", s
             style={{ flexGrow: price ?? 50, flexBasis: 0 }}
             className={cn(
               "h-full min-w-0 gap-2 px-3 py-0",
-              side === "yes" ? "rounded-r-[6px]" : "rounded-l-[6px]",
+              // Rounded here, not clipped by the wrapper, so the focus ring (design.md §7) isn't cut off.
+              side === "yes" ? "rounded-l-control rounded-r-[6px]" : "rounded-r-control rounded-l-[6px]",
               SIDE_CLASS[side],
             )}
           >
@@ -65,7 +68,7 @@ export function PickButtons({ yesCents, noCents, picked = null, mode = "open", s
             {showPrices && (
               <span className="font-display text-2xl font-extrabold">{price === null ? "—" : formatPct(price)}</span>
             )}
-            <span className="font-display text-[15px] font-bold tracking-[0.06em] uppercase">{side.toUpperCase()}</span>
+            <span className={cn("font-display font-bold tracking-[0.06em] uppercase", isPicked ? "text-[19px]" : "text-[15px]")}>{side.toUpperCase()}</span>
           </Button>
         );
       })}

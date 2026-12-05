@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 // either (new signings), the same disc shows the player's initials (STO-152, option A). The disc is one element
 // with different text, not a new component. Team colors are the only colors allowed outside the tokens: they
 // arrive as props and go through textOnTeamColor, which darkens mid-tones so the ink holds 4.5:1 even under
-// the card's sheen (STO-151, TEAM_TEXT_TARGET).
+// the card's sheen (the 5.6:1 flat target) (STO-151, TEAM_TEXT_TARGET).
 export interface TeamArt {
   playerName: string;
   teamAbbr: string;
@@ -22,8 +22,11 @@ export interface TeamArt {
   secondaryColor: string;
 }
 
+const SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
+
 export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
+  // Skip generational suffixes: "Gary Payton II" is GP, not GI.
+  const words = name.trim().split(/\s+/).filter((w) => w && !SUFFIXES.has(w.toLowerCase().replace(/\./g, "")));
   if (words.length === 0) return "?";
   const first = words[0][0];
   const last = words.length > 1 ? words[words.length - 1][0] : "";
@@ -56,10 +59,11 @@ export function PlayerArt({
   badge: React.ReactNode;
   className?: string;
 }) {
-  const [broken, setBroken] = React.useState(false);
+  // Keyed by URL, so a reused slot with a new headshot gets a fresh try.
+  const [brokenUrl, setBrokenUrl] = React.useState<string | null>(null);
   const primary = teamInk(art.primaryColor);
   const secondary = teamInk(art.secondaryColor);
-  const showImage = art.headshotUrl !== null && !broken;
+  const showImage = art.headshotUrl !== null && brokenUrl !== art.headshotUrl;
   const discText = art.jerseyNumber ?? initialsOf(art.playerName);
 
   return (
@@ -79,7 +83,7 @@ export function PlayerArt({
         {showImage ? (
           // alt="" because the name band carries the name (design.md §3).
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={art.headshotUrl!} alt="" onError={() => setBroken(true)} className="h-[96px] w-auto object-contain" />
+          <img src={art.headshotUrl!} alt="" onError={() => setBrokenUrl(art.headshotUrl)} className="h-[96px] w-auto object-contain" />
         ) : (
           <span
             data-testid="art-disc"

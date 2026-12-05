@@ -294,6 +294,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 - **Claim day = storyline day.** The claim opens at the `storyline_day()` rollover (03:00 ET by default, configurable via STO-48) and expires at the next one. Because the hour can change, UI copy says "today" or "tomorrow," never a clock time.
 
 **Still open**
+- **Picked pick-button label size:** §4 asks for a 15px side label, §7 forbids small text on filled `--yes`/`--no`. STO-43 shows the label at 19px bold (large text) on the picked side only. Confirm, or change §4.
 - **"Paused" state:** spec §4 shows a paused market as "Ruled out." This file splits it into its own "Paused" state. Confirm.
 - **Headshot hosting:** ESPN URL on the player row (default) or a mirror in Supabase Storage. Michael hasn't confirmed (ADR-025).
 - **Team logos:** none in v1, but never formally decided.

@@ -44,7 +44,7 @@ export interface TeamTextChoice {
 
 /**
  * The rule: use whichever of the two text colors contrasts more with the team color. Mid-tone
- * blues, reds and greens (about 10 of the 30 colors) miss 5.6:1 with both inks (the sheen margin, STO-151); for those we darken the
+ * blues, reds and greens (about 10 of the 60 colors) miss 5.6:1 with both inks (the sheen margin, STO-151); for those we darken the
  * team color in 4% steps until one passes. Light colors (Lakers gold) never darken: they take dark text. `light` and `dark` are the real text colors, so the ratio is
  * the one users get. Throws if the inks can't reach 5.6:1 even after darkening (a bad token change).
  */

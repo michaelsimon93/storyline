@@ -58,7 +58,14 @@ export interface CardDetails {
   onClaim?: () => void;
 }
 
-export type StoryCardProps = ({ state: "loading" } & { className?: string }) | ({ state: Exclude<CardState, "loading">; className?: string } & CardDetails);
+// Why: states that can't render without a pick (or a result) require it in the type, so a settled card can never
+// be built with live buttons or a made-up "$0.00 paid" (STO-43 review).
+type StateProps =
+  | { state: "picked" | "won" | "lost"; pick: CardPick }
+  | { state: "final-no-pick"; settlement: { hit: Side; ruledOut?: boolean } }
+  | { state: Exclude<CardState, "loading" | "picked" | "won" | "lost" | "final-no-pick"> };
+
+export type StoryCardProps = ({ state: "loading"; className?: string }) | (CardDetails & StateProps & { className?: string });
 
 const POST_TIPOFF: CardState[] = ["locked", "final-pending", "won", "lost", "void", "final-no-pick", "live"];
 
@@ -124,7 +131,7 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
         </p>
       );
     case "final-no-pick":
-      return <p className={cn(muted, "text-void")}>Final · {p.settlement?.hit ? `${p.settlement.hit.toUpperCase()} hit` : "settled"}</p>;
+      return <p className={cn(muted, "text-void")}>Final · {p.settlement.hit.toUpperCase()} hit</p>;
   }
 }
 
@@ -157,7 +164,7 @@ function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
       return <PickButtons yesCents={yes} noCents={no} picked={picked} mode={picked ? "disabled" : "dimmed"} />;
     case "won":
     case "lost":
-      return <PickButtons yesCents={yes} noCents={no} picked={picked} showPrices={false} />;
+      return <PickButtons yesCents={yes} noCents={no} picked={picked} mode="disabled" showPrices={false} />;
     case "void":
       return <PickButtons yesCents={null} noCents={null} picked={picked} mode="disabled" showPrices={false} />;
     case "final-no-pick":
@@ -208,11 +215,12 @@ export function StoryCard(props: StoryCardProps) {
             <span className="font-display text-[28px] leading-none font-extrabold text-text uppercase">{story.lineLabel}</span>
             <span className="text-[13px] text-text-muted">{story.matchup}</span>
           </div>
-          {p.statRow && (post || p.state === "live") && <p className="text-[13px] font-semibold text-text-3">{p.statRow}</p>}
+          {p.statRow && post && <p className="text-[13px] font-semibold text-text-3">{p.statRow}</p>}
           <p className="line-clamp-5 text-sm leading-5 text-text-2">{story.blurb}</p>
           <div className="flex-1" />
           <PickArea p={p} />
-          <Footer p={p} />
+          {/* Two lines tall on every card, so the longest footer (Out of funds, claimed) never moves the buttons. */}
+          <div className="min-h-10"><Footer p={p} /></div>
         </div>
       </div>
       {/* The sheen covers the whole card, text included (design.md §3). Contrast is tested with it on (STO-151). */}

@@ -1,6 +1,6 @@
 // Sample data for /dev/components (STO-43): no backend calls. Team colors are copied from the real 30-team table
 // (worker/src/domain/nbaTeams.ts), so this file is allowlisted for raw colors in scripts/check-raw-colors.mjs.
-import type { CardDetails, CardStory } from "@/components/storyline/StoryCard";
+import type { CardStory, StoryCardProps } from "@/components/storyline/StoryCard";
 
 const GRAY_HEADSHOT =
   "data:image/svg+xml;utf8," +
@@ -36,7 +36,7 @@ const PRICES = { yesCents: 58, noCents: 42 };
 const PICK = { side: "yes", priceCents: 58 } as const;
 const base = { story: STORY, stakeCents: 500 };
 
-export const CARD_SAMPLES: { name: string; props: CardDetails & { state: Exclude<import("@/components/storyline/StoryCard").CardState, "loading"> } }[] = [
+export const CARD_SAMPLES: { name: string; props: Exclude<StoryCardProps, { state: "loading" }> }[] = [
   { name: "open", props: { ...base, state: "open", prices: PRICES } },
   { name: "picked", props: { ...base, state: "picked", prices: PRICES, pick: PICK } },
   { name: "price-delayed", props: { ...base, state: "price-delayed", prices: PRICES } },

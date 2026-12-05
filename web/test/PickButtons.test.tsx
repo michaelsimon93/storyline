@@ -41,6 +41,17 @@ describe("PickButtons", () => {
     expect(screen.getAllByText("—")).toHaveLength(2);
   });
 
+  it("doesn't clip its buttons, so the focus ring shows (design.md §7)", () => {
+    const { container } = render(<PickButtons yesCents={58} noCents={42} />);
+    expect(container.firstElementChild!.className).not.toContain("overflow-hidden");
+  });
+
+  it("the picked label is large text, because small text on --yes/--no fails contrast (§7)", () => {
+    render(<PickButtons yesCents={58} noCents={42} picked="yes" />);
+    expect(screen.getByText("YES").className).toContain("text-[19px]");
+    expect(screen.getByText("NO").className).toContain("text-[15px]");
+  });
+
   it("final cards can hide prices", () => {
     render(<PickButtons yesCents={58} noCents={42} mode="disabled" showPrices={false} />);
     expect(screen.queryByText("58%")).toBeNull();

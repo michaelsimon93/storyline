@@ -6,7 +6,7 @@ import { CARD_STATES, StoryCard, type CardState } from "@/components/storyline/S
 import { MIN_CONTRAST, contrastRatio, parseHex, toHex, type Rgb } from "@/lib/team-contrast";
 
 const sample = (name: string) => CARD_SAMPLES.find((s) => s.name === name)!.props;
-const footer = (container: HTMLElement) => container.querySelector("article > div > div:last-child > p:last-child")?.textContent;
+const footer = (container: HTMLElement) => container.querySelector("article > div > div:last-child > div:last-child > p")?.textContent;
 
 describe("StoryCard states (design.md §3)", () => {
   it("the catalog shows every state, each at least once", () => {
@@ -28,11 +28,51 @@ describe("StoryCard states (design.md §3)", () => {
     ["void (didn't play)", "Void", "Didn't play · $5.00 refunded"],
     ["void (ruled out)", "Ruled out", "Ruled out · refunded"],
     ["final-no-pick", "Final", "Final · YES hit"],
-    ["live (v1.1)", "Live · Q3", "Your YES at 58% · now 71%"],
+    ["live (v1.1)", "●Live · Q3", "Your YES at 58% · now 71%"],
   ])("%s shows badge %s and footer %s", (name, badge, text) => {
     const { container } = render(<StoryCard {...sample(name)} />);
-    expect(container.querySelector("[data-kind]")!.textContent).toMatch(new RegExp(badge.replace("·", "·"), "i"));
+    expect(container.querySelector("[data-kind]")!.textContent).toBe(badge);
     expect(footer(container)).toBe(text);
+  });
+
+  // The pick buttons per state: which are disabled, which side is pressed, whether prices show, and the footer
+  // color. A swapped state (live buttons on a ruled-out card, prices on a result) would ship silently otherwise.
+  it.each([
+    // name, buttons disabled, pressed side, prices shown, footer class
+    ["open", false, null, true, "text-text-muted"],
+    ["picked", true, "yes", true, "text-yes-text"],
+    ["ruled-out (picked)", true, "yes", false, "text-text-muted"],
+    ["ruled-out (no pick)", true, null, false, "text-text-muted"],
+    ["paused", true, null, false, "text-text-muted"],
+    ["locked (picked)", true, "yes", true, "text-text-muted"],
+    ["locked (no pick)", true, null, true, "text-text-muted"],
+    ["final-pending", true, "yes", true, "text-void"],
+    ["won", true, "yes", false, "text-win"],
+    ["lost", true, "yes", false, "text-loss"],
+    ["void (didn't play)", true, "yes", false, "text-void"],
+    ["final-no-pick", true, null, false, "text-void"],
+    ["live (v1.1)", true, "yes", true, "text-text-muted"],
+  ] as const)("%s: buttons disabled=%s, pressed=%s, prices=%s, footer %s", (name, disabled, pressed, prices, cls) => {
+    const { container } = render(<StoryCard {...sample(name)} />);
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>("[data-mode] button")];
+    expect(buttons).toHaveLength(2);
+    buttons.forEach((b) => expect(b.disabled).toBe(disabled));
+    expect(buttons.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent!.includes("YES") ? "yes" : "no")).toEqual(pressed ? [pressed] : []);
+    expect(/\d+%/.test(buttons.map((b) => b.textContent).join(" "))).toBe(prices);
+    expect(container.querySelector("article > div > div:last-child > div:last-child > p")!.className).toContain(cls);
+  });
+
+  it("a locked card with no pick is dimmed, and one with a pick is not", () => {
+    expect(render(<StoryCard {...sample("locked (no pick)")} />).container.querySelector("[data-mode]")!.className).toContain("opacity-55");
+    expect(render(<StoryCard {...sample("locked (picked)")} />).container.querySelectorAll("[data-mode].opacity-55")).toHaveLength(0);
+  });
+
+  it("the footer slot is two lines tall on every card, so the buttons never move between states", () => {
+    for (const s of CARD_SAMPLES) {
+      const { container, unmount } = render(<StoryCard {...s.props} />);
+      expect(container.querySelector("article > div > div:last-child > div:last-child")!.className, s.name).toContain("min-h-10");
+      unmount();
+    }
   });
 
   it("price delayed: buttons disabled with dashes, footer says Updating and keeps the last price", () => {
@@ -105,6 +145,22 @@ describe("StoryCard art area (STO-152)", () => {
     const disc = screen.getByTestId("art-disc");
     expect(disc).toHaveTextContent("DK");
     expect(disc).toHaveAttribute("data-kind", "initials");
+  });
+
+  it("skips name suffixes: Gary Payton II is GP, Kelly Oubre Jr. is KO", () => {
+    const { unmount } = render(<StoryCard {...art({ playerName: "Gary Payton II", jerseyNumber: null })} />);
+    expect(screen.getByTestId("art-disc")).toHaveTextContent("GP");
+    unmount();
+    render(<StoryCard {...art({ playerName: "Kelly Oubre Jr.", jerseyNumber: null })} />);
+    expect(screen.getByTestId("art-disc")).toHaveTextContent("KO");
+  });
+
+  it("a new headshot URL gets a fresh try after the last one broke", () => {
+    const { container, rerender } = render(<StoryCard {...art({ headshotUrl: "https://example.test/a.png" })} />);
+    fireEvent.error(container.querySelector("img")!);
+    expect(container.querySelector("img")).toBeNull();
+    rerender(<StoryCard {...art({ headshotUrl: "https://example.test/b.png" })} />);
+    expect(container.querySelector("img")).not.toBeNull();
   });
 
   it("a one-word name gives one initial, a hyphenated surname its first letter", () => {

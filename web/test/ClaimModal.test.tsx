@@ -26,5 +26,6 @@ describe("ClaimModal", () => {
     expect(onDismiss).toHaveBeenCalledOnce();
     await userEvent.keyboard("{Escape}");
     expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onDismiss).toHaveBeenCalledTimes(2); // Not now, then Escape: closing any way counts as "Not now"
   });
 });

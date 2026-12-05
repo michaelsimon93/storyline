@@ -48,8 +48,8 @@ export function EndCard(props: EndCardProps) {
       <ul className="flex flex-col gap-2">
         {shown.map((s) => (
           <li key={s.id}>
-            <Button variant="secondary" shape="control" className="w-full justify-start" onClick={() => props.onSelect?.(s.id)}>
-              {s.label}
+            <Button variant="secondary" shape="control" className="w-full min-w-0 justify-start" onClick={() => props.onSelect?.(s.id)}>
+              <span className="truncate">{s.label}</span>
             </Button>
           </li>
         ))}
