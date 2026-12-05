@@ -1,0 +1,48 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { PickButtons } from "@/components/storyline/PickButtons";
+
+describe("PickButtons", () => {
+  it("open: both enabled, price first, and a click reports the side", async () => {
+    const onPick = vi.fn();
+    render(<PickButtons yesCents={58} noCents={42} onPick={onPick} />);
+    await userEvent.click(screen.getByRole("button", { name: /58%\s*YES/ }));
+    expect(onPick).toHaveBeenCalledWith("yes");
+    expect(screen.getByRole("button", { name: /42%\s*NO/ })).toBeEnabled();
+  });
+
+  it("picked: both really disabled, the chosen side is aria-pressed, clicks do nothing", async () => {
+    const onPick = vi.fn();
+    render(<PickButtons yesCents={58} noCents={42} picked="no" onPick={onPick} />);
+    const no = screen.getByRole("button", { name: /NO/ });
+    expect(no).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /YES/ })).toHaveAttribute("aria-pressed", "false");
+    expect(no).toBeDisabled();
+    expect(screen.getByRole("button", { name: /YES/ })).toBeDisabled();
+    await userEvent.click(no);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it("dimmed and disabled are actually disabled", () => {
+    for (const mode of ["dimmed", "disabled"] as const) {
+      const { unmount } = render(<PickButtons yesCents={58} noCents={42} mode={mode} />);
+      screen.getAllByRole("button").forEach((b) => expect(b).toBeDisabled());
+      unmount();
+    }
+  });
+
+  it("each side's width follows its own price, and a missing price shows a dash", () => {
+    const { rerender } = render(<PickButtons yesCents={70} noCents={30} />);
+    const [yes, no] = screen.getAllByRole("button");
+    expect(yes.style.flexGrow).toBe("70");
+    expect(no.style.flexGrow).toBe("30");
+    rerender(<PickButtons yesCents={null} noCents={null} mode="disabled" />);
+    expect(screen.getAllByText("—")).toHaveLength(2);
+  });
+
+  it("final cards can hide prices", () => {
+    render(<PickButtons yesCents={58} noCents={42} mode="disabled" showPrices={false} />);
+    expect(screen.queryByText("58%")).toBeNull();
+  });
+});

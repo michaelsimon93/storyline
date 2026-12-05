@@ -1,0 +1,222 @@
+import * as React from "react";
+import { Button } from "@/components/ui/button";
+import { formatBalance, formatMoney, formatPct, payoutCents } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import { PayoutLine } from "./PayoutLine";
+import { PickButtons, type Side } from "./PickButtons";
+import { PlayerArt, type TeamArt } from "./PlayerArt";
+import { StatusBadge, type StatusKind } from "./StatusBadge";
+
+// Why: ONE card with a `state` prop, and no state outside design.md §3's table (STO-43, Michael's call: all 14
+// rows, Live included as a v1.1 preview). The card only renders. It never works out its state from raw data:
+// the screen (or card_feed, STO-41) decides, so that rule lives in one place.
+//   Ruled out: the refund waits for Kalshi to void, because the market is the source of truth (STO-14, ADR-004).
+//   Paused: split from Ruled out because a paused market refunds nothing; still open in design.md §8.
+//   Out of funds: status beats balance, so Locked/Final/Ruled out never show the balance message.
+//   Won shows the gross payout from payoutCents(pick price), the same rule as settlement; Lost shows the stake.
+//   Grayscale only on Ruled out and Void.
+export const CARD_STATES = [
+  "loading", "open", "picked", "price-delayed", "out-of-funds", "ruled-out", "paused",
+  "locked", "final-pending", "won", "lost", "void", "final-no-pick", "live",
+] as const;
+export type CardState = (typeof CARD_STATES)[number];
+
+export interface CardStory extends TeamArt {
+  /** Hook name on the art area's top left ("Revenge game"). */
+  hook: string;
+  /** The stat and line ("25+ PTS"). */
+  lineLabel: string;
+  /** Opponent and time ("vs BOS · 7:30 PM"). */
+  matchup: string;
+  /** The tip-off time for the status badge ("7:30 PM"). */
+  tipoffLabel: string;
+  blurb: string;
+}
+
+export interface CardPick {
+  side: Side;
+  /** The price the server confirmed (place_pick), in cents 1–99. */
+  priceCents: number;
+}
+
+export interface CardDetails {
+  story: CardStory;
+  /** Current asks. On Price delayed they are the last known price. */
+  prices?: { yesCents: number; noCents: number } | null;
+  pick?: CardPick | null;
+  stakeCents: number;
+  balanceCents?: number;
+  /** Out of funds: the daily claim, and its size from app_config. */
+  claim?: { available: boolean; amountCents: number };
+  /** Void / Final no pick: which way it went. */
+  settlement?: { ruledOut?: boolean; hit?: Side };
+  /** The optional stat row: "Finished with 31 PTS · needed 25" or "18 PTS so far · needs 7 more". */
+  statRow?: string;
+  /** Live: the period, "Q3". */
+  period?: string;
+  onPick?: (side: Side) => void;
+  onClaim?: () => void;
+}
+
+export type StoryCardProps = ({ state: "loading" } & { className?: string }) | ({ state: Exclude<CardState, "loading">; className?: string } & CardDetails);
+
+const POST_TIPOFF: CardState[] = ["locked", "final-pending", "won", "lost", "void", "final-no-pick", "live"];
+
+function badgeFor(p: Extract<StoryCardProps, { story?: unknown }>): { kind: StatusKind; label?: string } {
+  switch (p.state) {
+    case "ruled-out": return { kind: "ruled-out" };
+    case "paused": return { kind: "paused" };
+    case "locked": return { kind: "locked" };
+    case "live": return { kind: "live", label: p.period };
+    case "final-pending": case "won": case "lost": case "final-no-pick": return { kind: "final" };
+    case "void": return { kind: p.settlement?.ruledOut ? "ruled-out" : "void" };
+    default: return { kind: "tipoff", label: p.story.tipoffLabel };
+  }
+}
+
+function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
+  const { pick, prices, stakeCents } = p;
+  const muted = "text-center text-xs leading-5 text-text-muted";
+  const big = "text-center font-display text-base leading-5 font-bold tracking-[0.04em]";
+  switch (p.state) {
+    case "open":
+      return prices ? <PayoutLine variant="before" stakeCents={stakeCents} yesCents={prices.yesCents} noCents={prices.noCents} /> : null;
+    case "picked":
+      return pick ? <PayoutLine variant="after" side={pick.side} priceCents={pick.priceCents} stakeCents={stakeCents} /> : null;
+    case "price-delayed":
+      return (
+        <p className={muted}>
+          Updating…{prices && ` last price YES ${formatPct(prices.yesCents)} · NO ${formatPct(prices.noCents)}`}
+        </p>
+      );
+    case "out-of-funds":
+      return (
+        <PayoutLine
+          variant="low-balance"
+          balanceCents={p.balanceCents ?? 0}
+          claimCents={p.claim?.amountCents ?? 0}
+          claimAvailable={p.claim?.available ?? false}
+        />
+      );
+    case "ruled-out":
+      return <p className={muted}>{pick ? `Ruled out · ${formatBalance(stakeCents)} back when the game settles` : "Ruled out"}</p>;
+    case "paused":
+      return <p className={muted}>Picks paused until trading resumes</p>;
+    case "locked":
+    case "live": {
+      const now = pick && prices ? (pick.side === "yes" ? prices.yesCents : prices.noCents) : null;
+      return (
+        <p className={muted}>
+          {pick ? `Your ${pick.side.toUpperCase()} at ${formatPct(pick.priceCents)}${now !== null ? ` · now ${formatPct(now)}` : ""}` : "Picks closed at tip-off"}
+        </p>
+      );
+    }
+    case "final-pending":
+      return <p className={cn(muted, "text-void")}>Result pending</p>;
+    case "won":
+      return <p className={cn(big, "text-win")}>WON · {formatMoney(pick ? payoutCents(pick.priceCents, stakeCents) : 0)} paid</p>;
+    case "lost":
+      return <p className={cn(big, "text-loss")}>LOST · {formatMoney(stakeCents)}</p>;
+    case "void":
+      return (
+        <p className={cn(muted, "text-void")}>
+          {p.settlement?.ruledOut ? "Ruled out · refunded" : `Didn't play · ${formatMoney(stakeCents)} refunded`}
+        </p>
+      );
+    case "final-no-pick":
+      return <p className={cn(muted, "text-void")}>Final · {p.settlement?.hit ? `${p.settlement.hit.toUpperCase()} hit` : "settled"}</p>;
+  }
+}
+
+function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
+  const { pick, prices } = p;
+  const yes = prices?.yesCents ?? null;
+  const no = prices?.noCents ?? null;
+  const picked = pick?.side ?? null;
+  switch (p.state) {
+    case "open":
+      return <PickButtons yesCents={yes} noCents={no} onPick={p.onPick} />;
+    case "picked":
+      return <PickButtons yesCents={yes} noCents={no} picked={picked} />;
+    case "price-delayed":
+      return <PickButtons yesCents={null} noCents={null} mode="disabled" />;
+    case "out-of-funds":
+      return p.claim?.available ? (
+        <Button variant="reward" shape="control" className="h-[50px] w-full" onClick={p.onClaim}>
+          Collect {formatBalance(p.claim.amountCents)} to keep playing
+        </Button>
+      ) : (
+        <PickButtons yesCents={yes} noCents={no} mode="disabled" />
+      );
+    case "ruled-out":
+    case "paused":
+      return <PickButtons yesCents={yes} noCents={no} picked={picked} mode="disabled" />;
+    case "locked":
+    case "final-pending":
+    case "live":
+      return <PickButtons yesCents={yes} noCents={no} picked={picked} mode={picked ? "disabled" : "dimmed"} />;
+    case "won":
+    case "lost":
+      return <PickButtons yesCents={yes} noCents={no} picked={picked} showPrices={false} />;
+    case "void":
+      return <PickButtons yesCents={null} noCents={null} picked={picked} mode="disabled" showPrices={false} />;
+    case "final-no-pick":
+      return <PickButtons yesCents={null} noCents={null} mode="dimmed" showPrices={false} />;
+  }
+}
+
+function Skeleton({ className }: { className?: string }) {
+  return <div className={cn("rounded-control bg-surface-2", className)} />;
+}
+
+const FRAME = "relative h-[488px] w-[300px] shrink-0 overflow-hidden rounded-card shadow-card";
+
+export function StoryCard(props: StoryCardProps) {
+  if (props.state === "loading") {
+    // A card-shaped skeleton in the same frame and size. No spinner; static, so reduced motion needs nothing.
+    return (
+      <article aria-busy="true" aria-label="Loading storyline" data-state="loading" className={cn(FRAME, "bg-surface p-[7px]", props.className)}>
+        <div className="flex h-full flex-col gap-3 overflow-hidden rounded-card-inner bg-surface">
+          <Skeleton className="h-[184px] rounded-none bg-surface-2" />
+          <div className="flex flex-col gap-3 px-4">
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-16" />
+            <Skeleton className="h-[50px]" />
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  const p = props;
+  const { story } = p;
+  const badge = badgeFor(p);
+  const gray = p.state === "ruled-out" || p.state === "void";
+  const post = POST_TIPOFF.includes(p.state);
+
+  return (
+    <article
+      data-state={p.state}
+      aria-label={`${story.playerName}, ${story.lineLabel}`}
+      className={cn(FRAME, gray && "grayscale", p.className)}
+      style={{ backgroundImage: `linear-gradient(135deg, ${story.primaryColor}, ${story.secondaryColor})`, padding: 7 }}
+    >
+      <div className="flex h-full flex-col overflow-hidden rounded-card-inner bg-surface">
+        <PlayerArt art={story} hook={story.hook} badge={<StatusBadge {...badge} />} />
+        <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-3 pb-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-display text-[28px] leading-none font-extrabold text-text uppercase">{story.lineLabel}</span>
+            <span className="text-[13px] text-text-muted">{story.matchup}</span>
+          </div>
+          {p.statRow && (post || p.state === "live") && <p className="text-[13px] font-semibold text-text-3">{p.statRow}</p>}
+          <p className="line-clamp-5 text-sm leading-5 text-text-2">{story.blurb}</p>
+          <div className="flex-1" />
+          <PickArea p={p} />
+          <Footer p={p} />
+        </div>
+      </div>
+      {/* The sheen covers the whole card, text included (design.md §3). Contrast is tested with it on (STO-151). */}
+      <div aria-hidden="true" className="sheen pointer-events-none absolute inset-0" />
+    </article>
+  );
+}

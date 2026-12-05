@@ -4,8 +4,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Files allowed to hold raw colors. Add the team color table here when STO-148 lands.
-export const ALLOWLIST = ["app/tokens.css", "lib/brand-colors.ts"];
+// Files allowed to hold raw colors.
+// app/dev/components/sample-data.ts holds real team colors for the dev catalog only (STO-43).
+export const ALLOWLIST = ["app/tokens.css", "lib/brand-colors.ts", "app/dev/components/sample-data.ts"];
 const SCAN_DIRS = ["app", "components", "lib"];
 const EXTENSIONS = /\.(css|tsx?|mjs|json)$/;
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|hwb)\(/g;
