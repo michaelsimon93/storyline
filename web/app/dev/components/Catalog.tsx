@@ -9,6 +9,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/sonner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { BalanceChip } from "@/components/storyline/BalanceChip";
+import { ClaimModal } from "@/components/storyline/ClaimModal";
+import { EmptyState } from "@/components/storyline/EmptyState";
+import { EndCard } from "@/components/storyline/EndCard";
+import { NameField, type NameStatus } from "@/components/storyline/NameField";
+import { PayoutLine } from "@/components/storyline/PayoutLine";
+import { PickButtons } from "@/components/storyline/PickButtons";
+import { PickRow } from "@/components/storyline/PickRow";
+import { StatTile } from "@/components/storyline/StatTile";
+import { StatusBadge } from "@/components/storyline/StatusBadge";
+import { StoryCard } from "@/components/storyline/StoryCard";
+import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, TEAM_COLORS } from "./sample-data";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -26,6 +38,128 @@ const SWATCHES = [
   "reward", "reward-light", "reward-ink", "reward-soft", "reward-border", "reward-deep",
   "win", "loss", "void", "error", "glass-bg", "glass-border", "scrim",
 ] as const;
+
+const NAME_SAMPLES: { status: NameStatus; value: string }[] = [
+  { status: "valid", value: "hoop_dreams" },
+  { status: "too-short", value: "abc" },
+  { status: "too-long", value: "a_name_that_is_way_too_long" },
+  { status: "invalid-chars", value: "no spaces!" },
+  { status: "taken", value: "jordan23" },
+  { status: "reserved", value: "admin" },
+];
+
+function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-[11px] text-text-muted">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function StorylineComponents() {
+  const [claimOpen, setClaimOpen] = React.useState(false);
+  const [name, setName] = React.useState("hoop_dreams");
+  const row = { playerName: "Jayson Tatum", lineLabel: "25+ PTS", side: "yes", priceCents: 58, stakeCents: 500, teamColor: TEAM_COLORS.BOS.primaryColor } as const;
+  return (
+    <>
+      <Section title="StoryCard: all 14 states (loading + the 13 in design.md §3, with variants)">
+        <div className="-mx-6 flex gap-4 overflow-x-auto px-6 pb-4">
+          <Labeled label="loading"><StoryCard state="loading" /></Labeled>
+          {CARD_SAMPLES.map((c) => (
+            <Labeled key={c.name} label={c.name}><StoryCard {...c.props} /></Labeled>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="StoryCard: art area (headshot, number disc, initials disc, lightest teams)">
+        <div className="-mx-6 flex gap-4 overflow-x-auto px-6 pb-4">
+          {ART_SAMPLES.map((a) => (
+            <Labeled key={a.name} label={a.name}><StoryCard {...ART_CARD} story={a.story} /></Labeled>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="PickButtons: open, picked YES, picked NO, dimmed, disabled, no price">
+        <PickButtons yesCents={58} noCents={42} />
+        <PickButtons yesCents={58} noCents={42} picked="yes" />
+        <PickButtons yesCents={58} noCents={42} picked="no" />
+        <PickButtons yesCents={58} noCents={42} mode="dimmed" />
+        <PickButtons yesCents={58} noCents={42} mode="disabled" />
+        <PickButtons yesCents={null} noCents={null} mode="disabled" />
+      </Section>
+
+      <Section title="PayoutLine: before a pick, after a pick, low balance">
+        <PayoutLine variant="before" stakeCents={500} yesCents={58} noCents={42} />
+        <PayoutLine variant="after" side="yes" priceCents={58} stakeCents={500} />
+        <PayoutLine variant="after" side="no" priceCents={42} stakeCents={500} />
+        <PayoutLine variant="low-balance" balanceCents={320} claimCents={1000} claimAvailable={false} />
+      </Section>
+
+      <Section title="StatusBadge">
+        <div className="flex flex-wrap gap-2 rounded-tile bg-surface p-3">
+          <StatusBadge kind="tipoff" label="7:30 PM" />
+          <StatusBadge kind="live" label="Q3" />
+          <StatusBadge kind="final" />
+          <StatusBadge kind="locked" />
+          <StatusBadge kind="ruled-out" />
+          <StatusBadge kind="paused" />
+          <StatusBadge kind="void" />
+        </div>
+      </Section>
+
+      <Section title="PickRow: live, upcoming, result pending, won, lost, ruled out (pending, refunded), didn't play">
+        <ul>
+          <PickRow {...row} kind="live" timeLabel="Q3" liveStat="18 PTS so far" />
+          <PickRow {...row} kind="upcoming" timeLabel="7:30 PM" />
+          <PickRow {...row} kind="result-pending" />
+          <PickRow {...row} kind="won" />
+          <PickRow {...row} kind="lost" />
+          <PickRow {...row} kind="ruled-out" />
+          <PickRow {...row} kind="ruled-out" refunded />
+          <PickRow {...row} kind="didnt-play" />
+        </ul>
+      </Section>
+
+      <Section title="BalanceChip and StatTile">
+        <div className="flex flex-wrap gap-3">
+          <BalanceChip name="hoop_dreams" balanceCents={10000} />
+          <BalanceChip name="hoop_dreams" balanceCents={320} />
+        </div>
+        <div className="flex gap-3">
+          <StatTile label="Record" value="4-2" />
+          <StatTile label="Net total" value="Won $3.62" tone="win" />
+          <StatTile label="Net total" value="Lost $5.00" tone="loss" />
+        </div>
+      </Section>
+
+      <Section title="EmptyState: waiting, running late, no games">
+        <EmptyState variant="waiting" slateLine="9 games tonight · first game 7:00 PM"><Button variant="reward">Collect $10</Button></EmptyState>
+        <EmptyState variant="running-late"><Button variant="reward">Collect $10</Button></EmptyState>
+        <EmptyState variant="no-games" />
+      </Section>
+
+      <Section title="EndCard: some unseen, all seen">
+        <div className="-mx-6 flex gap-4 overflow-x-auto px-6 pb-4">
+          <EndCard variant="some-unseen" unseenCount={5} shortcuts={[{ id: "a", label: "Jayson Tatum 25+ PTS" }, { id: "b", label: "Luka Doncic 30+ PTS" }, { id: "c", label: "Nikola Jokic 12+ REB" }]} />
+          <EndCard variant="all-seen" picksToday={4} ifAllHitCents={4120} />
+        </div>
+      </Section>
+
+      <Section title="ClaimModal">
+        <div><Button variant="secondary" onClick={() => setClaimOpen(true)}>Open claim modal</Button></div>
+        <ClaimModal open={claimOpen} onOpenChange={setClaimOpen} amountCents={1000} onCollect={() => { setClaimOpen(false); toast("$10 added"); }} onDismiss={() => setClaimOpen(false)} />
+      </Section>
+
+      <Section title="NameField: valid, too short, too long, invalid characters, taken, reserved">
+        <NameField id="dev-name-live" value={name} onChange={setName} status="valid" onShuffle={() => setName("buzzer_beater")} />
+        {NAME_SAMPLES.map((n) => (
+          <NameField key={n.status} id={`dev-name-${n.status}`} value={n.value} status={n.status} />
+        ))}
+      </Section>
+    </>
+  );
+}
 
 export function Catalog() {
   const [picked, setPicked] = React.useState<"yes" | "no" | null>("yes");
@@ -181,6 +315,9 @@ export function Catalog() {
           </div>
         </Carousel>
       </Section>
+
+      <h2 className="pt-8 text-[26px] font-extrabold tracking-[-0.02em]">Storyline components</h2>
+      <StorylineComponents />
     </div>
   );
 }

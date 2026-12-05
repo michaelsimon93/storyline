@@ -1,0 +1,111 @@
+"use client";
+
+import * as React from "react";
+import { BG_COLOR, TEXT_COLOR } from "@/lib/brand-colors";
+import { textOnTeamColor } from "@/lib/team-contrast";
+import { cn } from "@/lib/utils";
+
+// Why: every card works without an image (design.md §3). The art area shows the ESPN headshot; when the URL is
+// missing or the image fails to load it falls back to a disc with the jersey number, and if ESPN has no number
+// either (new signings), the same disc shows the player's initials (STO-152, option A). The disc is one element
+// with different text, not a new component. Team colors are the only colors allowed outside the tokens: they
+// arrive as props and go through textOnTeamColor, which darkens mid-tones so the ink holds 4.5:1 even under
+// the card's sheen (the 5.6:1 flat target) (STO-151, TEAM_TEXT_TARGET).
+export interface TeamArt {
+  playerName: string;
+  teamAbbr: string;
+  position: string;
+  /** ESPN jersey number as text ("23"), or null when ESPN omits it. */
+  jerseyNumber: string | null;
+  headshotUrl: string | null;
+  primaryColor: string;
+  secondaryColor: string;
+}
+
+const SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
+
+export function initialsOf(name: string): string {
+  // Skip generational suffixes: "Gary Payton II" is GP, not GI.
+  const words = name.trim().split(/\s+/).filter((w) => w && !SUFFIXES.has(w.toLowerCase().replace(/\./g, "")));
+  if (words.length === 0) return "?";
+  const first = words[0][0];
+  const last = words.length > 1 ? words[words.length - 1][0] : "";
+  return (first + last).toUpperCase();
+}
+
+/** The color to paint and the token ink to put on it. */
+export function teamInk(teamHex: string): { background: string; color: string } {
+  const r = textOnTeamColor(teamHex, TEXT_COLOR, BG_COLOR);
+  return { background: r.background, color: r.tone === "light" ? "var(--text)" : "var(--bg)" };
+}
+
+function BoltIcon() {
+  return (
+    <svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 16" fill="currentColor" className="text-reward">
+      <path d="M7 0 0 9h4.5L3.5 16 12 6H7.5z" />
+    </svg>
+  );
+}
+
+export function PlayerArt({
+  art,
+  hook,
+  badge,
+  className,
+}: {
+  art: TeamArt;
+  hook: string;
+  /** The status badge, rendered by the card. */
+  badge: React.ReactNode;
+  className?: string;
+}) {
+  // Keyed by URL, so a reused slot with a new headshot gets a fresh try.
+  const [brokenUrl, setBrokenUrl] = React.useState<string | null>(null);
+  const primary = teamInk(art.primaryColor);
+  const secondary = teamInk(art.secondaryColor);
+  const showImage = art.headshotUrl !== null && brokenUrl !== art.headshotUrl;
+  const discText = art.jerseyNumber ?? initialsOf(art.playerName);
+
+  return (
+    <div
+      className={cn("relative flex h-[184px] flex-col justify-between overflow-hidden", className)}
+      style={{ backgroundImage: `linear-gradient(160deg, ${primary.background}, var(--surface))` }}
+    >
+      <div className="flex items-start justify-between gap-2 p-3">
+        <span className="inline-flex min-h-6 items-center gap-1 rounded-pill bg-scrim px-3 text-xs font-bold tracking-[0.08em] text-text uppercase">
+          <BoltIcon />
+          {hook}
+        </span>
+        {badge}
+      </div>
+
+      <div className="absolute inset-x-0 top-[44px] flex justify-center">
+        {showImage ? (
+          // alt="" because the name band carries the name (design.md §3).
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={art.headshotUrl!} alt="" onError={() => setBrokenUrl(art.headshotUrl)} className="h-[96px] w-auto object-contain" />
+        ) : (
+          <span
+            data-testid="art-disc"
+            data-kind={art.jerseyNumber ? "number" : "initials"}
+            className="grid size-[88px] place-items-center rounded-pill font-display text-[40px] leading-none font-extrabold"
+            style={{ background: secondary.background, color: secondary.color }}
+          >
+            {discText}
+          </span>
+        )}
+      </div>
+
+      <div
+        data-testid="name-band"
+        className="relative flex items-center justify-between gap-2 px-4 py-2 font-display font-bold uppercase"
+        style={{ background: primary.background, color: primary.color }}
+      >
+        <span className="truncate text-[22px] leading-none">{art.playerName}</span>
+        <span className="shrink-0 text-[15px] tracking-[0.06em]">
+          {art.teamAbbr} · {art.position}
+        </span>
+      </div>
+    </div>
+  );
+}
