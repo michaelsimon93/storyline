@@ -793,3 +793,58 @@ test("ingest: the poller fails loudly when a carded market has no Kalshi id", { 
   await assert.rejects(pollPrices(d, SLATE), /no Kalshi id|carded market/i);
 });
 });
+
+describe("team colors and jersey numbers (STO-148)", () => {
+  const read = async () => ({
+    teams: (await db!.query(`select abbr, primary_color, secondary_color from teams order by abbr`)).rows,
+    players: (await db!.query(`select full_name, jersey_number, headshot_url from players where team_id = (select id from teams where abbr = 'ORL') order by full_name`)).rows,
+  });
+
+  test("ingest writes both colors per team and jersey numbers per player, and a re-run changes nothing", { skip }, async () => {
+    restore();
+    restore = installFetch(slateRoutes).restore;
+    await ingest(db!, "2026-11-13");
+    const first = await read();
+    assert.deepEqual(first.teams, [
+      { abbr: "MIL", primary_color: "#00471B", secondary_color: "#EEE1C6" },
+      { abbr: "ORL", primary_color: "#0077C0", secondary_color: "#C4CED4" },
+    ]);
+    assert.ok(first.players.some((p) => p.jersey_number !== null), "some Orlando players have a number");
+    await ingest(db!, "2026-11-13");
+    assert.deepEqual(await read(), first);
+  });
+
+  test("a player ESPN lists with no number or headshot is stored with nulls, and the run still passes", { skip }, async () => {
+    restore();
+    restore = installFetch((url) => {
+      if (/\/teams\/19\/roster$/.test(url.pathname)) {
+        const d = structuredClone(fixture("espn-roster-19.json")) as any;
+        const suggs = d.athletes.find((a: any) => a.fullName === "Jalen Suggs");
+        delete suggs.jersey; delete suggs.headshot;
+        return json(d);
+      }
+      return slateRoutes(url);
+    }).restore;
+    await ingest(db!, "2026-11-13");
+    const { rows: [p] } = await db!.query(`select jersey_number, headshot_url from players where full_name = 'Jalen Suggs'`);
+    assert.deepEqual(p, { jersey_number: null, headshot_url: null });
+  });
+
+  // Attacks the deploy path: teams stored before this migration have null colors, and only the refresh
+  // update (not the insert) can fill them. A refresh that skipped colors would leave every live team blank.
+  test("teams stored before the migration (null colors) get their colors on the next ingest", { skip }, async () => {
+    restore();
+    restore = installFetch(slateRoutes).restore;
+    await db!.query(`update teams set primary_color = null, secondary_color = null`);
+    await ingest(db!, "2026-11-13");
+    assert.deepEqual((await read()).teams, [
+      { abbr: "MIL", primary_color: "#00471B", secondary_color: "#EEE1C6" },
+      { abbr: "ORL", primary_color: "#0077C0", secondary_color: "#C4CED4" },
+    ]);
+  });
+
+  test("the database refuses a malformed color or number", { skip }, async () => {
+    await assert.rejects(db!.query(`update teams set primary_color = 'gold'`), /check constraint/);
+    await assert.rejects(db!.query(`update players set jersey_number = '123'`), /check constraint/);
+  });
+});

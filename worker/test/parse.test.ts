@@ -4,7 +4,7 @@ import {
   dollarsToCents, gameKey, kalshiDateCode, parseMarket, playerNameFromTitle, playerTeamFromTicker,
   splitTicker, strikeFromMarket,
 } from "../src/domain/kalshiParse.js";
-import { abbrFromEspn, kalshiFromEspn, NBA_TEAMS } from "../src/domain/nbaTeams.js";
+import { abbrFromEspn, kalshiFromEspn, NBA_TEAMS, teamColors } from "../src/domain/nbaTeams.js";
 import { matchPlayer, normalizeName } from "../src/domain/names.js";
 
 test("kalshi date code and game key", () => {
@@ -152,4 +152,17 @@ test("parseMarket keeps missing prices as null and unknown statuses as paused (n
   assert.equal(p.quote.yes_ask, null);
   assert.equal(p.quote.status, "paused");
   assert.equal(p.quote.unknown, "brand_new");
+});
+
+test("every NBA team has a primary and secondary color as #RRGGBB (STO-148)", () => {
+  assert.equal(NBA_TEAMS.length, 30);
+  for (const t of NBA_TEAMS) {
+    assert.match(t.primary, /^#[0-9A-F]{6}$/i, `${t.abbr} primary`);
+    assert.match(t.secondary, /^#[0-9A-F]{6}$/i, `${t.abbr} secondary`);
+  }
+});
+
+test("teamColors fails for a team that isn't in the table, so ingest can't write a team with no colors", () => {
+  assert.throws(() => teamColors("XXX"), /Unknown team/);
+  assert.deepEqual(teamColors("LAL"), { primary: "#552583", secondary: "#FDB927" });
 });

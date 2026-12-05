@@ -76,3 +76,25 @@ test("kalshiSource is the MarketSource over listMarkets and getMarkets", async (
   assert.deepEqual((await kalshi.kalshiSource.listOpen("KXNBAPTS")).map((x) => x.ticker), ["A"]);
   assert.deepEqual((await kalshi.kalshiSource.getByIds(["T1", "T2"])).map((x) => x.ticker), ["T1", "T2"]);
 });
+
+test("ESPN roster: jersey is kept as text, and a missing or blank one is null (STO-148)", async () => {
+  restore = installFetch(() => json({ athletes: [
+    { id: "1", fullName: "Double Zero", jersey: "00", headshot: { href: "https://a.espncdn.com/x.png" } },
+    { id: "2", fullName: "No Number" },
+    { id: "3", fullName: "Blank Number", jersey: " ", headshot: { href: "" } },
+    { id: "4", fullName: "Too Long", jersey: "100" },
+    { id: "5", fullName: "Letter", jersey: "0A" },
+    { id: "6", fullName: "Odd Shape", jersey: { n: 7 } },
+    { id: "7", fullName: "Numeric", jersey: 23 },
+  ] })).restore;
+  const roster = await espn.getRoster("19");
+  assert.deepEqual(roster.map((p) => p.jersey), ["00", null, null, null, null, null, "23"], "only 1-2 digits survive");
+  assert.deepEqual(roster.slice(0, 3).map((p) => p.headshotUrl), ["https://a.espncdn.com/x.png", null, null], "a blank href is no headshot");
+});
+
+test("ESPN roster fixture carries real jersey numbers (STO-148)", async () => {
+  restore = installFetch(slateRoutes).restore;
+  const roster = await espn.getRoster("19");
+  assert.ok(roster.filter((p) => p.jersey !== null).length > 10);
+  assert.ok(roster.every((p) => p.jersey === null || /^\d{1,2}$/.test(p.jersey)));
+});

@@ -10,7 +10,8 @@
    ],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4432573.png"
-   }
+   },
+   "jersey": "5"
   },
   {
    "id": "4066320",
@@ -18,7 +19,8 @@
    "injuries": [],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4066320.png"
-   }
+   },
+   "jersey": "3"
   },
   {
    "id": "4348700",
@@ -26,7 +28,8 @@
    "injuries": [],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4348700.png"
-   }
+   },
+   "jersey": "35"
   },
   {
    "id": "4712849",
@@ -34,7 +37,8 @@
    "injuries": [],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4712849.png"
-   }
+   },
+   "jersey": "0"
   },
   {
    "id": "4278572",
@@ -46,7 +50,8 @@
    ],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4278572.png"
-   }
+   },
+   "jersey": "8"
   },
   {
    "id": "3133635",
@@ -54,7 +59,8 @@
    "injuries": [],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/3133635.png"
-   }
+   },
+   "jersey": "2"
   },
   {
    "id": "4277847",
@@ -62,7 +68,8 @@
    "injuries": [],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4277847.png"
-   }
+   },
+   "jersey": "34"
   },
   {
    "id": "4397204",
@@ -70,7 +77,8 @@
    "injuries": [],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4397204.png"
-   }
+   },
+   "jersey": "14"
   },
   {
    "id": "4702382",
@@ -82,7 +90,8 @@
    ],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4702382.png"
-   }
+   },
+   "jersey": "23"
   },
   {
    "id": "4065654",
@@ -94,7 +103,8 @@
    ],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4065654.png"
-   }
+   },
+   "jersey": "1"
   },
   {
    "id": "4593034",
@@ -102,7 +112,8 @@
    "injuries": [],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4593034.png"
-   }
+   },
+   "jersey": "30"
   },
   {
    "id": "5107251",
@@ -114,7 +125,8 @@
    ],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/5107251.png"
-   }
+   },
+   "jersey": "25"
   },
   {
    "id": "5214637",
@@ -126,7 +138,8 @@
    ],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/5214637.png"
-   }
+   },
+   "jersey": "93"
   },
   {
    "id": "5239561",
@@ -134,7 +147,8 @@
    "injuries": [],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/5239561.png"
-   }
+   },
+   "jersey": "11"
   },
   {
    "id": "4432165",
@@ -146,7 +160,8 @@
    ],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4432165.png"
-   }
+   },
+   "jersey": "4"
   },
   {
    "id": "6478",
@@ -154,7 +169,8 @@
    "injuries": [],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/6478.png"
-   }
+   },
+   "jersey": "9"
   },
   {
    "id": "4566434",
@@ -162,7 +178,8 @@
    "injuries": [],
    "headshot": {
     "href": "https://a.espncdn.com/i/headshots/nba/players/full/4566434.png"
-   }
+   },
+   "jersey": "22"
   }
  ]
 }

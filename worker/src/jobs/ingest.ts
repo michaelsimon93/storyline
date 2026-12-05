@@ -8,7 +8,7 @@ import { dbNow, withRun } from "../lib/db.js";
 import * as espn from "../sources/espn.js";
 import * as kalshi from "../sources/kalshi.js";
 import type { MarketSource } from "../sources/types.js";
-import { abbrFromEspn, kalshiFromEspn } from "../domain/nbaTeams.js";
+import { abbrFromEspn, kalshiFromEspn, teamColors } from "../domain/nbaTeams.js";
 import { matchPlayer, normalizeName } from "../domain/names.js";
 import { isWontPlay, parseInjuryStatus } from "../domain/injuryStatus.js";
 import {
@@ -70,10 +70,14 @@ export async function ingest(
     // created in the same statement as its ESPN ID, ID first, so a team never exists without the
     // ID that finds it, and a run that loses a race to another writes nothing.
     const teamsIn = [...new Map(games.flatMap((g) => [g.home, g.away]).map((t) => [t.espnId, t])).values()]
-      .map((t) => ({ name: t.name, abbr: abbrFromEspn(t.abbr), espn: t.espnId, kalshi: kalshiFromEspn(t.abbr) }));
+      .map((t) => {
+        const abbr = abbrFromEspn(t.abbr);
+        const { primary, secondary } = teamColors(abbr);
+        return { name: t.name, abbr, espn: t.espnId, kalshi: kalshiFromEspn(t.abbr), pc: primary, sc: secondary };
+      });
     const teamsJson = JSON.stringify(teamsIn);
     await db.query(
-      `with i as (select * from jsonb_to_recordset($1) as t(name text, abbr text, espn text, kalshi text)),
+      `with i as (select * from jsonb_to_recordset($1) as t(name text, abbr text, espn text, kalshi text, pc text, sc text)),
        fresh as (
          select nextval(pg_get_serial_sequence('teams', 'id'))::smallint as id, i.* from i
           where not exists (select 1 from external_ids x
@@ -84,7 +88,8 @@ export async function ingest(
          select $2, 'team', $3::league, espn, id from fresh
          on conflict do nothing
          returning team_id)
-       insert into teams (id, league, name, abbr) select f.id, $3::league, f.name, f.abbr from fresh f join ids on ids.team_id = f.id`,
+       insert into teams (id, league, name, abbr, primary_color, secondary_color)
+       select f.id, $3::league, f.name, f.abbr, f.pc, f.sc from fresh f join ids on ids.team_id = f.id`,
       [teamsJson, espn.SOURCE, LEAGUE, kalshi.SOURCE],
     );
     // A known team whose ESPN ID went missing gets it back, found by its Kalshi abbreviation.
@@ -99,10 +104,13 @@ export async function ingest(
     // team map).
     await db.query(
       `with i as (
-         select x.team_id, t.name, t.abbr, t.kalshi from jsonb_to_recordset($1) as t(name text, abbr text, espn text, kalshi text)
+         select x.team_id, t.name, t.abbr, t.kalshi, t.pc, t.sc
+           from jsonb_to_recordset($1) as t(name text, abbr text, espn text, kalshi text, pc text, sc text)
          join external_ids x on x.source = $2 and x.kind = 'team' and x.league = $4 and x.external_id = t.espn),
-       renamed as (update teams set name = i.name, abbr = i.abbr from i
-                    where teams.id = i.team_id and (teams.name, teams.abbr) is distinct from (i.name, i.abbr))
+       renamed as (update teams set name = i.name, abbr = i.abbr, primary_color = i.pc, secondary_color = i.sc from i
+                    where teams.id = i.team_id
+                      and (teams.name, teams.abbr, teams.primary_color, teams.secondary_color)
+                          is distinct from (i.name, i.abbr, i.pc, i.sc))
        insert into external_ids (source, kind, league, external_id, team_id)
        select $3, 'team', $4::league, kalshi, team_id from i
        on conflict (team_id, source) where kind = 'team' do update set external_id = excluded.external_id
@@ -238,7 +246,7 @@ export async function ingest(
 
     interface PlayerRow {
       kalshi_id: string; name: string; team_id: number | undefined;
-      espn_id: string | null; injury: string | null; headshot: string | null;
+      espn_id: string | null; injury: string | null; headshot: string | null; jersey: string | null;
     }
     // Each Kalshi player on tonight's markets, matched against his team's ESPN roster.
     const claims = new Map<string, { name: string; team: string; match: ReturnType<typeof matchPlayer> }>();
@@ -270,7 +278,7 @@ export async function ingest(
     for (const [kalshiId, c] of claims) {
       const { name, team } = c;
       const row: PlayerRow = { kalshi_id: kalshiId, name, team_id: teamIdByKalshi.get(team),
-                               espn_id: null, injury: null, headshot: null };
+                               espn_id: null, injury: null, headshot: null, jersey: null };
       const p = athleteOf(c);
       // Why this Kalshi player can't take the ESPN athlete he matched (he then stays unmatched
       // and is reported, rather than merging two people or failing the run).
@@ -301,7 +309,7 @@ export async function ingest(
       if (p && !blocked) {
         claimedBy.set(p.espnId, { kalshiId, name });
         summary.players[c.match.kind as "exact" | "fuzzy"]++;
-        Object.assign(row, { espn_id: p.espnId, injury: p.injuryStatus, headshot: p.headshotUrl });
+        Object.assign(row, { espn_id: p.espnId, injury: p.injuryStatus, headshot: p.headshotUrl, jersey: p.jersey });
         const status = p.injuryStatus === null ? null : parseInjuryStatus(p.injuryStatus);
         if (status?.status === "Unknown") summary.unknownInjuryStatus.push(`${name} (${team}): ${JSON.stringify(status.raw)}`);
         else if (isWontPlay(status)) summary.outOrDoubtful.push(`${name} (${team}): ${p.injuryStatus}`);
@@ -327,7 +335,7 @@ export async function ingest(
     // ID first (as for teams above).
     const playersJson = JSON.stringify([...players.values()]);
     const incomingPlayers = `jsonb_to_recordset($1) as i(name text, team_id smallint, espn_id text, kalshi_id text,
-                                                         injury text, headshot text)`;
+                                                         injury text, headshot text, jersey text)`;
     await db.query(
       `with fresh as (
          select gen_random_uuid() as id, i.* from ${incomingPlayers}
@@ -343,7 +351,7 @@ export async function ingest(
     );
     await db.query(
       `update players p
-          set full_name = i.name, team_id = i.team_id, injury_status = i.injury, headshot_url = i.headshot, updated_at = now()
+          set full_name = i.name, team_id = i.team_id, injury_status = i.injury, headshot_url = i.headshot, jersey_number = i.jersey, updated_at = now()
          from ${incomingPlayers}
          join external_ids x on x.source = $2 and x.kind = 'player' and x.league = $3 and x.external_id = i.kalshi_id
         where p.id = x.player_id`,
