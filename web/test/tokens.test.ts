@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BG_COLOR } from "@/lib/brand-colors";
+import { BG_COLOR, TEXT_COLOR } from "@/lib/brand-colors";
 // @ts-expect-error plain .mjs script, shared with CI
 import { findRawColors } from "../scripts/check-raw-colors.mjs";
 
@@ -41,6 +41,10 @@ describe("token contrast (design.md §7)", () => {
 describe("tokens file", () => {
   it("BG_COLOR (manifest, theme-color) matches --bg", () => {
     expect(BG_COLOR.toLowerCase()).toBe(token("bg").toLowerCase());
+  });
+
+  it("TEXT_COLOR (the ink textOnTeamColor measures against) matches --text", () => {
+    expect(TEXT_COLOR.toLowerCase()).toBe(token("text").toLowerCase());
   });
 });
 

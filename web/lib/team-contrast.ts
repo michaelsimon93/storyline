@@ -2,6 +2,10 @@
 // holds no raw hex and stays outside the raw-color check's allowlist.
 
 export const MIN_CONTRAST = 4.5; // WCAG AA for body text
+// Why: the card's --sheen overlay lightens text and team color together, taking up to ~1.3:1 off the flat
+// ratio. Aiming for 5.6:1 flat keeps all 30 teams at 4.5:1 or better under the peak sheen (STO-151, measured
+// over the real table; 5.5 still failed one pair). Tested in test/StoryCard.test.tsx.
+export const TEAM_TEXT_TARGET = 5.6;
 
 export type Rgb = readonly [number, number, number];
 
@@ -31,7 +35,7 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
 }
 
 export interface TeamTextChoice {
-  /** The team color to paint: unchanged unless neither text tone reached 4.5:1 on it. */
+  /** The team color to paint: unchanged unless neither text tone reached TEAM_TEXT_TARGET on it. */
   background: string;
   /** Which text token to use on it: "light" is --text, "dark" is --bg (the near-black ink). */
   tone: "light" | "dark";
@@ -40,9 +44,9 @@ export interface TeamTextChoice {
 
 /**
  * The rule: use whichever of the two text colors contrasts more with the team color. Mid-tone
- * blues and reds (about 5 of the 30 teams) miss 4.5:1 with both inks; for those we darken the
+ * blues, reds and greens (about 10 of the 30 colors) miss 5.6:1 with both inks (the sheen margin, STO-151); for those we darken the
  * team color in 4% steps until one passes. Light colors (Lakers gold) never darken: they take dark text. `light` and `dark` are the real text colors, so the ratio is
- * the one users get. Throws if the inks can't reach 4.5:1 even after darkening (a bad token change).
+ * the one users get. Throws if the inks can't reach 5.6:1 even after darkening (a bad token change).
  */
 export function textOnTeamColor(teamHex: string, light: string, dark: string): TeamTextChoice {
   const lightRgb = parseHex(light);
@@ -54,11 +58,11 @@ export function textOnTeamColor(teamHex: string, light: string, dark: string): T
     return d > l ? { tone: "dark", ratio: d } : { tone: "light", ratio: l };
   };
   let pick = best(bg);
-  for (let i = 0; pick.ratio < MIN_CONTRAST && i < 25; i++) {
+  for (let i = 0; pick.ratio < TEAM_TEXT_TARGET && i < 25; i++) {
     // Round each step, so the ratio we check is for the exact color we return.
     bg = bg.map((v) => Math.round(v * 0.96)) as unknown as Rgb;
     pick = best(bg);
   }
-  if (pick.ratio < MIN_CONTRAST) throw new Error(`Neither text color reaches ${MIN_CONTRAST}:1 on ${teamHex}`);
+  if (pick.ratio < TEAM_TEXT_TARGET) throw new Error(`Neither text color reaches ${TEAM_TEXT_TARGET}:1 on ${teamHex}`);
   return { background: toHex(bg), ...pick };
 }

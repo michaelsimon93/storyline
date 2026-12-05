@@ -61,8 +61,8 @@ describe("textOnTeamColor", () => {
     }
   });
 
-  it("fails loudly if the text tokens can't reach 4.5:1", () => {
-    expect(() => textOnTeamColor("#101010", "#101010", "#050505")).toThrow(/4\.5:1/);
+  it("fails loudly if the text tokens can't reach the target", () => {
+    expect(() => textOnTeamColor("#101010", "#101010", "#050505")).toThrow(/5\.6:1/);
   });
 
   it("rejects a malformed color instead of guessing", () => {
