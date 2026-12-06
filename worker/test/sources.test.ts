@@ -77,6 +77,16 @@ test("ESPN: other errors are not retried on the other host", async () => {
   assert.equal(m.calls.length, 1);
 });
 
+test("ESPN: a 429 or 5xx is not retried on the other host, once fetchJson is out of retries", async () => {
+  for (const status of [429, 503]) {
+    const m = installFetch(() => json({}, status));
+    restore = m.restore;
+    await assert.rejects(espn.fetchEspn(`${espn.BASE}/injuries`, { retries: 0 }), (e: unknown) => e instanceof HttpError && e.status === status);
+    assert.equal(m.calls.length, 1, `status ${status}`);
+    m.restore();
+  }
+});
+
 test("ESPN: a 403 on the game log has no other host to try", async () => {
   const m = installFetch(() => json({}, 403));
   restore = m.restore;

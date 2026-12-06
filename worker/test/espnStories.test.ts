@@ -3,7 +3,7 @@
 
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { installFetch, json } from "./helpers/mockFetch.js";
+import { installFetch, json, webHostBlocked } from "./helpers/mockFetch.js";
 import { storyRoutes, P, STAR, NY, TOR, DAY, GAME, injuries } from "./helpers/storyWorld.js";
 import { collectStoryInputs, tonightStatus } from "../src/sources/espnStories.js";
 import { parseInjuryStatus } from "../src/domain/injuryStatus.js";
@@ -34,6 +34,16 @@ test("fetches injuries once, each team's schedule once, and the logs of players 
   assert.equal(got.statusByAthlete.get(STAR.espn)?.status, "Out");
   assert.equal(got.statusByAthlete.has(P.HOT.espn), false, "absent from the feed = healthy");
   assert.equal(got.teamGames.get(NY)!.length, 10);
+});
+
+test("with the web host blocked (403), the injuries feed and schedules come from the old host and the inputs still load (STO-153)", async () => {
+  const net = installFetch(webHostBlocked(storyRoutes())); restore = net.restore;
+  const got = await collectStoryInputs(slate([sp(P.HOT)]), OPTS);
+  assert.equal(got.feedOk, true);
+  assert.equal(got.failures.length, 0);
+  assert.equal(got.teamGames.get(NY)!.length, 10);
+  assert.ok(net.calls.some((u) => u.startsWith("https://site.api.espn.com/") && u.endsWith("/injuries")));
+  assert.ok(net.calls.some((u) => u.startsWith("https://site.web.api.espn.com/") && u.endsWith("/gamelog")), "the game log stays on the web host");
 });
 
 test("a player the feed doesn't list as hurt, but ingest stored as Out, is trusted as healthy when the feed loaded (the feed is fresher)", async () => {

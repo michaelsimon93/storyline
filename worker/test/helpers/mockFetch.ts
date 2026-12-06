@@ -17,6 +17,20 @@ export function json(body: unknown, status = 200, headers: Record<string, string
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 }
 
+/**
+ * ESPN's CDN block (STO-153): the web host refuses every /apis/site/v2 call with 403, and the same routes answer on the
+ * old host. The game log (/apis/common/v3) is not blocked. `inner` is written against the web host, as the other routes are.
+ */
+export const webHostBlocked = (inner: Route): Route => (url) => {
+  if (url.hostname === "site.web.api.espn.com" && url.pathname.startsWith("/apis/site/v2/")) return json({}, 403);
+  if (url.hostname === "site.api.espn.com") {
+    const asWeb = new URL(url.href);
+    asWeb.hostname = "site.web.api.espn.com";
+    return inner(asWeb);
+  }
+  return inner(url);
+};
+
 export function installFetch(...routes: Route[]): { calls: string[]; restore: () => void } {
   const original = globalThis.fetch;
   const calls: string[] = [];
