@@ -83,7 +83,7 @@ export const storyRoutes = (over: Record<string, () => Response> = {}): Route =>
   const hit = (k: string) => over[k]?.();
   const p = url.pathname;
   let m;
-  if (url.hostname === "site.api.espn.com") {
+  if (url.hostname === "site.web.api.espn.com") {
     if (p.endsWith("/injuries")) return hit("injuries") ?? json(injuries(HURT_TODAY));
     if ((m = p.match(/\/teams\/(\d+)\/schedule$/))) return hit(`schedule-${m[1]}`) ?? json(schedule(Number(m[1])));
   }

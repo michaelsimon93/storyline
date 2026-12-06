@@ -7,7 +7,7 @@ export const espnRoutes = (over: Record<string, () => Response> = {}): Route => 
   const hit = (k: string) => over[k] ? over[k]!() : undefined;
   const p = url.pathname;
   let m;
-  if (url.hostname === "site.api.espn.com") {
+  if (url.hostname === "site.web.api.espn.com") {
     if (p.endsWith("/injuries")) return hit("injuries") ?? json(fixture("espn-injuries.json"));
     if (p.endsWith("/news")) return hit(`news-${url.searchParams.get("team")}`) ?? json(url.searchParams.get("team") === "28" ? fixture("espn-news-28.json") : { articles: [] });
     if ((m = p.match(/\/teams\/(\d+)\/schedule$/))) return hit(`schedule-${m[1]}`) ?? json(fixture("espn-schedule-18.json"));

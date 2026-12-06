@@ -7,8 +7,8 @@
 // useful came back the call throws "ESPN down". A story that couldn't be checked is never guessed at: the detectors fail
 // closed on missing data.
 
-import { fetchJson, throttle, type FetchOptions } from "../lib/http.js";
-import { BASE, WEB_BASE } from "./espn.js";
+import { throttle, type FetchOptions } from "../lib/http.js";
+import { BASE, WEB_BASE, fetchEspn } from "./espn.js";
 import { parseGameLog, parseInjuries, parseSchedule, type GameLogRow, type FinishedGame, type InjuryEntry, type Parsed } from "../domain/espnParse.js";
 import { isKnownWontPlay, isWontPlay, mostSevere, type InjuryStatus } from "../domain/injuryStatus.js";
 import type { Slate } from "./types.js";
@@ -68,7 +68,7 @@ export async function collectStoryInputs(slate: Slate, opts: StoryInputOptions):
     out.calls++;
     await wait();
     try {
-      const { rows, skipped } = parse(await fetchJson<unknown>(url, opts.fetchOpts));
+      const { rows, skipped } = parse(await fetchEspn<unknown>(url, opts.fetchOpts));
       out.skippedRows.push(...skipped.map((s) => `${label}: ${s}`));
       inARow = 0;
       return rows;

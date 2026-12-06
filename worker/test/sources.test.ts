@@ -2,7 +2,8 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import * as espn from "../src/sources/espn.js";
 import * as kalshi from "../src/sources/kalshi.js";
-import { installFetch, json, slateRoutes } from "./helpers/mockFetch.js";
+import { HttpError } from "../src/lib/http.js";
+import { fixture, installFetch, json, slateRoutes } from "./helpers/mockFetch.js";
 
 let restore = () => {};
 afterEach(() => restore());
@@ -40,6 +41,47 @@ test("ESPN roster: a player with several injuries gets the most severe, not the 
 test("ESPN shape change fails loudly instead of writing bad data", async () => {
   restore = installFetch(() => json({ notEvents: [] })).restore;
   await assert.rejects(espn.getGames("2026-11-13"), /missing events/);
+});
+
+// STO-153: ESPN's CDN blocks site.api.espn.com from Railway (403 "Access Denied"); site.web.api.espn.com answers.
+const SCOREBOARD = () => json(fixture("espn-scoreboard-20261113.json"));
+
+test("ESPN calls go to the web host first", async () => {
+  const m = installFetch((url) => (url.hostname === espn.WEB_HOST ? SCOREBOARD() : undefined));
+  restore = m.restore;
+  await espn.getGames("2026-11-13");
+  assert.deepEqual(m.calls.map((c) => new URL(c).hostname), [espn.WEB_HOST]);
+});
+
+test("ESPN: a 403 from the web host is retried once on the other host", async () => {
+  const m = installFetch((url) => (url.hostname === espn.WEB_HOST ? json({}, 403) : url.hostname === espn.API_HOST ? SCOREBOARD() : undefined));
+  restore = m.restore;
+  const games = await espn.getGames("2026-11-13");
+  assert.equal(games.length, 1);
+  assert.deepEqual(m.calls.map((c) => new URL(c).hostname), [espn.WEB_HOST, espn.API_HOST]);
+  assert.equal(new URL(m.calls[0]!).pathname, new URL(m.calls[1]!).pathname, "same path on both hosts");
+});
+
+test("ESPN: a 403 on both hosts fails with the first error, after exactly two calls", async () => {
+  const m = installFetch(() => json({}, 403));
+  restore = m.restore;
+  await assert.rejects(espn.getGames("2026-11-13"), (e: unknown) =>
+    e instanceof HttpError && e.status === 403 && e.url.includes(espn.WEB_HOST));
+  assert.equal(m.calls.length, 2);
+});
+
+test("ESPN: other errors are not retried on the other host", async () => {
+  const m = installFetch(() => json({}, 404));
+  restore = m.restore;
+  await assert.rejects(espn.getGames("2026-11-13"), (e: unknown) => e instanceof HttpError && e.status === 404);
+  assert.equal(m.calls.length, 1);
+});
+
+test("ESPN: a 403 on the game log has no other host to try", async () => {
+  const m = installFetch(() => json({}, 403));
+  restore = m.restore;
+  await assert.rejects(espn.fetchEspn(`${espn.WEB_BASE}/athletes/1/gamelog`), (e: unknown) => e instanceof HttpError && e.status === 403);
+  assert.equal(m.calls.length, 1);
 });
 
 test("Kalshi listMarkets follows pagination cursors", async () => {

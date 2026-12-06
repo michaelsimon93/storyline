@@ -34,7 +34,7 @@ export function installFetch(...routes: Route[]): { calls: string[]; restore: ()
 
 /** Routes for the recorded Nov 13 2026 MIL @ ORL slate. */
 export const slateRoutes: Route = (url) => {
-  if (url.hostname === "site.api.espn.com") {
+  if (url.hostname === "site.web.api.espn.com") {
     if (url.pathname.endsWith("/scoreboard")) return json(fixture("espn-scoreboard-20261113.json"));
     const roster = url.pathname.match(/\/teams\/(\d+)\/roster$/);
     if (roster) return json(fixture(`espn-roster-${roster[1]}.json`));

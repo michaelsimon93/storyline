@@ -349,7 +349,7 @@ test("ingest: two ingests racing on an empty database both succeed", {
 
 /** ESPN's ORL roster without Anthony Black (e.g. ESPN dropped him for a night). */
 const orlWithoutBlack: Route = (url) => {
-  if (url.hostname !== "site.api.espn.com" || !url.pathname.endsWith("/teams/19/roster")) return undefined;
+  if (url.hostname !== "site.web.api.espn.com" || !url.pathname.endsWith("/teams/19/roster")) return undefined;
   const body = fixture("espn-roster-19.json") as { athletes: { fullName: string }[] };
   return json({ ...body, athletes: body.athletes.filter((a) => a.fullName !== "Anthony Black") });
 };
@@ -466,7 +466,7 @@ test("ingest: another league's team added later doesn't take over NBA games on r
 
 /** ESPN's scoreboard listing tonight's MIL @ ORL twice, under two event IDs. */
 const sameMatchupTwice: Route = (url) => {
-  if (url.hostname !== "site.api.espn.com" || !url.pathname.endsWith("/scoreboard")) return undefined;
+  if (url.hostname !== "site.web.api.espn.com" || !url.pathname.endsWith("/scoreboard")) return undefined;
   const body = fixture("espn-scoreboard-20261113.json") as { events: { id: string }[] };
   return json({ ...body, events: [...body.events, { ...body.events[0]!, id: "401999998" }] });
 };
@@ -520,7 +520,7 @@ test("a matchup listed twice doesn't mark an earlier night's game postponed", { 
 
 /** Tonight's real MIL @ ORL, plus a second matchup (ORL @ MIL, home and away swapped) listed twice. */
 const otherMatchupTwice: Route = (url) => {
-  if (url.hostname !== "site.api.espn.com" || !url.pathname.endsWith("/scoreboard")) return undefined;
+  if (url.hostname !== "site.web.api.espn.com" || !url.pathname.endsWith("/scoreboard")) return undefined;
   const body = fixture("espn-scoreboard-20261113.json") as { events: { id: string; competitions: { competitors: { homeAway: string }[] }[] }[] };
   const swapped = (id: string) => ({ ...body.events[0]!, id, competitions: body.events[0]!.competitions.map((c) => ({
     ...c, competitors: c.competitors.map((t) => ({ ...t, homeAway: t.homeAway === "home" ? "away" : "home" })) })) });
@@ -546,7 +546,7 @@ test("a left-out game doesn't affect the rest of the slate", { skip }, async () 
 
 /** Tonight's scoreboard with ESPN's home/away designation flipped (a correction, or a neutral site). */
 const homeAwayFlipped: Route = (url) => {
-  if (url.hostname !== "site.api.espn.com" || !url.pathname.endsWith("/scoreboard")) return undefined;
+  if (url.hostname !== "site.web.api.espn.com" || !url.pathname.endsWith("/scoreboard")) return undefined;
   const body = fixture("espn-scoreboard-20261113.json") as { events: { competitions: { competitors: { homeAway: string }[] }[] }[] };
   return json({ ...body, events: body.events.map((e) => ({ ...e, competitions: e.competitions.map((c) => ({
     ...c, competitors: c.competitors.map((t) => ({ ...t, homeAway: t.homeAway === "home" ? "away" : "home" })) })) })) });
