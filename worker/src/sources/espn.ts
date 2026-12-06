@@ -1,16 +1,50 @@
 // ESPN's public site API (undocumented: see ADR-005). Every response is shape-checked,
 // so a breaking change fails loudly instead of writing bad data.
 
-import { fetchJson } from "../lib/http.js";
+import { fetchJson, HttpError, type FetchOptions } from "../lib/http.js";
 import type { RosterPlayer } from "../domain/names.js";
 import { mostSevere } from "../domain/injuryStatus.js";
 
 /** This provider's name in external_ids (ADR-021). */
 export const SOURCE = "espn";
 
-export const BASE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
-/** Per-athlete endpoints (game log, splits) live on a different host. */
-export const WEB_BASE = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba";
+// ESPN serves the same /apis/site/v2 API from two hosts. From Dec 2 2026 site.api.espn.com answers Railway with
+// 403 "Access Denied" (the CDN blocks the worker's cloud IP), while site.web.api.espn.com answers normally (STO-153).
+// So site.web.api is the primary host, and a 403 retries once on the other (see fetchEspn).
+export const WEB_HOST = "site.web.api.espn.com";
+export const API_HOST = "site.api.espn.com";
+export const BASE = `https://${WEB_HOST}/apis/site/v2/sports/basketball/nba`;
+/** Per-athlete endpoints (game log, splits) are under /apis/common/v3, served from the web host. */
+export const WEB_BASE = `https://${WEB_HOST}/apis/common/v3/sports/basketball/nba`;
+
+/** The same /apis/site/v2 URL on the other ESPN host. Undefined for any other URL (e.g. the game log, whose path only the web host is known to serve). */
+function otherHost(url: string): string | undefined {
+  const u = new URL(url);
+  if (!u.pathname.startsWith("/apis/site/v2/")) return undefined;
+  if (u.hostname === WEB_HOST) u.hostname = API_HOST;
+  else if (u.hostname === API_HOST) u.hostname = WEB_HOST;
+  else return undefined;
+  return u.href;
+}
+
+/**
+ * fetchJson for ESPN. A 403 is a block of this host, not a bad request, so a /apis/site/v2 call is retried once on the
+ * other host. If that fails too, the first error is thrown (it names the primary URL). Every other error (429, 5xx,
+ * timeout, 404) is fetchJson's to handle, and is not retried on the other host.
+ */
+export async function fetchEspn<T>(url: string, opts?: FetchOptions): Promise<T> {
+  try {
+    return await fetchJson<T>(url, opts);
+  } catch (err) {
+    const alt = err instanceof HttpError && err.status === 403 ? otherHost(url) : undefined;
+    if (!alt) throw err;
+    try {
+      return await fetchJson<T>(alt, opts);
+    } catch {
+      throw err;
+    }
+  }
+}
 
 export interface EspnTeam {
   espnId: string;
@@ -52,7 +86,7 @@ function must<T>(v: T | undefined | null, what: string): T {
 
 /** Games on an ET calendar date (YYYY-MM-DD). */
 export async function getGames(isoDate: string): Promise<EspnGame[]> {
-  const data = await fetchJson<any>(`${BASE}/scoreboard?dates=${isoDate.replaceAll("-", "")}`);
+  const data = await fetchEspn<any>(`${BASE}/scoreboard?dates=${isoDate.replaceAll("-", "")}`);
   const events = must<any[]>(data.events, "events");
 
   return events.map((e) => {
@@ -80,7 +114,7 @@ function jerseyOf(raw: unknown): string | null {
 }
 
 export async function getRoster(teamEspnId: string): Promise<EspnRosterPlayer[]> {
-  const data = await fetchJson<any>(`${BASE}/teams/${teamEspnId}/roster`);
+  const data = await fetchEspn<any>(`${BASE}/teams/${teamEspnId}/roster`);
   const athletes = must<any[]>(data.athletes, "roster athletes");
   return athletes.map((a) => ({
     espnId: String(must(a.id, "athlete id")),

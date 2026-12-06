@@ -6,8 +6,8 @@
 // still leave a useful pull. If nothing at all came back the source throws, which the runner
 // treats as "ESPN down" and answers with the fallback.
 
-import { fetchJson, throttle, type FetchOptions } from "../lib/http.js";
-import { BASE, WEB_BASE } from "./espn.js";
+import { throttle, type FetchOptions } from "../lib/http.js";
+import { BASE, WEB_BASE, fetchEspn } from "./espn.js";
 import {
   parseGameLog, parseInjuries, parseSchedule, parseNews,
   type InjuryEntry, type Article, type Parsed,
@@ -63,7 +63,7 @@ export function createEspnSource(opts: EspnSourceOptions): ContextSource {
         calls++;
         await wait();
         try {
-          const { rows, skipped } = parse(await fetchJson<unknown>(url, opts.fetchOpts));
+          const { rows, skipped } = parse(await fetchEspn<unknown>(url, opts.fetchOpts));
           stats.skippedRows.push(...skipped.map((s) => `${label}: ${s}`));
           inARow = 0;
           return rows;

@@ -2,7 +2,7 @@
 
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { fixture, installFetch, json } from "./helpers/mockFetch.js";
+import { fixture, installFetch, json, webHostBlocked } from "./helpers/mockFetch.js";
 import { espnRoutes } from "./helpers/espnRoutes.js";
 import { createEspnSource, type CollectStats } from "../src/sources/espnContext.js";
 import type { Slate, SlatePlayer } from "../src/sources/types.js";
@@ -130,6 +130,18 @@ test("an unknown status from ingest (feed down) is reported too", async () => {
   const { out } = await stats(one(player({ id: "p-x", externalId: "2993874", injuryStatus: "Suspension" })), { injuries: () => json({}, 503) });
   assert.deepEqual(out.unknownStatuses, ['p-x: "Suspension"']);
   assert.equal(out.players.skippedWontPlay, 1);
+});
+
+test("with the web host blocked (403), injuries, schedule and news come from the old host and the pull is clean (STO-153)", async () => {
+  const net = installFetch(webHostBlocked(routes())); restore = net.restore;
+  let stats!: CollectStats;
+  const drafts = await make((s) => { stats = s; }).collect(slate);
+  const keys = (k: string) => drafts.filter((d) => d.subject.kind === k).map((d) => d.key);
+  assert.ok(keys("team").some((k) => k.startsWith("injury:")));
+  assert.ok(keys("game").includes("series:season"));
+  assert.ok(keys("game").includes("news:50499326"));
+  assert.equal(stats.failures.length, 0, "a 403 that the other host answers is not a failed call");
+  assert.ok(net.calls.some((u) => u.startsWith("https://site.api.espn.com/") && u.endsWith("/injuries")));
 });
 
 test("a re-run reports the same keys for the same subjects", async () => {

@@ -325,7 +325,7 @@ test("a series with every market skipped fails the run loudly, after loading the
 function replayedOnNov15(espnEventId?: string): Route[] {
   return [
     (url) => {
-      if (url.hostname !== "site.api.espn.com" || !url.pathname.endsWith("/scoreboard")) return undefined;
+      if (url.hostname !== "site.web.api.espn.com" || !url.pathname.endsWith("/scoreboard")) return undefined;
       const body = fixture("espn-scoreboard-20261113.json") as { events: { id: string; date: string }[] };
       if (url.searchParams.get("dates") !== "20261115") return json({ ...body, events: [] });
       return json({ ...body, events: body.events.map((e) => ({ ...e, id: espnEventId ?? e.id, date: "2026-11-16T00:30Z" })) });
