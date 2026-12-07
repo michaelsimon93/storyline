@@ -367,4 +367,5 @@ test("no games and the scoreboard can't be checked: alerts (we can't tell a quie
   assert.equal(r.status, "ok", "the pull itself did not fail");
   assert.equal(alerts.length, 1);
   assert.match(alerts[0]!, /no games, and ESPN's scoreboard could not be checked/);
+  assert.match(alerts[0]!, /or ESPN is unreachable/);
 });

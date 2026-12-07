@@ -84,3 +84,10 @@ test("the watch logs its own run, and a run whose alert fails is not marked aler
   const rows = (await db!.query(`select status from pipeline_runs where job = 'ingest:watch' order by id`)).rows.map((r) => r.status);
   assert.deepEqual(rows, ["failed", "ok"]);
 });
+
+test("a bad threshold row fails the watch's own run, on the record", { skip }, async () => {
+  await db!.query(`alter table app_config disable trigger all; update app_config set value = '"x"' where key = 'ingest_fail_alert_minutes'; alter table app_config enable trigger all`);
+  await assert.rejects(watch(), /ingest_fail_alert_minutes should be int/);
+  const rows = (await db!.query(`select status from pipeline_runs where job = 'ingest:watch'`)).rows;
+  assert.deepEqual(rows.map((r) => r.status), ["failed"]);
+});

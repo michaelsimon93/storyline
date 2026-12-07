@@ -19,9 +19,9 @@ export type IngestWatchResult =
   | { state: "failing"; failures: number; spanMinutes: number; alerted: boolean; outageSinceRunId: number };
 
 export async function runIngestWatch(db: Db, opts: { alert: Alert; date?: string }): Promise<IngestWatchResult> {
-  const { ingestFailAlertMinutes: threshold } = await loadIngestWatchConfig(db);
   const slateDate = await resolveSlateDate(db, opts.date);
   return withRun(db, JOB, slateDate, async () => {
+    const { ingestFailAlertMinutes: threshold } = await loadIngestWatchConfig(db);   // inside the run, so a bad row leaves a failed pipeline_runs row
     const { rows: [o] } = await db.query<{
       latest_status: string | null; first_id: string | null; failures: string; span_min: string | null;
       first_at: Date | null; last_ok_at: Date | null; last_error: string | null;

@@ -100,7 +100,9 @@ export async function runEspnContext(db: Db, opts: ContextRunOptions): Promise<C
       await opts.alert(alertText({
         severity: "warning", job: JOB,
         headline: `${JOB} had nothing to pull for ${slateDate}: ${out.slateGap}`,
-        note: "ingest is the likely cause: it loads the day's games, teams and players. Check its latest pipeline_runs rows. The run is recorded ok with no signals stored",
+        note: "ingest is the likely cause: it loads the day's games, teams and players. Check its latest pipeline_runs rows" +
+          (out.slateGap.includes("could not be checked") ? " (or ESPN is unreachable: then this may just be a day with no games)" : "") +
+          ". The run is recorded ok with no signals stored",
       }));
     }
     if (out.unknownStatuses.length > 0) {
