@@ -13,6 +13,7 @@ import { BalanceChip } from "@/components/storyline/BalanceChip";
 import { ClaimModal } from "@/components/storyline/ClaimModal";
 import { EmptyState } from "@/components/storyline/EmptyState";
 import { EndCard } from "@/components/storyline/EndCard";
+import { WelcomeScreen } from "@/components/storyline/WelcomeScreen";
 import { NameField, type NameStatus } from "@/components/storyline/NameField";
 import { PayoutLine } from "@/components/storyline/PayoutLine";
 import { PickButtons } from "@/components/storyline/PickButtons";
@@ -156,6 +157,15 @@ function StorylineComponents() {
         {NAME_SAMPLES.map((n) => (
           <NameField key={n.status} id={`dev-name-${n.status}`} value={n.value} status={n.status} />
         ))}
+      </Section>
+
+      <Section title="WelcomeScreen: try a short name, or 'taken_one' (taken) or 'admin' (not available)">
+        <WelcomeScreen
+          suggestion="SwishFan482"
+          onSubmit={async (n) =>
+            n === "taken_one" ? { ok: false, status: "taken" } : n === "admin" ? { ok: false, status: "reserved" } : { ok: true }
+          }
+        />
       </Section>
     </>
   );
