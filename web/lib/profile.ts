@@ -1,7 +1,7 @@
 import { statusFromError } from "@/lib/display-name";
 import type { NameStatus } from "@/components/storyline/NameField";
 
-export type Profile = { displayName: string; balanceCents: number };
+export type Profile = { displayName: string; balanceCents: number; createdAt: string };
 export type NameResult = { ok: true } | { ok: false; status: Exclude<NameStatus, "valid"> | "error" | "session" };
 
 // Hand-typed on purpose: generated database types are STO-150.

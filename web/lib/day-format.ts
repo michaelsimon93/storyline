@@ -6,3 +6,10 @@ export function formatDay(day: string): string {
   const text = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(d);
   return text.toUpperCase();
 }
+
+/** A timestamp -> "Nov 14", in ET, so a profile made late in the evening ET isn't shown as the next day (STO-184). */
+export function formatSince(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }).format(d);
+}

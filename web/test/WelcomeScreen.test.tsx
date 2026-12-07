@@ -76,21 +76,39 @@ describe("EditNameSheet", () => {
   it("saves a new name and closes", async () => {
     const onSubmit = vi.fn().mockResolvedValue({ ok: true });
     const onOpenChange = vi.fn();
-    render(<EditNameSheet open onOpenChange={onOpenChange} currentName="Sam_2" onSubmit={onSubmit} />);
-    expect(screen.getByText("Your picks and balance live in this browser.")).toBeInTheDocument();
+    render(<EditNameSheet open onOpenChange={onOpenChange} currentName="Sam_2" balanceCents={10000} onSubmit={onSubmit} />);
+    expect(screen.getByText(/Your picks and balance live in this browser\. Clearing it or switching phones starts you over\./)).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText("Display name"));
     await userEvent.type(screen.getByLabelText("Display name"), "Sam_3");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save name" }));
     expect(onSubmit).toHaveBeenCalledWith("Sam_3");
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 
   it("stays open and shows 'isn't available' for a reserved name", async () => {
     const onOpenChange = vi.fn();
-    render(<EditNameSheet open onOpenChange={onOpenChange} currentName="Sam_2" onSubmit={vi.fn().mockResolvedValue({ ok: false, status: "reserved" })} />);
+    render(<EditNameSheet open onOpenChange={onOpenChange} currentName="Sam_2" balanceCents={10000} onSubmit={vi.fn().mockResolvedValue({ ok: false, status: "reserved" })} />);
     await userEvent.type(screen.getByLabelText("Display name"), "x");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save name" }));
     expect(await screen.findByText("That name isn't available.")).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it("keeps Save name off until the name actually changes", async () => {
+    const onSubmit = vi.fn();
+    render(<EditNameSheet open onOpenChange={vi.fn()} currentName="Sam_2" balanceCents={10000} onSubmit={onSubmit} />);
+    const save = screen.getByRole("button", { name: "Save name" });
+    expect(save).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Display name"), " ");
+    expect(save).toBeDisabled(); // trailing space only: same name once trimmed
+    await userEvent.type(screen.getByLabelText("Display name"), "{backspace}x");
+    expect(save).toBeEnabled();
+  });
+
+  it("shows the balance and when the player started", () => {
+    render(<EditNameSheet open onOpenChange={vi.fn()} currentName="Sam_2" balanceCents={8250} since="2026-11-15T03:30:00Z" onSubmit={vi.fn()} />);
+    expect(screen.getByText("$82.50")).toBeInTheDocument();
+    expect(screen.getByText("Nov 14")).toBeInTheDocument(); // 10:30 PM ET on Nov 14
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 });

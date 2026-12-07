@@ -22,7 +22,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <BalanceProvider serverCents={profile.balanceCents}>
       <main className="mx-auto max-w-[390px] px-6 pt-[env(safe-area-inset-top)] pb-28">
-        <AppHeader name={profile.displayName} balanceCents={profile.balanceCents} day={day} onRename={renameAction} />
+        <AppHeader
+          name={profile.displayName}
+          balanceCents={profile.balanceCents}
+          since={profile.createdAt}
+          day={day}
+          onRename={renameAction}
+        />
         {children}
       </main>
       <TabBar />

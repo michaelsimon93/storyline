@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay } from "@/lib/day-format";
+import { formatDay, formatSince } from "@/lib/day-format";
 
 describe("formatDay", () => {
   it("reads the storyline day as a plain date, with no timezone shift", () => {
@@ -8,5 +8,15 @@ describe("formatDay", () => {
   });
   it("returns nothing for a value that isn't a date", () => {
     expect(formatDay("tomorrow")).toBe("");
+  });
+});
+
+describe("formatSince", () => {
+  it("uses the ET date, so a late-evening signup isn't shown as the next day", () => {
+    expect(formatSince("2026-11-15T03:30:00Z")).toBe("Nov 14");
+    expect(formatSince("2026-11-15T05:30:00Z")).toBe("Nov 15");
+  });
+  it("returns nothing for a value that isn't a timestamp", () => {
+    expect(formatSince("soon")).toBe("");
   });
 });
