@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { BalanceProvider, useBalance } from "@/components/BalanceProvider";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppHeader } from "@/components/AppHeader";
+import { initials } from "@/components/storyline/AvatarButton";
 
 const pathname = vi.hoisted(() => ({ value: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
@@ -10,15 +11,26 @@ const onRename = vi.fn();
 describe("AppHeader", () => {
   beforeEach(() => { pathname.value = "/"; });
 
-  it("puts the Storylines title and the chip in one row, and the chip shows the full name over the balance", () => {
+  it("puts the title, a balance pill and an avatar in one row", () => {
     render(<AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} />);
     const header = screen.getByRole("banner");
     expect(header).toContainElement(screen.getByRole("heading", { name: "Storylines" }));
-    const chip = screen.getByRole("button", { name: /GlassRockets, balance/ });
-    expect(header).toContainElement(chip);
-    expect(chip.children).toHaveLength(2); // name and balance, two lines
-    expect(chip).toHaveTextContent("GlassRockets");
-    expect(chip.firstElementChild).not.toHaveTextContent("…"); // never cut to "GlassRock…"
+    const avatar = screen.getByRole("button", { name: "GlassRockets. Edit name" });
+    const balance = screen.getByText("$12.50").closest("div")!;
+    expect(header).toContainElement(avatar);
+    expect(header).toContainElement(balance);
+    expect(avatar).not.toContainElement(balance);
+    expect(balance).toHaveTextContent("Balance $12.50"); // read as "Balance $12.50"; the pill holds only the amount, so a long name can't stretch it
+    expect(avatar).toHaveTextContent("GL"); // initials, not the name: the full name is in the label and the sheet
+  });
+
+  it("opens the edit-name sheet from the avatar, not the balance", () => {
+    render(<AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => screen.getByText(/^Balance/).click());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => screen.getByRole("button", { name: /Edit name/ }).click());
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("keeps the title and date on the List view, which is part of Stories", () => {
@@ -50,8 +62,16 @@ describe("AppHeader balance after a pick (STO-17)", () => {
     let live: ReturnType<typeof useBalance> = null;
     const Grab = () => { live = useBalance(); return null; };
     render(<BalanceProvider serverCents={1250}><Grab /><AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} /></BalanceProvider>);
-    expect(screen.getByRole("button", { name: /balance \$12\.50/ })).toBeInTheDocument();
+    expect(screen.getByText("$12.50")).toBeInTheDocument();
     act(() => live!.adjust(-500));
-    expect(screen.getByRole("button", { name: /balance \$7\.50/ })).toBeInTheDocument();
+    expect(screen.getByText("$7.50")).toBeInTheDocument();
+  });
+});
+
+describe("initials", () => {
+  it("takes the first two characters, uppercased, skipping underscores", () => {
+    expect(initials("GlassRockets")).toBe("GL");
+    expect(initials("_hoop_dreams")).toBe("HO");
+    expect(initials("____")).toBe("?");
   });
 });

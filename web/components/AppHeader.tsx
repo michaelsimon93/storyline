@@ -4,13 +4,14 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useBalance } from "@/components/BalanceProvider";
 import { BalanceChip } from "@/components/storyline/BalanceChip";
+import { AvatarButton } from "@/components/storyline/AvatarButton";
 import { EditNameSheet } from "@/components/storyline/EditNameSheet";
 import { formatDay } from "@/lib/day-format";
 import type { NameResult } from "@/lib/profile";
 
-// Why: one row with the screen title on the left and the name and balance chip on the right (design.md §6).
+// Why: one row with the screen title on the left and, on the right, a balance pill that hugs the amount and an avatar (design.md §6).
 // The Stories screen's title lives here so it shares the row; the other tabs still title themselves in their
-// page until they are built. The chip opens the edit-name sheet (STO-35).
+// page until they are built. The avatar opens the edit-name sheet (STO-35).
 export function AppHeader({
   name,
   balanceCents,
@@ -36,7 +37,10 @@ export function AppHeader({
           <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">Storylines</h1>
         </div>
       )}
-      <BalanceChip name={name} balanceCents={live} onClick={() => setOpen(true)} className="ml-auto" />
+      <div className="ml-auto flex items-center gap-2">
+        <BalanceChip balanceCents={live} />
+        <AvatarButton name={name} onClick={() => setOpen(true)} />
+      </div>
       <EditNameSheet open={open} onOpenChange={setOpen} currentName={name} onSubmit={onRename} />
     </header>
   );
