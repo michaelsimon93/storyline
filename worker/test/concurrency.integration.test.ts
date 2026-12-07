@@ -44,12 +44,12 @@ after(async () => { await db?.end(); });
  * Run fn inside a transaction on its own connection, acting as the signed-in USER.
  * If `holdUntil` is given, the transaction stays open (holding its locks) until it resolves.
  */
-async function asUser<T>(fn: (c: pg.PoolClient) => Promise<T>, holdUntil?: Promise<void>): Promise<T> {
+async function asUser<T>(fn: (c: pg.PoolClient) => Promise<T>, holdUntil?: Promise<void>, uid = USER): Promise<T> {
   const c = await db!.connect();
   try {
     await c.query("begin");
     await c.query("set local role authenticated");
-    await c.query(`select set_config('request.jwt.claim.sub', $1, true)`, [USER]);
+    await c.query(`select set_config('request.jwt.claim.sub', $1, true)`, [uid]);
     const out = await fn(c);
     if (holdUntil) await holdUntil;
     await c.query("commit");
@@ -126,4 +126,30 @@ test("double-tap on the same card: one pick, one stake", { skip }, async () => {
             where l.type = 'pick_stake' and p.card_id = '${CARD_B}') stakes`);
   assert.equal(r.picks, 1);
   assert.equal(r.stakes, 1, "exactly one stake for this card");
+});
+
+test("two simultaneous renames to the same name: the loser gets display_name_taken, not a raw index error", { skip }, async () => {
+  const [U1, U2] = ["44444444-4444-4444-4444-444444444441", "44444444-4444-4444-4444-444444444442"];
+  await db!.query(`insert into auth.users (id) values ('${U1}'), ('${U2}')`);
+  await asUser((c) => c.query(`select create_profile('Rename_One')`), undefined, U1);
+  await asUser((c) => c.query(`select create_profile('Rename_Two')`), undefined, U2);
+
+  // A renames and keeps its transaction open (its row is uncommitted). B asks for the same name meanwhile.
+  const release = gate();
+  let aRenamed!: () => void;
+  const aDone = new Promise<void>((r) => (aRenamed = r));
+  const a = asUser(async (c) => { await c.query(`update profiles set display_name = 'Contested' where user_id = auth.uid()`); aRenamed(); }, release.p, U1);
+  await aDone;
+  const b = asUser((c) => c.query(`update profiles set display_name = 'CONTESTED' where user_id = auth.uid()`), undefined, U2);
+  const settled = Promise.allSettled([a, b]);
+  const bBlocked = await waitForLockWait();
+  release.open();
+  const [ra, rb] = await settled;
+
+  assert.ok(bBlocked, "B should wait for A (if not, nothing serializes same-name renames)");
+  assert.equal(ra.status, "fulfilled");
+  assert.equal(rb.status, "rejected", "the second rename must not also succeed");
+  assert.match(String((rb as PromiseRejectedResult).reason), /display_name_taken/);
+  const { rows } = await db!.query(`select display_name from profiles where user_id in ('${U1}','${U2}') order by user_id`);
+  assert.deepEqual(rows.map((r) => r.display_name), ["Contested", "Rename_Two"]);
 });

@@ -13,6 +13,7 @@ create function normalize_display_name(p text) returns text
 language sql immutable parallel safe as $$
   select translate(replace(lower(p), '_', ''), '01345l', 'oieasi')
 $$;
+revoke all on function normalize_display_name(text) from public, anon, authenticated;   -- new functions start locked (ADR-016)
 
 -- The reserved list is data, not code (ADR-018). A table, not an app_config row: config values are single typed scalars,
 -- and a list would be a string we parse on every signup. A table gives one row per name and a unique index on the normalized
@@ -37,7 +38,9 @@ begin
   if exists (select 1 from reserved_display_names r where normalize_display_name(r.name) = normalize_display_name(n)) then
     raise exception 'display_name_reserved';
   end if;
-  -- Friendly check; the unique index on lower(display_name) is what actually guarantees it under a race.
+  -- Serialize claims on the same name, so the loser of a race waits, then sees the winner's committed row and gets
+  -- display_name_taken instead of a raw index error. (The unique index on lower(display_name) is still the guarantee.)
+  perform pg_advisory_xact_lock(hashtext('display_name:' || lower(n)));
   if exists (select 1 from profiles p where lower(p.display_name) = lower(n) and p.user_id <> new.user_id) then
     raise exception 'display_name_taken';
   end if;
