@@ -18,7 +18,7 @@ export function mapPickError(message: string): PickResult {
   const [code, detail] = message.split(":");
   switch (code) {
     case "card_not_open":
-      // out: ESPN Out or a market not trading (resolveState tells which from isOut). Anything else is past tip-off.
+      // out: ESPN Out or a market not trading (resolveState tells which from isOut). Anything else (locked, live, final_pending, settled) is past tip-off: a new card_feed state must be added here, or it will read as Locked.
       return { kind: "card", facts: { feedState: detail === "out" ? "out" : "locked" } };
     case "prices_stale":
     case "no_price":

@@ -107,10 +107,9 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
       onChange: (marketId, patch) => {
         setPatches((prev) => ({ ...prev, [marketId]: patch }));
         // A fresh price beats an earlier "prices_stale" from place_pick, so a failed refresh can't leave the card Price delayed.
-        const own = cardsRef.current.find((x) => x.marketId === marketId);
-        if (own) setLocal((prev) => { if (!prev[own.id] || !("pricesUpdatedAt" in prev[own.id])) return prev; const { pricesUpdatedAt: _, ...rest } = prev[own.id]; return { ...prev, [own.id]: rest }; });
-        // A status or result change moves the card to another state (Paused, Settled...) that card_feed decides, not us.
         const c = cardsRef.current.find((x) => x.marketId === marketId);
+        if (c) setLocal((prev) => { if (!prev[c.id] || !("pricesUpdatedAt" in prev[c.id])) return prev; const { pricesUpdatedAt: _, ...rest } = prev[c.id]; return { ...prev, [c.id]: rest }; });
+        // A status or result change moves the card to another state (Paused, Settled...) that card_feed decides, not us.
         if (c && (c.facts.marketStatus !== patch.marketStatus || c.facts.result !== patch.result)) router.refresh();
       },
       onResync: () => router.refresh(),
