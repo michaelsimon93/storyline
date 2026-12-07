@@ -99,6 +99,27 @@ describe("resolveState: tip-off", () => {
   });
 });
 
+describe("resolveState: picked and out of funds (STO-17)", () => {
+  const funds = (balanceCents: number) => ({ balanceCents, stakeCents: 500 });
+  it("an open card with the user's pick is Picked, even when its price has gone stale", () => {
+    expect(state(facts({ pick: pick() }))).toBe("picked");
+    expect(resolveState(facts({ pick: pick(), pricesUpdatedAt: null }), NOW, 120).state).toBe("picked");
+  });
+  it("a voided pick doesn't count: the card can be picked again", () => {
+    expect(state(facts({ pick: pick({ status: "void" }) }))).toBe("open");
+  });
+  it("under the stake is Out of funds; exactly the stake is not", () => {
+    expect(resolveState(facts(), NOW, 120, funds(499)).state).toBe("out-of-funds");
+    expect(resolveState(facts(), NOW, 120, funds(500)).state).toBe("open");
+  });
+  it("status beats balance: Locked, Ruled out, Price delayed and Picked never read Out of funds", () => {
+    expect(resolveState(facts({ feedState: "locked" }), NOW, 120, funds(0)).state).toBe("locked");
+    expect(resolveState(facts({ feedState: "out", isOut: true }), NOW, 120, funds(0)).state).toBe("ruled-out");
+    expect(resolveState(facts({ pricesUpdatedAt: null }), NOW, 120, funds(0)).state).toBe("price-delayed");
+    expect(resolveState(facts({ pick: pick() }), NOW, 120, funds(0)).state).toBe("picked");
+  });
+});
+
 describe("resolveState: every other state (spec §4)", () => {
   it.each([
     ["ESPN Out", facts({ feedState: "out", isOut: true }), "ruled-out"],

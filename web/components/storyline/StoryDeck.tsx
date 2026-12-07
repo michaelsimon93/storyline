@@ -3,7 +3,10 @@
 import * as React from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { useRouter } from "next/navigation";
-import { cardView, type DeckCard } from "@/lib/deck";
+import { useBalance } from "@/components/BalanceProvider";
+import { cardView, type CardFacts, type DeckCard, type Funds } from "@/lib/deck";
+import { placePick } from "@/lib/place-pick";
+import type { Side } from "./PickButtons";
 import { useLivePrices, type MarketPatch } from "@/lib/live-prices";
 import type { LoadedDeck } from "@/lib/load-deck";
 import { useSeen } from "@/lib/seen";
@@ -22,31 +25,57 @@ import { StoryCard, type StoryCardProps } from "./StoryCard";
 //   on a peeking card going to Embla, and Embla swallows the click that ends a drag, so swiping never picks.
 //   Live prices (STO-33): one Realtime channel for the whole deck patches each card's facts; a 5s clock re-runs the
 //   same pure state rule, so an open card whose price stops updating turns into Price delayed without any event.
-//   Picked and Out of funds are STO-17's; Live is v1.1.
+//   Picking (STO-17): the tap calls place_pick from the browser. A placed pick is patched in from the returned row
+//   (the server's side and price) and the balance drops by its stake; router.refresh() then brings the real rows
+//   and drops every local patch. A refused pick doesn't show an error: it patches the facts so the same state rule
+//   lands on Locked, Ruled out or Price delayed. `pending` is a ref as well as state: state updates after the
+//   next render, a second tap in the same frame would slip through, the ref blocks it at once. Live is v1.1.
 //   Spacing is padding on each slide, not a CSS `gap`: Embla's loop measures slide widths and ignores a flex gap, so
 //   with a gap the looped slides were placed on top of each other mid-swipe (STO-171). 6px each side makes the
 //   12px gap, and the 390px column puts the peek at 33px on a phone and on desktop (design.md §3).
 const TICK_MS = 5_000;
 
+// Why: no wording for a failed pick is in design.md yet, so these follow SaveError's pattern. Michael to confirm (STO-17 PR).
+const PICK_ERROR = {
+  network: "Couldn't place that pick. Check your connection and try again.",
+  session: "Couldn't place that pick. Reload the page and try again.",
+  other: "Couldn't place that pick. Try again.",
+} as const;
+
 // A settled card is built with its pick or result, so the type that forbids a Won card without a pick is satisfied here.
-function cardProps(c: DeckCard, stakeCents: number): StoryCardProps {
-  const base = { story: c.story, prices: c.prices, stakeCents };
+function cardProps(c: DeckCard, ctx: { stakeCents: number; claimCents: number; balanceCents: number }, extra: Partial<StoryCardProps>): StoryCardProps {
+  const base = {
+    story: c.story, prices: c.prices, stakeCents: ctx.stakeCents, balanceCents: ctx.balanceCents,
+    claim: { available: false, amountCents: ctx.claimCents }, // claiming is STO-22
+    ...extra,
+  };
   switch (c.state) {
-    case "won": case "lost": return { ...base, state: c.state, pick: c.pick! };
+    case "picked": case "won": case "lost": return { ...base, state: c.state, pick: c.pick! };
     case "final-no-pick": return { ...base, state: c.state, settlement: { hit: c.hit! } };
     default: return { ...base, state: c.state, pick: c.pick };
   }
 }
 
 export function StoryDeck({ deck }: { deck: LoadedDeck }) {
-  const { day, stakeCents } = deck;
+  const { day, stakeCents, claimCents } = deck;
   const router = useRouter();
+  const wallet = useBalance();
+  if (!wallet) throw new Error("StoryDeck needs a BalanceProvider");
+  const { balanceCents } = wallet;
+  const funds = React.useMemo<Funds>(() => ({ balanceCents, stakeCents }), [balanceCents, stakeCents]);
   const [patches, setPatches] = React.useState<Record<string, MarketPatch>>({});
+  // Local facts until the next server load: a placed pick, or what a refused pick told us about the card.
+  const [local, setLocal] = React.useState<Record<string, Partial<CardFacts>>>({});
+  const [pending, setPending] = React.useState<string | null>(null);
+  const inFlight = React.useRef(false);
+  const [failure, setFailure] = React.useState<{ cardId: string; message: string } | null>(null);
   const [nowMs, setNowMs] = React.useState(deck.loadedAt);
 
   // A new deck from the server (reconnect, state change) already holds the newest rows: drop the patches and restart the clock.
   React.useEffect(() => {
     setPatches({});
+    setLocal({});
+    setFailure(null);
     setNowMs(deck.loadedAt);
     const start = Date.now();
     // The server's clock plus time elapsed here, so a phone with a wrong clock doesn't mark every price delayed.
@@ -58,12 +87,12 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
     () =>
       deck.cards.map((c) => {
         const p = patches[c.marketId];
-        if (!p) return { ...c, ...cardView(c.facts, nowMs, deck.maxPriceAgeSeconds) };
         // Status and result are patched too, so an event that already triggered a refresh doesn't trigger another on every tick.
-        const facts = { ...c.facts, yesCents: p.yesCents, noCents: p.noCents, pricesUpdatedAt: p.pricesUpdatedAt, marketStatus: p.marketStatus, result: p.result };
-        return { ...c, facts, ...cardView(facts, nowMs, deck.maxPriceAgeSeconds) };
+        const live = p ? { yesCents: p.yesCents, noCents: p.noCents, pricesUpdatedAt: p.pricesUpdatedAt, marketStatus: p.marketStatus, result: p.result } : {};
+        const facts = { ...c.facts, ...live, ...local[c.id] };
+        return { ...c, facts, ...cardView(facts, nowMs, deck.maxPriceAgeSeconds, funds) };
       }),
-    [deck, patches, nowMs],
+    [deck, patches, local, nowMs, funds],
   );
 
   const cardsRef = React.useRef(cards);
@@ -81,6 +110,37 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
       },
       onResync: () => router.refresh(),
     },
+  );
+
+  const onPick = React.useCallback(
+    async (cardId: string, side: Side) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      setPending(cardId);
+      setFailure(null);
+      const r = await placePick(cardId, side);
+      inFlight.current = false;
+      setPending(null);
+      switch (r.kind) {
+        case "placed":
+          setLocal((prev) => ({ ...prev, [cardId]: { pick: { card_id: cardId, side: r.side, price_cents: r.priceCents, stake_cents: r.stakeCents, status: "open" } } }));
+          wallet.adjust(-r.stakeCents);
+          break;
+        case "card":
+          setLocal((prev) => ({ ...prev, [cardId]: { ...prev[cardId], ...r.facts } }));
+          break;
+        case "no-funds":
+          wallet.capAt(stakeCents - 1); // the server knows better than our copy of the balance; refresh brings the real number
+          break;
+        case "already-picked":
+          break; // another tab or device got there first: the refresh shows the pick
+        case "failed":
+          setFailure({ cardId, message: PICK_ERROR[r.reason] });
+          return;
+      }
+      router.refresh();
+    },
+    [router, wallet, stakeCents],
   );
 
   const [viewportRef, api] = useEmblaCarousel({ loop: true, align: "center" });
@@ -143,7 +203,13 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
                 )}
               >
                 {slot.card ? (
-                  <StoryCard {...cardProps(slot.card, stakeCents)} />
+                  <StoryCard
+                    {...cardProps(slot.card, { stakeCents, claimCents, balanceCents }, {
+                      busy: pending !== null,
+                      pickError: failure?.cardId === slot.card.id ? failure.message : null,
+                      onPick: (side: Side) => void onPick(slot.card!.id, side),
+                    })}
+                  />
                 ) : unseen.length === 0 ? (
                   <EndCard variant="all-seen" picksToday={deck.picksToday} ifAllHitCents={deck.ifAllHitCents} onTrack={() => router.push("/picks")} />
                 ) : (

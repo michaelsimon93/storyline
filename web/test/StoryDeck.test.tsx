@@ -1,5 +1,7 @@
-import { act, render, screen, within, fireEvent } from "@testing-library/react";
+import * as React from "react";
+import { act, render as rtlRender, screen, within, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BalanceProvider, useBalance } from "@/components/BalanceProvider";
 import { StoryDeck } from "@/components/storyline/StoryDeck";
 import { cardView, type CardFacts, type DeckCard } from "@/lib/deck";
 import type { LoadedDeck } from "@/lib/load-deck";
@@ -17,6 +19,7 @@ const rt = vi.hoisted(() => {
     onStatus: null as null | ((s: string) => void),
     channels: 0,
     removed: 0,
+    rpc: vi.fn(),
   };
   return state;
 });
@@ -26,7 +29,7 @@ vi.mock("@/lib/supabase/client", () => ({
       on(_t: string, filter: Record<string, string>, cb: (p: { new: Record<string, unknown> }) => void) { rt.filter = filter; rt.onUpdate = cb; return channel; },
       subscribe(cb: (s: string) => void) { rt.onStatus = cb; return channel; },
     };
-    return { channel: () => { rt.channels++; return channel; }, removeChannel: () => { rt.removed++; return Promise.resolve("ok"); } };
+    return { rpc: (name: string, args: unknown) => rt.rpc(name, args), channel: () => { rt.channels++; return channel; }, removeChannel: () => { rt.removed++; return Promise.resolve("ok"); } };
   },
 }));
 
@@ -45,6 +48,11 @@ const embla = vi.hoisted(() => {
 });
 vi.mock("embla-carousel-react", () => ({ default: () => [() => {}, embla] }));
 
+// Every deck lives under the layout's BalanceProvider; `Balance` shows what the header chip would.
+function Balance() { return <output data-testid="balance">{useBalance()!.balanceCents}</output>; }
+const render = (ui: React.ReactElement, serverCents = 2000) =>
+  rtlRender(<BalanceProvider serverCents={serverCents}><Balance />{ui}</BalanceProvider>);
+
 const NOW = Date.parse("2026-12-07T20:00:30Z");
 const FACTS: CardFacts = {
   feedState: "open", lockAt: "2026-12-08T00:30:00Z", isOut: false, yesCents: 58, noCents: 42, pricesUpdatedAt: "2026-12-07T20:00:00Z",
@@ -55,7 +63,7 @@ const card = (n: number, over: Partial<CardFacts> = {}): DeckCard => {
   return { id: `c${n}`, marketId: `m${n}`, story: { ...STORY, playerName: `Player ${n}`, lineLabel: `${n}+ PTS` }, facts, ...cardView(facts, NOW, 120) };
 };
 const deck = (n = 3): LoadedDeck => ({
-  day: "2026-12-07", stakeCents: 500, maxPriceAgeSeconds: 120, loadedAt: NOW, picksToday: 0, ifAllHitCents: 0,
+  day: "2026-12-07", stakeCents: 500, claimCents: 1000, maxPriceAgeSeconds: 120, loadedAt: NOW, picksToday: 0, ifAllHitCents: 0,
   cards: Array.from({ length: n }, (_, i) => card(i + 1)),
 });
 
@@ -63,7 +71,7 @@ beforeEach(() => {
   localStorage.clear();
   embla.selected = 0;
   push.mockClear(); refresh.mockClear();
-  rt.filter = null; rt.onUpdate = null; rt.onStatus = null; rt.channels = 0; rt.removed = 0;
+  rt.filter = null; rt.onUpdate = null; rt.onStatus = null; rt.channels = 0; rt.removed = 0; rt.rpc.mockReset();
   embla.scrollTo.mockClear(); embla.scrollNext.mockClear(); embla.scrollPrev.mockClear();
 });
 
@@ -90,11 +98,88 @@ describe("StoryDeck", () => {
     expect(screen.getByText(/YES pays \$8\.62/)).toBeInTheDocument();
   });
 
-  it("clicking a price button makes no pick: there is no pick handler in this screen", () => {
+  const pickRow = (side: "yes" | "no", price: number) => ({ data: { side, price_cents: price, stake_cents: 500, status: "open" }, error: null });
+  const tapYes = (container: HTMLElement) => fireEvent.click(within(container.querySelector("article")!).getAllByRole("button")[0]);
+
+  it("a tap calls place_pick with no max price, then shows the server's price (not the one on screen) and lowers the balance", async () => {
+    rt.rpc.mockResolvedValue(pickRow("yes", 61)); // the screen said 58
     const { container } = render(<StoryDeck deck={deck(1)} />);
-    const yes = within(container.querySelector("article")!).getAllByRole("button")[0];
+    tapYes(container);
+    await waitFor(() => expect(container.querySelector('[data-state="picked"]')).not.toBeNull());
+    expect(rt.rpc).toHaveBeenCalledWith("place_pick", { p_card_id: "c1", p_side: "yes" });
+    expect(screen.getByText(/YES at 61% · pays \$8\.20 if it hits/)).toBeInTheDocument();
+    expect(screen.getByTestId("balance")).toHaveTextContent("1500");
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("a double tap places one pick: the second tap is ignored while the first is in flight", async () => {
+    let done!: (v: unknown) => void;
+    rt.rpc.mockReturnValue(new Promise((r) => { done = r; }));
+    const { container } = render(<StoryDeck deck={deck(1)} />);
+    const [yes, no] = within(container.querySelector("article")!).getAllByRole("button");
     fireEvent.click(yes);
-    expect(container.querySelector('[data-state="picked"]')).toBeNull();
+    fireEvent.click(no);
+    fireEvent.click(yes);
+    expect(rt.rpc).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("article")).toHaveAttribute("aria-busy", "true");
+    await act(async () => { done(pickRow("yes", 58)); });
+    expect(rt.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("a balance under $5 shows Out of funds with disabled buttons and makes no call", () => {
+    const { container } = render(<StoryDeck deck={deck(1)} />, 499);
+    const article = container.querySelector("article")!;
+    expect(article).toHaveAttribute("data-state", "out-of-funds");
+    expect(screen.getByText(/You have \$4\.99\. Your next \$10 unlocks tomorrow\./)).toBeInTheDocument();
+    for (const b of within(article).getAllByRole("button")) expect(b).toBeDisabled();
+  });
+
+  it("a pick after tip-off turns the card Locked instead of showing an error", async () => {
+    rt.rpc.mockResolvedValue({ data: null, error: { message: "card_not_open:locked" } });
+    const { container } = render(<StoryDeck deck={deck(1)} />);
+    tapYes(container);
+    await waitFor(() => expect(container.querySelector('[data-state="locked"]')).not.toBeNull());
+    expect(screen.getByText("Picks closed at tip-off")).toBeInTheDocument();
+    expect(screen.getByTestId("balance")).toHaveTextContent("2000"); // nothing was taken
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["card_not_open:out", "paused", "Picks paused until trading resumes"],
+    ["prices_stale", "price-delayed", "Price delayed"],
+  ])("%s turns the card %s", async (message, state, text) => {
+    rt.rpc.mockResolvedValue({ data: null, error: { message } });
+    const { container } = render(<StoryDeck deck={deck(1)} />);
+    tapYes(container);
+    await waitFor(() => expect(container.querySelector(`[data-state="${state}"]`)).not.toBeNull());
+    expect(screen.getByText(new RegExp(text))).toBeInTheDocument();
+  });
+
+  it("insufficient_funds from the server turns the card Out of funds even if our balance was stale", async () => {
+    rt.rpc.mockResolvedValue({ data: null, error: { message: "insufficient_funds" } });
+    const { container } = render(<StoryDeck deck={deck(1)} />);
+    tapYes(container);
+    await waitFor(() => expect(container.querySelector('[data-state="out-of-funds"]')).not.toBeNull());
+  });
+
+  it("a failed call keeps the buttons live and says so, and a retry can still place the pick", async () => {
+    rt.rpc.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pickRow("yes", 58));
+    const { container } = render(<StoryDeck deck={deck(1)} />);
+    tapYes(container);
+    expect(await screen.findByText(/Couldn't place that pick\. Check your connection/)).toBeInTheDocument();
+    expect(container.querySelector('[data-state="open"]')).not.toBeNull();
+    expect(refresh).not.toHaveBeenCalled();
+    tapYes(container);
+    await waitFor(() => expect(container.querySelector('[data-state="picked"]')).not.toBeNull());
+  });
+
+  it("a card that already has a pick shows it, with no live buttons", () => {
+    const own = { card_id: "c1", side: "no" as const, price_cents: 40, stake_cents: 500, status: "open" as const };
+    const facts = { ...FACTS, pick: own };
+    const d = { ...deck(1), cards: [{ id: "c1", marketId: "m1", story: STORY, facts, ...cardView(facts, NOW, 120) }] };
+    const { container } = render(<StoryDeck deck={d} />);
+    expect(container.querySelector('[data-state="picked"]')).not.toBeNull();
+    for (const b of within(container.querySelector("article")!).getAllByRole("button")) expect(b).toBeDisabled();
   });
 
   it("counts the active card as seen, and the end card lists what is left with shortcuts", () => {

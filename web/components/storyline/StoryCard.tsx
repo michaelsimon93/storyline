@@ -54,6 +54,10 @@ export interface CardDetails {
   statRow?: string;
   /** Live: the period, "Q3". */
   period?: string;
+  /** A pick is in flight: the buttons are off until place_pick answers, so a double tap can't place two. */
+  busy?: boolean;
+  /** A failed pick ("Couldn't place that pick..."), shown in the footer of an Open card. */
+  pickError?: string | null;
   onPick?: (side: Side) => void;
   onClaim?: () => void;
 }
@@ -87,6 +91,7 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
   const big = "text-center font-display text-base leading-5 font-bold tracking-[0.04em]";
   switch (p.state) {
     case "open":
+      if (p.pickError) return <p role="status" className={cn(muted, "text-error")}>{p.pickError}</p>;
       return prices ? <PayoutLine variant="before" stakeCents={stakeCents} yesCents={prices.yesCents} noCents={prices.noCents} /> : null;
     case "picked":
       return pick ? <PayoutLine variant="after" side={pick.side} priceCents={pick.priceCents} stakeCents={stakeCents} /> : null;
@@ -142,7 +147,7 @@ function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
   const picked = pick?.side ?? null;
   switch (p.state) {
     case "open":
-      return <PickButtons yesCents={yes} noCents={no} onPick={p.onPick} />;
+      return <PickButtons yesCents={yes} noCents={no} mode={p.busy ? "disabled" : "open"} onPick={p.onPick} />;
     case "picked":
       return <PickButtons yesCents={yes} noCents={no} picked={picked} />;
     case "price-delayed":
@@ -204,6 +209,7 @@ export function StoryCard(props: StoryCardProps) {
   return (
     <article
       data-state={p.state}
+      aria-busy={p.busy || undefined}
       aria-label={`${story.playerName}, ${story.lineLabel}`}
       className={cn(FRAME, gray && "grayscale", p.className)}
       style={{ backgroundImage: `linear-gradient(135deg, ${story.primaryColor}, ${story.secondaryColor})`, padding: 7 }}

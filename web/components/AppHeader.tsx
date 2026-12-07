@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { useBalance } from "@/components/BalanceProvider";
 import { BalanceChip } from "@/components/storyline/BalanceChip";
 import { EditNameSheet } from "@/components/storyline/EditNameSheet";
 import { formatDay } from "@/lib/day-format";
@@ -23,6 +24,8 @@ export function AppHeader({
   onRename: (name: string) => Promise<NameResult>;
 }) {
   const [open, setOpen] = useState(false);
+  // The live balance when a provider is above us (a pick lowers it before the refresh lands); else the server's.
+  const live = useBalance()?.balanceCents ?? balanceCents;
   const path = usePathname();
   const onStories = path === "/" || path === "/list"; // List is the second view of Stories, so it keeps the title and date
   return (
@@ -33,7 +36,7 @@ export function AppHeader({
           <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">Storylines</h1>
         </div>
       )}
-      <BalanceChip name={name} balanceCents={balanceCents} onClick={() => setOpen(true)} className="ml-auto" />
+      <BalanceChip name={name} balanceCents={live} onClick={() => setOpen(true)} className="ml-auto" />
       <EditNameSheet open={open} onOpenChange={setOpen} currentName={name} onSubmit={onRename} />
     </header>
   );

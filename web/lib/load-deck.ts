@@ -1,11 +1,14 @@
 import { buildDeck, type DeckCard, type FeedRow, type GameRow, type PickRow, type PlayerRow, type TeamRow } from "@/lib/deck";
 import { payoutCents } from "@/lib/money";
+import { loadProfile } from "@/lib/load-profile";
 import { createClient } from "@/lib/supabase/server";
 
 export interface LoadedDeck {
   /** The storyline day these cards belong to ("2026-12-07"); the seen set is keyed by it. */
   day: string;
   stakeCents: number;
+  /** The daily grant (app_config), shown on Out of funds as "Your next $10 unlocks tomorrow". Claiming it is STO-22. */
+  claimCents: number;
   /** Prices older than this read "Price delayed" (app_config, the same limit place_pick enforces). */
   maxPriceAgeSeconds: number;
   /** The server's clock at load. The browser counts price age from it, not from its own clock. */
@@ -42,14 +45,20 @@ export async function loadDeck(): Promise<LoadedDeck> {
   const [day, teams, config] = await Promise.all([
     db.rpc("storyline_today"),
     db.from("teams").select(COLUMNS.teams),
-    db.from("app_config").select("key, value").in("key", ["pick_stake_cents", "max_price_age_seconds"]),
+    db.from("app_config").select("key, value").in("key", ["pick_stake_cents", "max_price_age_seconds", "daily_grant_cents"]),
   ]);
   const today = must(day, "storyline_today") as unknown as string;
   const settings = new Map(must(config, "app_config").map((r) => [r.key, Number(r.value)]));
   const stakeCents = settings.get("pick_stake_cents");
   const maxPriceAgeSeconds = settings.get("max_price_age_seconds");
+  const claimCents = settings.get("daily_grant_cents");
   // No defaults in code (ADR-018): a missing setting is a broken deploy, so fail loudly.
-  if (stakeCents === undefined || maxPriceAgeSeconds === undefined) throw new Error("app_config: pick_stake_cents or max_price_age_seconds is not readable");
+  if (stakeCents === undefined || maxPriceAgeSeconds === undefined || claimCents === undefined) {
+    throw new Error("app_config: pick_stake_cents, max_price_age_seconds or daily_grant_cents is not readable");
+  }
+
+  // Cached per request (STO-161), so this is the layout's read, not a second one.
+  const balanceCents = (await loadProfile())?.balanceCents ?? 0;
 
   const feed = must(
     await db.from("card_feed").select(COLUMNS.card_feed).eq("slate_date", today).eq("placement", "core").order("sort_key"),
@@ -72,6 +81,7 @@ export async function loadDeck(): Promise<LoadedDeck> {
   return {
     day: today,
     stakeCents,
+    claimCents,
     maxPriceAgeSeconds,
     loadedAt,
     picksToday: byCard.size,
@@ -81,7 +91,7 @@ export async function loadDeck(): Promise<LoadedDeck> {
       must(players, "players") as PlayerRow[],
       must(teams, "teams") as TeamRow[],
       must(games, "games") as GameRow[],
-      { nowMs: loadedAt, maxPriceAgeSeconds, picks: allPicks },
+      { nowMs: loadedAt, maxPriceAgeSeconds, picks: allPicks, funds: { balanceCents, stakeCents } },
     ),
   };
 }
