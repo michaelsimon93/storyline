@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { TABS, isActiveTab } from "@/lib/tabs";
 
-// Why: a floating glass pill (design.md §2 Glass, §2 Radius) with an icon over each label; the current tab sits on a
+// Why (STO-171): a floating glass pill (design.md §2 Glass, §2 Radius) with an icon over each label; the current tab sits on a
 // raised surface with a gold icon, and aria-current says it to screen readers too (never color alone, §7).
 const ICONS: Record<string, string> = {
   "/": "M4 5h16v11H8l-4 4V5z", // speech bubble: the stories
@@ -18,7 +18,7 @@ export function TabBar() {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 flex justify-center pb-[max(12px,env(safe-area-inset-bottom))]">
-      <ul className="glass pointer-events-auto flex gap-1 rounded-pill p-1.5 shadow-[0_8px_24px_rgba(0,0,0,.45)]">
+      <ul className="glass pointer-events-auto flex gap-1 rounded-pill p-1.5 shadow-pill">
         {TABS.map(({ href, label }) => {
           const active = isActiveTab(pathname, href);
           return (

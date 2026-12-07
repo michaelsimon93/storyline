@@ -67,7 +67,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
   - They are `teams.primary_color` and `teams.secondary_color` (#RRGGBB), written by ingest from the static 30-team table in `worker/src/domain/nbaTeams.ts`. ESPN is not a color source in v1.
   - **Text on a team color** comes from `textOnTeamColor(teamHex, lightInk, darkInk)` in `web/lib/team-contrast.ts`. The rule: use whichever of the light (`--text`) or dark (`--bg`) ink contrasts more with the team color. If neither reaches 5.6:1 (`TEAM_TEXT_TARGET`: the margin that keeps every team at 4.5:1 or better under the peak `--sheen`, STO-151; about 10 of the 60 colors), darken the team color in 4% steps until one does. Light colors never darken: the Lakers' gold (#FDB927) and the Jazz's yellow take dark text. The function returns the color to paint, the `tone` (`light` = `--text`, `dark` = `--bg`) and the ratio. Apply it to both primary and secondary wherever text sits on them, initials on the number disc included. It checks the flat team color under the text; the 5.6:1 margin covers the `--sheen`, and `web/test/StoryCard.test.tsx` measures the name band, number disc and initials disc with the sheen at full over the real 30-team table.
   - Tests check Lakers gold, Jazz yellow, Spurs silver, dark teams and a 216-color grid.
-- **Gold (`--reward`) is reserved** for the claim, the end card, the Wrap up chip, the brand bolt and the YES/NO divider (`--divider-idle` when idle). Never use it for a regular CTA.
+- **Gold (`--reward`) is reserved** for the claim, the end card, the Wrap up chip, the brand bolt, the YES/NO divider (`--divider-idle` when idle) and the current tab's icon in the tab bar. Never use it for a regular CTA.
 - **Picked emphasis uses `--yes-text` and `--no-text`.** No one-off blues or oranges (the canvas used #5E8CFF and #E0763A before the review).
 - **Regular primary buttons use `--yes`** (blue) with white text.
 
@@ -108,6 +108,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 |---|---|
 | `--shadow-card` | `0 18px 40px rgba(0,0,0,.55)` |
 | `--shadow-modal` | `0 24px 60px rgba(0,0,0,.6)` |
+| `--shadow-pill` | `0 8px 24px rgba(0,0,0,.45)` (the floating tab bar) |
 
 ### Glass
 
