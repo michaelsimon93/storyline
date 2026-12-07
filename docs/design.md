@@ -230,6 +230,7 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
   - Headline: "The best stories in sports, one pick at a time".
   - Three steps: read why it matters, pick YES or NO, picks lock when the game starts.
   - CTA: "Play now".
+  - Layout (the canvas's first-open artboard, STO-183): the wordmark (gold bolt plus "STORYLINE", Barlow 22/800, 0.08em) at the top, then the headline as a 34px hero (800, -0.03em; the one title above 26px), the steps in 28px numbered circles (neutral numerals, since gold is reserved), the name field (52px input and shuffle), and Play now pinned to the bottom at 54px.
 - **Blurb voice** (written into the curation prompt, STO-149):
   - Sound like a group chat with betting buddies: casual, informative, a little shit-talking, hype for players. Not AI-sounding.
   - Hook first, at most 2 stats, about 220 characters (200 until STO-169).
