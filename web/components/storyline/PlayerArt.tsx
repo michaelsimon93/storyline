@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 export interface TeamArt {
   playerName: string;
   teamAbbr: string;
-  position: string;
+  /** Not stored yet (players has no position column): the name band shows the team alone when null. */
+  position?: string | null;
   /** ESPN jersey number as text ("23"), or null when ESPN omits it. */
   jerseyNumber: string | null;
   headshotUrl: string | null;
@@ -103,7 +104,7 @@ export function PlayerArt({
       >
         <span className="truncate text-[22px] leading-none">{art.playerName}</span>
         <span className="shrink-0 text-[15px] tracking-[0.06em]">
-          {art.teamAbbr} · {art.position}
+          {art.position ? `${art.teamAbbr} · ${art.position}` : art.teamAbbr}
         </span>
       </div>
     </div>

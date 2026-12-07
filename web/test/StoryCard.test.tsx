@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { CARD_SAMPLES, TEAM_COLORS } from "@/app/dev/components/sample-data";
+import { CARD_SAMPLES, STORY, TEAM_COLORS } from "@/app/dev/components/sample-data";
 import { CARD_STATES, StoryCard, type CardState } from "@/components/storyline/StoryCard";
 import { MIN_CONTRAST, contrastRatio, parseHex, toHex, type Rgb } from "@/lib/team-contrast";
 
+const STORY_NO_POS = { ...STORY, position: null };
 const sample = (name: string) => CARD_SAMPLES.find((s) => s.name === name)!.props;
 const footer = (container: HTMLElement) => container.querySelector("article > div > div:last-child > div:last-child > p")?.textContent;
 
@@ -216,5 +217,13 @@ describe("StoryCard text contrast under the sheen (STO-151)", () => {
     const disc = screen.getByTestId("art-disc");
     expect(disc.style.color).toBe("var(--bg)");
     expect(toHex(rgbOf(disc.style.backgroundColor))).toBe("#fdb927");
+  });
+});
+
+describe("name band without a position (STO-16: players has no position column yet)", () => {
+  it("shows the team alone, with no dangling separator", () => {
+    const { container } = render(<StoryCard state="open" story={{ ...STORY_NO_POS }} stakeCents={500} />);
+    expect(container.querySelector('[data-testid="name-band"]')?.textContent).toContain("BOS");
+    expect(container.querySelector('[data-testid="name-band"]')?.textContent).not.toContain("·");
   });
 });
