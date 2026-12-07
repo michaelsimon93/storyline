@@ -152,7 +152,7 @@ Runs once each morning (default **10:00 ET**; Kalshi lists the day's props aroun
 - [ ] Yesterday's cards are no longer shown as "today's" after the day rollover. They remain visible in My Picks.
 - [ ] If cards haven't published by 12:00 ET, the copy switches to the "running late" version.
 - [ ] The card's line never changes after publish.
-- [ ] Displayed prices are never more than 60 seconds old. If the cache is staler than 2 minutes, the pick buttons show "Updating…" and are disabled.
+- [ ] Displayed prices are never more than 60 seconds old. If an open card's price is older than `max_price_age_seconds`, the card shows "Price delayed" and its pick buttons are disabled.
 - [ ] A pick submitted after tip-off is rejected by the server, even if the client still shows the card as open.
 - [ ] A user with a balance under $5 can view all cards, but the pick buttons are disabled. The message points to the daily claim: "Collect $10" if it's available, otherwise when the next one unlocks (`docs/design.md` §3).
 - [ ] Swiping past the last card shows the end card, and swiping past the end card shows the first card. Swiping back from the first card shows the end card.

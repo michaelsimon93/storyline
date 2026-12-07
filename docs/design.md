@@ -159,7 +159,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 | **Loading** | Cards haven't loaded yet | — | — | — |
 | **Open** | Published, before tip-off, no pick yet | Tip-off time | Enabled, `*-soft` fills | Payout line |
 | **Picked** | Open, and the user has picked | Tip-off time | Chosen side filled and ✓; other side disabled (`--surface-2`, `--text-disabled`) | "✓ YES at 58% · pays $8.62 if it hits" in `--yes-text` or `--no-text` |
-| **Price delayed** | Open, and the price is older than `max_price_age_seconds` | Tip-off time | Both disabled, prices shown as "—" | "Updating…", with the last price shown in muted text |
+| **Price delayed** | Open, and the price is older than `max_price_age_seconds` | Tip-off time | Both disabled, prices shown as "—" | "Price delayed", with the last price shown in muted text |
 | **Out of funds** | Open, and the balance is under $5 | Tip-off time | Both disabled | Claim available: "Collect $10 to keep playing" (a `--reward` button replaces the pick buttons). Already claimed: "You have $X. Your next $10 unlocks tomorrow." |
 | **Ruled out** | ESPN lists the player Out, before tip-off | "Ruled out" | Both disabled; card in grayscale | User picked: "Ruled out · $5 back when the game settles". No pick: "Ruled out". |
 | **Paused** | The market isn't trading (not an ESPN Out), before tip-off | "Paused" | Both disabled | "Picks paused until trading resumes" |
@@ -168,7 +168,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 | **Won** | Settled, and the pick won | "Final" | As in Locked, without prices | "WON · $8.62 paid" in `--win`, 16px |
 | **Lost** | Settled, and the pick lost | "Final" | As in Locked, without prices | "LOST · $5.00" in `--loss`, 16px |
 | **Void** | Settled void (Kalshi `scalar`) | "Void", or "Ruled out" if ESPN listed him Out before tip-off | Disabled; card in grayscale | "Didn't play · $5.00 refunded" or "Ruled out · refunded" |
-| **Final, no pick** | Settled, and the user didn't pick | "Final" | Disabled, without prices | "Final · YES hit" or "Final · NO hit", in `--void` |
+| **Final, no pick** | Settled, and the user didn't pick | "Final" | Disabled, without prices | "Final · YES hit. You didn't pick this one." (or NO), in `--void` |
 | **Live** *(v1.1)* | Game in progress | "● Live · Q3" | As in Locked | As in Locked, plus the stat row "18 PTS so far · needs 7 more" |
 
 - **Loading:** a card-shaped skeleton (same frame and size) in `--surface` and `--surface-2` blocks. No spinner. Static under reduced motion.

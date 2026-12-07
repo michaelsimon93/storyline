@@ -28,7 +28,7 @@ describe("StoryCard states (design.md §3)", () => {
     ["lost", "Final", "LOST · $5.00"],
     ["void (didn't play)", "Void", "Didn't play · $5.00 refunded"],
     ["void (ruled out)", "Ruled out", "Ruled out · refunded"],
-    ["final-no-pick", "Final", "Final · YES hit"],
+    ["final-no-pick", "Final", "Final · YES hit. You didn't pick this one."],
     ["live (v1.1)", "●Live · Q3", "Your YES at 58% · now 71%"],
   ])("%s shows badge %s and footer %s", (name, badge, text) => {
     const { container } = render(<StoryCard {...sample(name)} />);
@@ -63,6 +63,14 @@ describe("StoryCard states (design.md §3)", () => {
     expect(container.querySelector("article > div > div:last-child > div:last-child > p")!.className).toContain(cls);
   });
 
+  it.each([
+    ["locked (no pick)", "dimmed"], ["final-no-pick", "dimmed"], ["locked (picked)", "picked"], ["final-pending", "picked"],
+    ["won", "picked"], ["ruled-out (no pick)", "disabled"], ["paused", "disabled"], ["price-delayed", "disabled"], ["open", "open"],
+  ])("%s pick buttons are in %s mode", (name, mode) => {
+    const { container } = render(<StoryCard {...sample(name)} />);
+    expect(container.querySelector("[data-mode]")!.getAttribute("data-mode")).toBe(mode);
+  });
+
   it("a locked card with no pick is dimmed, and one with a pick is not", () => {
     expect(render(<StoryCard {...sample("locked (no pick)")} />).container.querySelector("[data-mode]")!.className).toContain("opacity-55");
     expect(render(<StoryCard {...sample("locked (picked)")} />).container.querySelectorAll("[data-mode].opacity-55")).toHaveLength(0);
@@ -76,11 +84,11 @@ describe("StoryCard states (design.md §3)", () => {
     }
   });
 
-  it("price delayed: buttons disabled with dashes, footer says Updating and keeps the last price", () => {
+  it("price delayed: buttons disabled with dashes, footer says Price delayed and keeps the last price", () => {
     const { container } = render(<StoryCard {...sample("price-delayed")} />);
     screen.getAllByRole("button").forEach((b) => expect(b).toBeDisabled());
     expect(screen.getAllByText("—")).toHaveLength(2);
-    expect(footer(container)).toMatch(/^Updating….*YES 58%.*NO 42%/);
+    expect(footer(container)).toMatch(/^Price delayed.*YES 58%.*NO 42%/);
   });
 
   it("out of funds: a claim button replaces the pick buttons, and it fires onClaim", () => {

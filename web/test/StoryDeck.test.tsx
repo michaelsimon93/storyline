@@ -1,11 +1,34 @@
-import { render, screen, within, fireEvent } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen, within, fireEvent } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StoryDeck } from "@/components/storyline/StoryDeck";
+import { cardView, type CardFacts, type DeckCard } from "@/lib/deck";
 import type { LoadedDeck } from "@/lib/load-deck";
 import { STORY } from "@/app/dev/components/sample-data";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+
+// A stand-in Realtime channel the tests can fire: the deck should open ONE, filtered to its market ids.
+const rt = vi.hoisted(() => {
+  const state = {
+    filter: null as null | Record<string, string>,
+    onUpdate: null as null | ((p: { new: Record<string, unknown> }) => void),
+    onStatus: null as null | ((s: string) => void),
+    channels: 0,
+    removed: 0,
+  };
+  return state;
+});
+vi.mock("@/lib/supabase/client", () => ({
+  createClient: () => {
+    const channel = {
+      on(_t: string, filter: Record<string, string>, cb: (p: { new: Record<string, unknown> }) => void) { rt.filter = filter; rt.onUpdate = cb; return channel; },
+      subscribe(cb: (s: string) => void) { rt.onStatus = cb; return channel; },
+    };
+    return { channel: () => { rt.channels++; return channel; }, removeChannel: () => { rt.removed++; return Promise.resolve("ok"); } };
+  },
+}));
 
 // Embla needs layout, which jsdom lacks: stand in a controllable fake with the same surface the deck uses.
 const embla = vi.hoisted(() => {
@@ -22,19 +45,25 @@ const embla = vi.hoisted(() => {
 });
 vi.mock("embla-carousel-react", () => ({ default: () => [() => {}, embla] }));
 
-const card = (n: number, over = {}) => ({
-  id: `c${n}`,
-  story: { ...STORY, playerName: `Player ${n}`, lineLabel: `${n}+ PTS` },
-  state: "open" as const,
-  prices: { yesCents: 58, noCents: 42 },
-  ...over,
+const NOW = Date.parse("2026-12-07T20:00:30Z");
+const FACTS: CardFacts = {
+  feedState: "open", lockAt: "2026-12-08T00:30:00Z", isOut: false, yesCents: 58, noCents: 42, pricesUpdatedAt: "2026-12-07T20:00:00Z",
+  marketStatus: "open", result: null, pick: null,
+};
+const card = (n: number, over: Partial<CardFacts> = {}): DeckCard => {
+  const facts = { ...FACTS, ...over };
+  return { id: `c${n}`, marketId: `m${n}`, story: { ...STORY, playerName: `Player ${n}`, lineLabel: `${n}+ PTS` }, facts, ...cardView(facts, NOW, 120) };
+};
+const deck = (n = 3): LoadedDeck => ({
+  day: "2026-12-07", stakeCents: 500, maxPriceAgeSeconds: 120, loadedAt: NOW, picksToday: 0, ifAllHitCents: 0,
+  cards: Array.from({ length: n }, (_, i) => card(i + 1)),
 });
-const deck = (n = 3): LoadedDeck => ({ day: "2026-12-07", stakeCents: 500, picksToday: 0, ifAllHitCents: 0, cards: Array.from({ length: n }, (_, i) => card(i + 1)) });
 
 beforeEach(() => {
   localStorage.clear();
   embla.selected = 0;
-  push.mockClear();
+  push.mockClear(); refresh.mockClear();
+  rt.filter = null; rt.onUpdate = null; rt.onStatus = null; rt.channels = 0; rt.removed = 0;
   embla.scrollTo.mockClear(); embla.scrollNext.mockClear(); embla.scrollPrev.mockClear();
 });
 
@@ -110,11 +139,125 @@ describe("StoryDeck", () => {
 
   it("renders the state the deck chose, and only an open card offers a pick", () => {
     const d = deck(3);
-    d.cards[0] = card(1, { state: "price-delayed", prices: null });
-    d.cards[1] = card(2, { state: "ruled-out" });
-    d.cards[2] = card(3, { state: "paused" });
+    d.cards[0] = card(1, { yesCents: null });
+    d.cards[1] = card(2, { feedState: "out", isOut: true });
+    d.cards[2] = card(3, { feedState: "out" });
     const { container } = render(<StoryDeck deck={d} />);
-    expect([...container.querySelectorAll("article")].map((a) => a.getAttribute("data-state"))).toEqual(["price-delayed", "ruled-out", "paused"]);
+    expect(states(container)).toEqual(["price-delayed", "ruled-out", "paused"]);
     expect(container.querySelectorAll("article button:not([disabled])")).toHaveLength(0);
+  });
+});
+
+const states = (c: HTMLElement) => [...c.querySelectorAll("article")].map((a) => a.getAttribute("data-state"));
+const pick = { card_id: "c", side: "yes" as const, price_cents: 58, stake_cents: 500, status: "open" as const };
+
+describe("StoryDeck: every state a card can reach", () => {
+  it.each([
+    ["locked, with the user's pick", { feedState: "locked", pick }, "locked", /Your YES at 58%/],
+    ["locked, no pick", { feedState: "locked" }, "locked", /Picks closed at tip-off/],
+    ["final, result pending", { feedState: "final_pending", pick }, "final-pending", /Result pending/],
+    ["settled, won", { feedState: "settled", result: "yes", pick }, "won", /WON · \$8\.62 paid/],
+    ["settled, lost", { feedState: "settled", result: "no", pick }, "lost", /LOST · \$5\.00/],
+    ["settled, void", { feedState: "settled", result: "scalar", pick: { ...pick, status: "void" } }, "void", /refunded/],
+    ["settled, no pick (state 11)", { feedState: "settled", result: "yes" }, "final-no-pick", /Final · YES hit\. You didn't pick this one\./],
+  ] as const)("%s", (_n, over, want, footer) => {
+    const d = deck(1);
+    d.cards[0] = card(1, over as Partial<CardFacts>);
+    const { container } = render(<StoryDeck deck={d} />);
+    expect(states(container)).toEqual([want]);
+    expect(container.querySelector("article")!.textContent).toMatch(footer);
+    expect(container.querySelectorAll("article button:not([disabled])")).toHaveLength(0);
+  });
+});
+
+describe("StoryDeck: live prices (STO-33)", () => {
+  afterEach(() => vi.useRealTimers());
+  const update = (over: Record<string, unknown>) => act(() => rt.onUpdate!({ new: { id: "m1", yes_ask_cents: 58, no_ask_cents: 42, prices_updated_at: "2026-12-07T20:00:00Z", status: "open", result: null, ...over } }));
+
+  it("opens one channel for the whole deck, filtered to today's markets, and closes it on unmount", () => {
+    const { unmount } = render(<StoryDeck deck={deck(3)} />);
+    expect(rt.channels).toBe(1);
+    expect(rt.filter).toMatchObject({ event: "UPDATE", table: "markets", filter: "id=in.(m1,m2,m3)" });
+    unmount();
+    expect(rt.removed).toBe(1);
+  });
+
+  it("swiping between cards doesn't touch the subscription", () => {
+    render(<StoryDeck deck={deck(3)} />);
+    act(() => embla.scrollTo(2));
+    expect(rt.channels).toBe(1);
+    expect(rt.removed).toBe(0);
+  });
+
+  it("shows a new price from Realtime on the right card", () => {
+    const { container } = render(<StoryDeck deck={deck(2)} />);
+    update({ id: "m2", yes_ask_cents: 71, no_ask_cents: 29 });
+    const second = container.querySelectorAll("article")[1];
+    expect(within(second as HTMLElement).getByText("71%")).toBeInTheDocument();
+    expect(within(container.querySelectorAll("article")[0] as HTMLElement).getByText("58%")).toBeInTheDocument();
+  });
+
+  it("a card whose price stops updating turns into Price delayed with its buttons off, and a fresh price brings it back", () => {
+    vi.useFakeTimers();
+    const { container } = render(<StoryDeck deck={deck(1)} />);
+    expect(states(container)).toEqual(["open"]);
+    act(() => { vi.advanceTimersByTime(100_000); }); // 130s since the price was written, limit 120s
+    expect(states(container)).toEqual(["price-delayed"]);
+    expect(screen.getByText(/^Price delayed/)).toBeInTheDocument();
+    expect(container.querySelectorAll("article button:not([disabled])")).toHaveLength(0);
+    update({ prices_updated_at: "2026-12-07T20:02:05Z", yes_ask_cents: 60, no_ask_cents: 40 });
+    expect(states(container)).toEqual(["open"]);
+    expect(container.querySelectorAll("article button:not([disabled])")).toHaveLength(2);
+  });
+
+  it("a price change alone doesn't reload the page, but a status or result change does", () => {
+    render(<StoryDeck deck={deck(1)} />);
+    update({ yes_ask_cents: 61 });
+    expect(refresh).not.toHaveBeenCalled();
+    update({ status: "paused" });
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refetches the deck when the connection comes back, not on the first connect", () => {
+    render(<StoryDeck deck={deck(1)} />);
+    act(() => rt.onStatus!("SUBSCRIBED"));
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => rt.onStatus!("CHANNEL_ERROR"));
+    expect(refresh).not.toHaveBeenCalled(); // nothing is faked while down: prices simply age
+    act(() => rt.onStatus!("SUBSCRIBED"));
+    expect(refresh).toHaveBeenCalledTimes(1);
+    act(() => rt.onStatus!("SUBSCRIBED"));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("an open card turns Locked at tip-off without a refresh", () => {
+    vi.useFakeTimers();
+    const d = deck(1);
+    d.cards[0] = card(1, { lockAt: "2026-12-07T20:01:00Z" }); // 30s after load
+    const { container } = render(<StoryDeck deck={d} />);
+    expect(states(container)).toEqual(["open"]);
+    act(() => { vi.advanceTimersByTime(35_000); });
+    expect(states(container)).toEqual(["locked"]);
+    expect(container.querySelectorAll("article button:not([disabled])")).toHaveLength(0);
+  });
+
+  it("a market's status change asks for one refresh, not one per later price tick", () => {
+    render(<StoryDeck deck={deck(1)} />);
+    update({ status: "paused" });
+    update({ status: "paused", yes_ask_cents: 62 });
+    update({ status: "paused", yes_ask_cents: 63 });
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a status it doesn't know instead of showing it as a state", () => {
+    render(<StoryDeck deck={deck(1)} />);
+    update({ status: "halted", yes_ask_cents: 99 });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.queryByText("99%")).toBeNull();
+  });
+
+  it("opens no channel on an empty deck", () => {
+    render(<StoryDeck deck={deck(0)} />);
+    expect(rt.channels).toBe(0);
   });
 });

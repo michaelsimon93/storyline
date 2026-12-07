@@ -93,7 +93,7 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
     case "price-delayed":
       return (
         <p className={muted}>
-          Updating…{prices && ` last price YES ${formatPct(prices.yesCents)} · NO ${formatPct(prices.noCents)}`}
+          Price delayed{prices && ` · last price YES ${formatPct(prices.yesCents)} · NO ${formatPct(prices.noCents)}`}
         </p>
       );
     case "out-of-funds":
@@ -131,7 +131,7 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
         </p>
       );
     case "final-no-pick":
-      return <p className={cn(muted, "text-void")}>Final · {p.settlement.hit.toUpperCase()} hit</p>;
+      return <p className={cn(muted, "text-void")}>Final · {p.settlement.hit.toUpperCase()} hit. You didn't pick this one.</p>;
   }
 }
 
