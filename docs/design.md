@@ -252,7 +252,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 - **First open:** the welcome and name screen comes before any cards (STO-35).
 - **Header:** one row. The screen title on the left (26px, 800). On the right, a name and balance chip that opens the edit-name sheet: name (11px, muted) over balance (22px, display font), never cut short when it fits.
 - **Cards / List row (Stories):** under the header, a "Cards | List" pill switch on the left and "N of 10 picked" on the right. In v1 List goes to the same "List coming soon" screen as the List tab.
-- **Tab bar:** a floating glass pill, not a full-width bar: an 18px icon over a label for each of the four tabs, the current one on `--surface-raised` with a gold icon.
+- **Tab bar:** a floating glass pill, not a full-width bar: an 18px icon beside a label for each of the four tabs, the current one on `--surface-raised` with a gold icon.
 - **Width:** the app is one centered 390px column on any window; the card carousel shows its neighbors as a ~33px peek.
 - **Daily claim:**
   - On the first visit of the storyline day while the claim is available, a modal opens over the Stories screen. It shows a gold $10 coin, "Your daily $10", one line of copy, "Collect $10" and "Not now".

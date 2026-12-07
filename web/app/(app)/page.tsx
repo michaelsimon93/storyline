@@ -19,8 +19,6 @@ export default async function CardsPage() {
       ) : (
         <>
           <ViewSwitch picked={deck.picksToday} total={deck.cards.length} />
-          {/* Reserved for the claim strip (design.md §6, STO-22), so adding it doesn't shift the deck. */}
-          <div className="min-h-11" />
           <StoryDeck deck={deck} />
         </>
       )}
