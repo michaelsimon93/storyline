@@ -159,7 +159,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 | **Loading** | Cards haven't loaded yet | — | — | — |
 | **Open** | Published, before tip-off, no pick yet | Tip-off time | Enabled, `*-soft` fills | Payout line |
 | **Picked** | Open, and the user has picked | Tip-off time | Chosen side filled and ✓; other side disabled (`--surface-2`, `--text-disabled`) | "✓ YES at 58% · pays $8.62 if it hits" in `--yes-text` or `--no-text` |
-| **Price delayed** | Open, and the price is older than `max_price_age_seconds` | Tip-off time | Both disabled, prices shown as "—" | "Updating…", with the last price shown in muted text |
+| **Price delayed** | Open, and the price is older than `max_price_age_seconds` | Tip-off time | Both disabled, prices shown as "—" | "Price delayed", with the last price shown in muted text |
 | **Out of funds** | Open, and the balance is under $5 | Tip-off time | Both disabled | Claim available: "Collect $10 to keep playing" (a `--reward` button replaces the pick buttons). Already claimed: "You have $X. Your next $10 unlocks tomorrow." |
 | **Ruled out** | ESPN lists the player Out, before tip-off | "Ruled out" | Both disabled; card in grayscale | User picked: "Ruled out · $5 back when the game settles". No pick: "Ruled out". |
 | **Paused** | The market isn't trading (not an ESPN Out), before tip-off | "Paused" | Both disabled | "Picks paused until trading resumes" |

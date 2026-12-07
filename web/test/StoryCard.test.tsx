@@ -76,11 +76,11 @@ describe("StoryCard states (design.md §3)", () => {
     }
   });
 
-  it("price delayed: buttons disabled with dashes, footer says Updating and keeps the last price", () => {
+  it("price delayed: buttons disabled with dashes, footer says Price delayed and keeps the last price", () => {
     const { container } = render(<StoryCard {...sample("price-delayed")} />);
     screen.getAllByRole("button").forEach((b) => expect(b).toBeDisabled());
     expect(screen.getAllByText("—")).toHaveLength(2);
-    expect(footer(container)).toMatch(/^Updating….*YES 58%.*NO 42%/);
+    expect(footer(container)).toMatch(/^Price delayed.*YES 58%.*NO 42%/);
   });
 
   it("out of funds: a claim button replaces the pick buttons, and it fires onClaim", () => {

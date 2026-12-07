@@ -93,7 +93,7 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
     case "price-delayed":
       return (
         <p className={muted}>
-          Updating…{prices && ` last price YES ${formatPct(prices.yesCents)} · NO ${formatPct(prices.noCents)}`}
+          Price delayed{prices && ` · last price YES ${formatPct(prices.yesCents)} · NO ${formatPct(prices.noCents)}`}
         </p>
       );
     case "out-of-funds":
