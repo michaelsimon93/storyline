@@ -1,0 +1,67 @@
+import { buildDeck, type DeckCard, type FeedRow, type GameRow, type PlayerRow, type TeamRow } from "@/lib/deck";
+import { payoutCents } from "@/lib/money";
+import { createClient } from "@/lib/supabase/server";
+
+export interface LoadedDeck {
+  /** The storyline day these cards belong to ("2026-12-07"); the seen set is keyed by it. */
+  day: string;
+  stakeCents: number;
+  /** What the user has picked on today's cards (own rows only, by RLS). */
+  picksToday: number;
+  /** What they'd collect if every pick hit, in cents (the settlement payout rule). */
+  ifAllHitCents: number;
+  cards: DeckCard[];
+}
+
+const FEED_COLUMNS =
+  "id, sort_key, subject, is_out, player_id, team_id, game_id, blurb, storyline_type, tip_off_at, state, market_title, stat, strike, yes_ask_cents, no_ask_cents, prices_updated_at";
+
+// Why: card_feed has the card, its market and its state, but not the player's name, headshot, number or the
+// team colors (STO-16 brief: don't widen card_feed here). RLS already lets signed-in users read players, teams and
+// games, so the page reads them directly. Prices are as of this load; live updates are STO-33.
+// A database error throws (Next shows its error page) instead of passing as "no cards today".
+export async function loadDeck(): Promise<LoadedDeck> {
+  const db = await createClient();
+  const must = <T,>(r: { data: T | null; error: { message: string } | null }, what: string): T => {
+    if (r.error) throw new Error(`${what}: ${r.error.message}`);
+    return r.data as T;
+  };
+
+  const [day, teams, config] = await Promise.all([
+    db.rpc("storyline_today"),
+    db.from("teams").select("id, kalshi_abbr, primary_color, secondary_color"),
+    db.from("app_config").select("value").eq("key", "pick_stake_cents").single(),
+  ]);
+  const today = must(day, "storyline_today") as unknown as string;
+  const stakeCents = Number(must(config, "pick_stake_cents").value);
+
+  const feed = must(
+    await db.from("card_feed").select(FEED_COLUMNS).eq("slate_date", today).eq("placement", "core").order("sort_key"),
+    "card_feed",
+  ) as unknown as FeedRow[];
+
+  const playerIds = [...new Set(feed.map((c) => c.player_id).filter((x): x is string => x !== null))];
+  const gameIds = [...new Set(feed.map((c) => c.game_id))];
+  const [players, games, picks] = await Promise.all([
+    playerIds.length ? db.from("players").select("id, full_name, headshot_url, jersey_number").in("id", playerIds) : { data: [], error: null },
+    gameIds.length ? db.from("games").select("id, home_team_id, away_team_id").in("id", gameIds) : { data: [], error: null },
+    // Scoped to the signed-in user by RLS (read_own_picks); don't add a user filter, and don't widen that policy.
+    feed.length ? db.from("picks").select("card_id, price_cents, stake_cents").neq("status", "void").in("card_id", feed.map((c) => c.id)) : { data: [], error: null },
+  ]);
+  const myPicks = must(picks, "picks") as { card_id: string; price_cents: number; stake_cents: number }[];
+  // One pick per card per user (a voided free trade can be reissued), so count each card once.
+  const byCard = new Map(myPicks.map((p) => [p.card_id, p]));
+
+  return {
+    day: today,
+    stakeCents,
+    picksToday: byCard.size,
+    ifAllHitCents: [...byCard.values()].reduce((sum, p) => sum + payoutCents(p.price_cents, p.stake_cents), 0),
+    cards: buildDeck(
+      feed,
+      must(players, "players") as PlayerRow[],
+      must(teams, "teams") as TeamRow[],
+      must(games, "games") as GameRow[],
+    ),
+  };
+}

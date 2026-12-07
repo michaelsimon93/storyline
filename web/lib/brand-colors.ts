@@ -4,3 +4,7 @@
 export const BG_COLOR = "#07080b";
 // Why: textOnTeamColor needs the real ink colors as hex to measure contrast (STO-43). A test keeps it equal to --text.
 export const TEXT_COLOR = "#f4f5f7";
+// Why: teams.primary_color/secondary_color are nullable (STO-148), and a card without them must still render.
+// Neutral grays that sit near --surface-2 / --border, so a missing color reads as plain, not broken.
+export const FALLBACK_TEAM_PRIMARY = "#3a3f4b";
+export const FALLBACK_TEAM_SECONDARY = "#9aa0ad";
