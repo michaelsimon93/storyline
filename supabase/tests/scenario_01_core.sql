@@ -78,7 +78,7 @@ select t_eq('A balance after two picks', (select balance_cents from wallet_balan
 
 -- ---------------------------------------------------------------- user B
 select as_user('22222222-2222-2222-2222-222222222222');
-select t_err('B name taken (case-insensitive)', $q$select create_profile('michael')$q$, 'display_name_taken_or_profile_exists');
+select t_err('B name taken (case-insensitive)', $q$select create_profile('michael')$q$, 'display_name_taken');
 select t_eq('B signup', (select display_name from create_profile('Dani')), 'Dani');
 select t_eq('B picks No on Wemby', (select side from place_pick('00000000-0000-0000-0000-0000000000c1','no')), 'no'::pick_side);
 select t_eq('B sees only own picks', (select count(*) from picks), 1::bigint);

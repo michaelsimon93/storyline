@@ -120,3 +120,20 @@ select t_err('flags: users cannot read the flag table directly', $q$select * fro
 select t_err('flags: users cannot evaluate flags for someone else',
   $q$select flag_enabled('half', '22222222-2222-2222-2222-222222222222')$q$, 'permission denied%');
 reset role;
+
+-- ---------------------------------------------------------------- config: bounds can't be widened in the update that sets a value (STO-31)
+select t_err('config: can''t widen max_value and set a value past the old max in one update',
+  $q$update app_config set max_value = 1000, value = '500' where key = 'cards_per_day'$q$, '%invalid config%');
+select t_err('config: can''t lower min_value and set a value below the old min in one update',
+  $q$update app_config set min_value = 0, value = '0' where key = 'cards_per_day'$q$, '%invalid config%');
+select t_err('config: can''t switch value_type and set a value in one update',
+  $q$update app_config set value_type = 'string', value = '"ten"' where key = 'cards_per_day'$q$, '%invalid config%');
+select t_err('config: can''t swap the type to bool while setting a value either',
+  $q$update app_config set value_type = 'bool', min_value = null, max_value = null, value = 'true' where key = 'cards_per_day'$q$, '%invalid config%');
+select t_eq('config: none of those attempts changed anything', config_int('cards_per_day'), 10);
+-- The two-step route is still possible, on purpose: each step is audited and each is validated alone.
+update app_config set max_value = 40 where key = 'cards_per_day';
+update app_config set value = '30' where key = 'cards_per_day';
+select t_eq('config: widening the bound first, then setting the value, is allowed (two audited steps)', config_int('cards_per_day'), 30);
+update app_config set value = '10' where key = 'cards_per_day';
+update app_config set max_value = 30 where key = 'cards_per_day';
