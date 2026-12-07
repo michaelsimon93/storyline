@@ -110,6 +110,7 @@ describe("EditNameSheet", () => {
     expect(screen.getByText("$82.50")).toBeInTheDocument();
     expect(screen.getByText("Nov 14")).toBeInTheDocument(); // 10:30 PM ET on Nov 14
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Suggest another name" })).not.toBeInTheDocument();
   });
 
   it("leaves out the Playing since tile when the start date is unknown", () => {

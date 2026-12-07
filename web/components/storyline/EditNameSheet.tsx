@@ -13,7 +13,7 @@ import { useNameForm } from "./useNameForm";
 // Why: opened from the header avatar (design.md §6). Same rules as the welcome screen; a rename is a plain
 // update of display_name, so the same database trigger checks it. The form remounts on each open so a
 // half-typed or rejected name doesn't linger. Layout follows the canvas's "Edit name" artboard (STO-184):
-// a close button beside the title, Balance and Playing since tiles, and Save name only once the name changed,
+// no shuffle (someone renaming already has a name in mind), a close button beside the title, Balance and Playing since tiles, and Save name only once the name changed,
 // so tapping it can't send a no-op rename.
 export function EditNameSheet({
   open,
@@ -76,7 +76,7 @@ function Form({
           </Button>
         </DrawerClose>
       </div>
-      <NameField id="edit-name" value={form.name} onChange={form.edit} status={form.status} onShuffle={form.shuffle} />
+      <NameField id="edit-name" value={form.name} onChange={form.edit} status={form.status} />
       <div className="grid grid-cols-2 gap-2">
         <StatTile label="Balance" value={formatBalance(balanceCents)} />
         {sinceLabel && <StatTile label="Playing since" value={sinceLabel} />}
