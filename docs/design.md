@@ -76,7 +76,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 | Role | Family | Weight | Sizes (px) |
 |---|---|---|---|
 | Card display: player name, line, card number, stat tiles, price numerals (24/800), YES/NO label (15) | Barlow Condensed | 700–800 | 44, 36, 34, 30, 28, 24, 22, 20, 17, 15 |
-| Titles: screen titles, empty-state and modal headings | Inter | 800, sentence case, -0.02em | 26 (modal and empty-state headings 26–28) |
+| Titles: screen titles, empty-state and modal headings | Inter | 800, sentence case, -0.02em | 26 (modal and empty-state headings 26–28; the welcome hero 34, -0.03em) |
 | CTAs, including "Collect $10" | Inter | 700 | 14–17 |
 | Buttons on a filled `--yes` or `--no` (primary buttons, picked YES/NO) | Inter | 700 | 19 (large text: `--text` is 3.64:1 on `--yes`, 4.03:1 on `--no`) |
 | Body: blurbs, metadata, labels, inputs | Inter | 400–700 | 17 (inputs), 15, 14, 13, 12, 11 |
@@ -230,6 +230,7 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
   - Headline: "The best stories in sports, one pick at a time".
   - Three steps: read why it matters, pick YES or NO, picks lock when the game starts.
   - CTA: "Play now".
+  - Layout (the canvas's first-open artboard, STO-183): the wordmark (gold bolt plus "STORYLINE", Barlow 22/800, 0.08em) at the top, then the headline as a 34px hero (800, -0.03em; the one title above 26px), the steps in 28px numbered circles (neutral numerals, since gold is reserved), the name field (52px input and shuffle), and Play now pinned to the bottom at 54px.
 - **Blurb voice** (written into the curation prompt, STO-149):
   - Sound like a group chat with betting buddies: casual, informative, a little shit-talking, hype for players. Not AI-sounding.
   - Hook first, at most 2 stats, about 220 characters (200 until STO-169).

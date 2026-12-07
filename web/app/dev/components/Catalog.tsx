@@ -17,6 +17,7 @@ import { EndCard } from "@/components/storyline/EndCard";
 import { AppHeader } from "@/components/AppHeader";
 import { EditNameSheet } from "@/components/storyline/EditNameSheet";
 import { WelcomeScreen } from "@/components/storyline/WelcomeScreen";
+import { Wordmark } from "@/components/storyline/Wordmark";
 import { NameField, type NameStatus } from "@/components/storyline/NameField";
 import { PayoutLine } from "@/components/storyline/PayoutLine";
 import { PickButtons } from "@/components/storyline/PickButtons";
@@ -161,6 +162,10 @@ function StorylineComponents() {
         {NAME_SAMPLES.map((n) => (
           <NameField key={n.status} id={`dev-name-${n.status}`} value={n.value} status={n.status} />
         ))}
+      </Section>
+
+      <Section title="Wordmark">
+        <Wordmark />
       </Section>
 
       <Section title="WelcomeScreen: try a short name, or 'taken_one' (taken) or 'admin' (not available)">
