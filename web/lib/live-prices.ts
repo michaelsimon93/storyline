@@ -27,7 +27,7 @@ interface MarketRow {
 // so swiping never opens or closes a subscription. postgres_changes on `markets` (in the supabase_realtime publication,
 // readable by signed-in users) carries the price, its timestamp, the status and the result in one row.
 // Prices that arrive while the socket is down are lost, so when it comes back we ask the server for fresh rows
-// (`onResync`). Until then, nothing is faked: a price that stops updating ages into "Price delayed" on its own.
+// (`onResync`). Until then, nothing is faked: a price that stops updating for 15 minutes goes disabled with "Last updated" on its own.
 export function useLivePrices(
   marketIds: string[],
   { onResync, onChange }: { onResync: () => void; onChange: (marketId: string, patch: MarketPatch) => void },

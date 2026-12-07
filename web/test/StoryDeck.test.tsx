@@ -148,7 +148,7 @@ describe("StoryDeck", () => {
 
   it.each([
     ["card_not_open:out", "paused", "Picks paused until trading resumes"],
-    ["prices_stale", "price-delayed", "Price delayed"],
+    ["prices_stale", "price-delayed", "Price may be out of date"],
   ])("%s turns the card %s", async (message, state, text) => {
     rt.rpc.mockResolvedValue({ data: null, error: { message } });
     const { container } = render(<StoryDeck deck={deck(1)} />);
@@ -301,13 +301,15 @@ describe("StoryDeck: live prices (STO-33)", () => {
     expect(within(container.querySelectorAll("article")[0] as HTMLElement).getByText("58%")).toBeInTheDocument();
   });
 
-  it("a card whose price stops updating turns into Price delayed with its buttons off, and a fresh price brings it back", () => {
+  it("a card whose price stops updating turns Price delayed with its buttons off but its last price still shown, and a fresh price brings it back", () => {
     vi.useFakeTimers();
     const { container } = render(<StoryDeck deck={deck(1)} />);
     expect(states(container)).toEqual(["open"]);
     act(() => { vi.advanceTimersByTime(100_000); }); // 130s since the price was written, limit 120s
     expect(states(container)).toEqual(["price-delayed"]);
-    expect(screen.getByText(/^Price delayed/)).toBeInTheDocument();
+    expect(screen.getByText(/^Last updated \d+:\d\d [AP]M ET$/)).toBeInTheDocument();
+    expect(screen.queryByText("—")).toBeNull();
+    expect(within(container.querySelector("article") as HTMLElement).getByText("58%")).toBeInTheDocument();
     expect(container.querySelectorAll("article button:not([disabled])")).toHaveLength(0);
     update({ prices_updated_at: "2026-12-07T20:02:05Z", yes_ask_cents: 60, no_ask_cents: 40 });
     expect(states(container)).toEqual(["open"]);

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { formatBalance, formatMoney, formatPct, payoutCents } from "@/lib/money";
+import { tipoffLabel } from "@/lib/deck";
 import { cn } from "@/lib/utils";
 import { PayoutLine } from "./PayoutLine";
 import { PickButtons, type Side } from "./PickButtons";
@@ -43,6 +44,8 @@ export interface CardDetails {
   story: CardStory;
   /** Current asks. On Price delayed they are the last known price. */
   prices?: { yesCents: number; noCents: number } | null;
+  /** When `prices` was last confirmed (ISO). Price delayed says "Last updated 2:45 PM ET" from it. */
+  pricesUpdatedAt?: string | null;
   pick?: CardPick | null;
   stakeCents: number;
   balanceCents?: number;
@@ -98,11 +101,9 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
     case "picked":
       return pick ? <PayoutLine variant="after" side={pick.side} priceCents={pick.priceCents} stakeCents={pick.stakeCents} /> : null;
     case "price-delayed":
-      return (
-        <p className={muted}>
-          Price delayed{prices && ` · last price YES ${formatPct(prices.yesCents)} · NO ${formatPct(prices.noCents)}`}
-        </p>
-      );
+      // The buttons already show the last price, so the footer only says how old it is (STO-177).
+      if (!prices) return <p className={muted}>Waiting for a price</p>;
+      return <p className={muted}>{p.pricesUpdatedAt ? `Last updated ${tipoffLabel(p.pricesUpdatedAt)} ET` : "Price may be out of date"}</p>;
     case "out-of-funds":
       // We can't say "unlocks tomorrow" while we can't tell whether today's claim is still available.
       if (!p.claim) return <p className={muted}>You need {formatBalance(stakeCents)} to pick. You have {formatBalance(p.balanceCents ?? 0)}.</p>;
@@ -155,7 +156,8 @@ function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
     case "picked":
       return <PickButtons yesCents={yes} noCents={no} picked={picked} />;
     case "price-delayed":
-      return <PickButtons yesCents={null} noCents={null} mode="disabled" />;
+      // Keep showing the last price we have; "—" only when there never was one (STO-177).
+      return <PickButtons yesCents={yes} noCents={no} mode="disabled" />;
     case "out-of-funds":
       return p.claim?.available ? (
         <Button variant="reward" shape="control" className="h-[50px] w-full" onClick={p.onClaim}>

@@ -160,7 +160,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 | **Loading** | Cards haven't loaded yet | — | — | — |
 | **Open** | Published, before tip-off, no pick yet | — | Enabled, `*-soft` fills | Payout line |
 | **Picked** | Open, and the user has picked | — | Chosen side filled and ✓; other side disabled (`--surface-2`, `--text-disabled`) | "$5 pays $8.62 if it hits" in `--yes-text` or `--no-text`, matching the chosen side |
-| **Price delayed** | Open, and the price is older than `max_price_age_seconds` | — | Both disabled, prices shown as "—" | "Price delayed", with the last price shown in muted text |
+| **Price delayed** | Open, and the price is older than `max_price_age_seconds` (15 minutes) | — | Both disabled; the last price stays on the buttons ("—" only if the card never had a price) | "Last updated 2:45 PM ET" in muted text. Under 15 minutes a card just reads Open: no message (STO-177) |
 | **Out of funds** | Open, and the balance is under $5 | — | Both disabled | Claim available: "Collect $10 to keep playing" (a `--reward` button replaces the pick buttons). Already claimed: "You have $X. Your next $10 unlocks tomorrow." |
 | **Ruled out** | ESPN lists the player Out, before tip-off | "Ruled out" | Both disabled; card in grayscale | User picked: "Ruled out · $5 back when the game settles". No pick: "Ruled out". |
 | **Paused** | The market isn't trading (not an ESPN Out), before tip-off | "Paused" | Both disabled | "Picks paused until trading resumes" |
@@ -295,7 +295,7 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
 - One `StoryCard` with a `state` prop. Picks are final, one per card, $5.
 - End card in the loop. "Done" means seen all 10, not picked all 10 (STO-16, 20).
 - "Ruled out" never refunds until the market voids (STO-14, ADR-004).
-- Price delay: picks pause past `max_price_age_seconds`, enforced in `place_pick` (STO-41).
+- Price delay: picks pause past `max_price_age_seconds` (15 minutes), enforced in `place_pick` (STO-41). Prices are assumed current until then (STO-177).
 - **Brand review (STO-58, ADR-025):** card style A, "modern foil", in v1; style B (stats flip) with v1.1 stats. ESPN headshots with a number-circle fallback. No team logos in v1.
 - Inter for screen titles and CTAs, Barlow on cards. Glass surfaces. Price-first YES/NO buttons. A ticker of story chips replaces the page dots. The list view is designed for after v1.
 - **Deferred to v1.1:** stake tiers (Coin flip / Gut call / Lock), the back-of-card stats flip, a detail sheet with fact bullets, live stats, the "price moved" confirmation.

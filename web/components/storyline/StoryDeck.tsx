@@ -46,7 +46,7 @@ const PICK_ERROR = {
 // A settled card is built with its pick or result, so the type that forbids a Won card without a pick is satisfied here.
 function cardProps(c: DeckCard, ctx: { stakeCents: number; balanceCents: number }, extra: Partial<StoryCardProps>): StoryCardProps {
   const base = {
-    story: c.story, prices: c.prices, stakeCents: ctx.stakeCents, balanceCents: ctx.balanceCents,
+    story: c.story, prices: c.prices, pricesUpdatedAt: c.facts.pricesUpdatedAt, stakeCents: ctx.stakeCents, balanceCents: ctx.balanceCents,
     ...extra,
   };
   switch (c.state) {

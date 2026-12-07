@@ -38,7 +38,7 @@ const base = { story: STORY, stakeCents: 500 };
 export const CARD_SAMPLES: { name: string; props: Exclude<StoryCardProps, { state: "loading" }> }[] = [
   { name: "open", props: { ...base, state: "open", prices: PRICES } },
   { name: "picked", props: { ...base, state: "picked", prices: PRICES, pick: PICK } },
-  { name: "price-delayed", props: { ...base, state: "price-delayed", prices: PRICES } },
+  { name: "price-delayed", props: { ...base, state: "price-delayed", prices: PRICES, pricesUpdatedAt: "2026-12-07T19:45:00Z" } },
   { name: "out-of-funds (claim ready)", props: { ...base, state: "out-of-funds", prices: PRICES, balanceCents: 320, claim: { available: true, amountCents: 1000 } } },
   { name: "out-of-funds (claimed)", props: { ...base, state: "out-of-funds", prices: PRICES, balanceCents: 320, claim: { available: false, amountCents: 1000 } } },
   { name: "ruled-out (picked)", props: { ...base, state: "ruled-out", pick: PICK } },
