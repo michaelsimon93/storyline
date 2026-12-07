@@ -194,7 +194,7 @@ function EditNameSheetDemo() {
   return (
     <>
       <Button variant="secondary" onClick={() => setOpen(true)}>Open the edit-name sheet</Button>
-      <EditNameSheet open={open} onOpenChange={setOpen} currentName="SwishFan482" onSubmit={sampleRename} />
+      <EditNameSheet open={open} onOpenChange={setOpen} currentName="SwishFan482" balanceCents={10000} since="2026-11-14T20:00:00Z" onSubmit={sampleRename} />
     </>
   );
 }

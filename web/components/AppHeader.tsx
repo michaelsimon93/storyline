@@ -15,11 +15,14 @@ import type { NameResult } from "@/lib/profile";
 export function AppHeader({
   name,
   balanceCents,
+  since = null,
   day,
   onRename,
 }: {
   name: string;
   balanceCents: number;
+  /** When the profile was made (ISO timestamp), for the sheet's "Playing since" tile. */
+  since?: string | null;
   /** The storyline day ("2026-12-07"), or null when it couldn't be loaded: the date line shows on Stories only. */
   day?: string | null;
   onRename: (name: string) => Promise<NameResult>;
@@ -41,7 +44,7 @@ export function AppHeader({
         <BalanceChip balanceCents={live} />
         <AvatarButton name={name} onClick={() => setOpen(true)} />
       </div>
-      <EditNameSheet open={open} onOpenChange={setOpen} currentName={name} onSubmit={onRename} />
+      <EditNameSheet open={open} onOpenChange={setOpen} currentName={name} balanceCents={live} since={since} onSubmit={onRename} />
     </header>
   );
 }

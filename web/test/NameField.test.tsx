@@ -21,8 +21,10 @@ describe("NameField", () => {
     expect(screen.getByLabelText("Display name")).toBeValid();
   });
 
-  it("has a labelled shuffle button", () => {
-    render(<NameField value="x" status="valid" />);
+  it("has a labelled shuffle button when the caller offers suggestions, and none otherwise", () => {
+    const { rerender } = render(<NameField value="x" status="valid" onShuffle={() => {}} />);
     expect(screen.getByRole("button", { name: "Suggest another name" })).toBeInTheDocument();
+    rerender(<NameField value="x" status="valid" />);
+    expect(screen.queryByRole("button", { name: "Suggest another name" })).not.toBeInTheDocument();
   });
 });
