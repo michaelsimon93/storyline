@@ -25,17 +25,17 @@ vi.mock("embla-carousel-react", () => ({ default: () => [() => {}, embla] }));
 const card = (n: number, over = {}) => ({
   id: `c${n}`,
   story: { ...STORY, playerName: `Player ${n}`, lineLabel: `${n}+ PTS` },
-  open: true,
+  state: "open" as const,
   prices: { yesCents: 58, noCents: 42 },
   ...over,
 });
-const deck = (n = 3): LoadedDeck => ({ day: "2026-12-07", stakeCents: 500, cards: Array.from({ length: n }, (_, i) => card(i + 1)) });
+const deck = (n = 3): LoadedDeck => ({ day: "2026-12-07", stakeCents: 500, picksToday: 0, ifAllHitCents: 0, cards: Array.from({ length: n }, (_, i) => card(i + 1)) });
 
 beforeEach(() => {
   localStorage.clear();
   embla.selected = 0;
   push.mockClear();
-  embla.scrollTo.mockClear();
+  embla.scrollTo.mockClear(); embla.scrollNext.mockClear(); embla.scrollPrev.mockClear();
 });
 
 describe("StoryDeck", () => {
@@ -80,9 +80,25 @@ describe("StoryDeck", () => {
     embla.selected = 3;
     render(<StoryDeck deck={deck(3)} />);
     expect(screen.getByText("All caught up")).toBeInTheDocument();
-    expect(screen.getByText("$0.00")).toBeInTheDocument(); // picks arrive with STO-17
     fireEvent.click(screen.getByRole("button", { name: "Track my picks" }));
     expect(push).toHaveBeenCalledWith("/picks");
+  });
+
+  it("All caught up shows the user's real picks and what they'd collect", () => {
+    embla.selected = 3;
+    localStorage.setItem("storyline:seen:2026-12-07", JSON.stringify(["c1", "c2", "c3"]));
+    render(<StoryDeck deck={{ ...deck(3), picksToday: 2, ifAllHitCents: 2112 }} />);
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByText("$21.12")).toBeInTheDocument();
+  });
+
+  it("arrow keys move the carousel the right way", () => {
+    const { container } = render(<StoryDeck deck={deck(3)} />);
+    const region = container.querySelector("[role=region]")!;
+    fireEvent.keyDown(region, { key: "ArrowRight" });
+    expect(embla.scrollNext).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(region, { key: "ArrowLeft" });
+    expect(embla.scrollPrev).toHaveBeenCalledTimes(1);
   });
 
   it("yesterday's seen set does not count today", () => {
@@ -92,11 +108,13 @@ describe("StoryDeck", () => {
     expect(screen.getByText("2 storylines left")).toBeInTheDocument();
   });
 
-  it("a card without prices, or past open, never offers a live pick", () => {
-    const d = deck(2);
-    d.cards[0] = card(1, { prices: null });
-    d.cards[1] = card(2, { open: false });
+  it("renders the state the deck chose, and only an open card offers a pick", () => {
+    const d = deck(3);
+    d.cards[0] = card(1, { state: "price-delayed", prices: null });
+    d.cards[1] = card(2, { state: "ruled-out" });
+    d.cards[2] = card(3, { state: "paused" });
     const { container } = render(<StoryDeck deck={d} />);
-    expect([...container.querySelectorAll("article")].map((a) => a.getAttribute("data-state"))).toEqual(["price-delayed", "locked"]);
+    expect([...container.querySelectorAll("article")].map((a) => a.getAttribute("data-state"))).toEqual(["price-delayed", "ruled-out", "paused"]);
+    expect(container.querySelectorAll("article button:not([disabled])")).toHaveLength(0);
   });
 });

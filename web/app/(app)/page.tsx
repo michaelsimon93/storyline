@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/storyline/EmptyState";
 import { StoryDeck } from "@/components/storyline/StoryDeck";
 import { loadDeck } from "@/lib/load-deck";
 
@@ -8,9 +9,9 @@ export default async function CardsPage() {
   const deck = await loadDeck();
   return (
     <section className="pt-2">
-      <h1 className="pb-1 font-display text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-text">Today&apos;s Storylines</h1>
+      <h1 className="pb-1 text-xl font-semibold">Storylines</h1>
       {deck.cards.length === 0 ? (
-        <p className="pt-12 text-center text-text-muted">No storylines yet. Check back soon.</p>
+        <EmptyState variant="waiting" />
       ) : (
         <StoryDeck deck={deck} />
       )}

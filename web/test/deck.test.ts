@@ -9,7 +9,7 @@ const games: GameRow[] = [{ id: "g1", home_team_id: 2, away_team_id: 1 }];
 const players: PlayerRow[] = [{ id: "p1", full_name: "Jayson Tatum", headshot_url: null, jersey_number: "0" }];
 const row = (over: Partial<FeedRow> = {}): FeedRow => ({
   id: "c1", sort_key: 1, subject: "player", player_id: "p1", team_id: 1, game_id: "g1", blurb: "Blurb",
-  storyline_type: "hot_streak", tip_off_at: "2026-12-08T00:30:00Z", state: "open", market_title: "Jayson Tatum: 25+ points",
+  is_out: false, storyline_type: "hot_streak", tip_off_at: "2026-12-08T00:30:00Z", state: "open", market_title: "Jayson Tatum: 25+ points",
   stat: "points", strike: 25, yes_ask_cents: 58, no_ask_cents: 42, prices_updated_at: "2026-12-07T20:00:00Z", ...over,
 });
 
@@ -41,9 +41,19 @@ describe("buildDeck", () => {
     expect(card.prices).toBeNull();
   });
 
-  it("marks only open cards as open", () => {
-    const deck = buildDeck([row({ state: "open" }), row({ id: "x", state: "locked" }), row({ id: "y", state: "out" })], players, teams, games);
-    expect(deck.map((c) => c.open)).toEqual([true, false, false]);
+  it("picks the card state the feed can tell apart", () => {
+    const deck = buildDeck(
+      [
+        row({ id: "a" }),
+        row({ id: "b", yes_ask_cents: null }),
+        row({ id: "c", state: "out", is_out: true }),
+        row({ id: "d", state: "out", is_out: false }),
+        row({ id: "e", state: "locked" }),
+        row({ id: "f", state: "settled" }),
+      ],
+      players, teams, games,
+    );
+    expect(deck.map((c) => c.state)).toEqual(["open", "price-delayed", "ruled-out", "paused", "locked", "locked"]);
   });
 });
 

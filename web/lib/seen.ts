@@ -41,14 +41,12 @@ export function useSeen(day: string): { seen: ReadonlySet<string>; markSeen: (id
     setSeen((prev) => new Set([...stored, ...prev]));
   }, [day]);
   const markSeen = React.useCallback(
-    (id: string) =>
-      setSeen((prev) => {
-        if (prev.has(id)) return prev;
-        const next = new Set(prev).add(id);
-        saveSeen(day, next, window.localStorage);
-        return next;
-      }),
-    [day],
+    (id: string) => setSeen((prev) => (prev.has(id) ? prev : new Set(prev).add(id))),
+    [],
   );
+  // The write is an effect, not part of the state update, so it stays pure under Strict Mode.
+  React.useEffect(() => {
+    if (seen.size) saveSeen(day, seen, window.localStorage);
+  }, [day, seen]);
   return { seen, markSeen };
 }

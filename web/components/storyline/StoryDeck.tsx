@@ -16,7 +16,8 @@ import { StoryCard } from "./StoryCard";
 //   The end card is slot 11, so the loop reads last card → end card → first card (STO-16 design comment).
 //   Peeking cards are inert and hidden from screen readers (design.md §3); `inert` also keeps a drag that starts
 //   on a peeking card going to Embla, and Embla swallows the click that ends a drag, so swiping never picks.
-//   Non-open states are STO-33's: every card that isn't open shows the plain Locked footer with disabled buttons.
+//   Only the states the feed can tell apart show (open, price delayed, ruled out, paused, locked); the rest are STO-33's.
+//   Gap 12px with a 300px card puts the peek at 33px on a 390px phone (design comment: about 33px).
 export function StoryDeck({ deck }: { deck: LoadedDeck }) {
   const { cards, day, stakeCents } = deck;
   const router = useRouter();
@@ -61,7 +62,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
       }}
     >
       <div ref={viewportRef} className="overflow-hidden py-3">
-        <div className="flex gap-2 [transform:translateX(calc((100%-300px)/2))]">
+        <div className="flex gap-3 [transform:translateX(calc((100%-300px)/2))]">
           {[...cards.map((card) => ({ card })), { card: null }].map((slot, i) => (
             <div
               key={slot.card?.id ?? "end"}
@@ -74,23 +75,14 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
             >
               <div
                 className={cn(
-                  "origin-center transition-[transform,opacity] duration-200 motion-reduce:transition-none",
-                  i === active ? "scale-100 opacity-100" : "scale-[0.94] opacity-45",
+                  "origin-center transition-[transform,opacity] duration-200 motion-reduce:transition-opacity",
+                  i === active ? "scale-100 opacity-100" : "scale-[0.94] opacity-45 motion-reduce:scale-100",
                 )}
               >
                 {slot.card ? (
-                  slot.card.open && slot.card.prices ? (
-                    <StoryCard state="open" story={slot.card.story} prices={slot.card.prices} stakeCents={stakeCents} />
-                  ) : (
-                    <StoryCard
-                      state={slot.card.open ? "price-delayed" : "locked"}
-                      story={slot.card.story}
-                      prices={slot.card.prices}
-                      stakeCents={stakeCents}
-                    />
-                  )
+                  <StoryCard state={slot.card.state} story={slot.card.story} prices={slot.card.prices} stakeCents={stakeCents} />
                 ) : unseen.length === 0 ? (
-                  <EndCard variant="all-seen" picksToday={0} ifAllHitCents={0} onTrack={() => router.push("/picks")} />
+                  <EndCard variant="all-seen" picksToday={deck.picksToday} ifAllHitCents={deck.ifAllHitCents} onTrack={() => router.push("/picks")} />
                 ) : (
                   <EndCard
                     variant="some-unseen"
