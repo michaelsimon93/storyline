@@ -115,3 +115,23 @@ select t_err('events: can''t rewrite history', $q$update events set event = 'x'$
 reset role;
 select t_eq('events: a normal insert still works, stamped by the server with a sequence id',
   (select (count(*) = 1 and bool_and(created_at > now() - interval '1 minute' and id < 999999))::text from events where user_id = 'a7000000-0000-0000-0000-0000000000a1'), 'true');
+
+-- ---------------------------------------------------------------- QA review cases (STO-31)
+reset role;
+insert into auth.users (id) values ('a7000000-0000-0000-0000-0000000000a9');
+set role authenticated; select as_user('a7000000-0000-0000-0000-0000000000a9');
+-- Attacks the 3->e, 4->a and 1-for-l folds, which no case above exercises.
+select t_err('reserved: 5t0ry1in3 (3 for e, 1 for l)', $q$select create_profile('5t0ry1in3')$q$, 'display_name_reserved');
+select t_err('reserved: 4DM1N (4 for a)', $q$select create_profile('4DM1N')$q$, 'display_name_reserved');
+select create_profile('Qa_Renamer') \g /dev/null
+-- Attacks the length cap on the rename path (only create_profile was tested for too_long).
+select t_err('rename: too long', $q$update profiles set display_name = 'abcdefghijklmnopqrstu' where user_id = auth.uid()$q$, 'display_name_too_long');
+-- Attacks the regex anchor: '$' must not accept a name followed by a trailing newline.
+select t_err('rename: a trailing newline is an invalid character', $q$update profiles set display_name = E'Qa_Renamer2\n' where user_id = auth.uid()$q$, 'display_name_invalid_chars');
+-- Attacks reading referrer_id through UPDATE ... RETURNING instead of SELECT.
+select t_err('referral: can''t read referrer_id back through RETURNING', $q$update profiles set display_name = 'Qa_Renamer3' where user_id = auth.uid() returning referrer_id$q$, 'permission denied%');
+reset role;
+-- Attacks ADR-016: a new function is executable by PUBLIC unless revoked explicitly (schema default privileges can't remove it).
+set role anon;
+select t_err('names: signed-out visitors can''t call normalize_display_name', $q$select normalize_display_name('x')$q$, 'permission denied%');
+reset role;
