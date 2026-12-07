@@ -11,14 +11,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const profile = await loadProfile();
   if (!profile) {
     return (
-      <main className="mx-auto max-w-md px-4 pt-[env(safe-area-inset-top)]">
+      <main className="mx-auto max-w-md px-6 pt-[env(safe-area-inset-top)]">
         <WelcomeScreen suggestion={suggestName()} onSubmit={createProfileAction} />
       </main>
     );
   }
   return (
     <>
-      <main className="mx-auto max-w-md px-4 pt-[env(safe-area-inset-top)] pb-24">
+      <main className="mx-auto max-w-md px-6 pt-[env(safe-area-inset-top)] pb-24">
         <AppHeader name={profile.displayName} balanceCents={profile.balanceCents} onRename={renameAction} />
         {children}
       </main>

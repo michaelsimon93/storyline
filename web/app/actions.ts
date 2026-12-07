@@ -22,7 +22,7 @@ export async function createProfileAction(name: string): Promise<NameResult> {
 export async function renameAction(name: string): Promise<NameResult> {
   const db = await createClient();
   const { data: auth } = await db.auth.getUser();
-  if (!auth.user) return { ok: false, status: "error" };
+  if (!auth.user) return { ok: false, status: "session" };
   const { error } = await db.from("profiles").update({ display_name: name }).eq("user_id", auth.user.id);
   if (error) return { ok: false, status: statusFromError(error.message) ?? "error" };
   revalidatePath("/", "layout");

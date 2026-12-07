@@ -41,7 +41,23 @@ describe("WelcomeScreen", () => {
   it("says what happened when saving fails for another reason", async () => {
     render(<WelcomeScreen suggestion="SwishFan482" onSubmit={vi.fn().mockRejectedValue(new Error("offline"))} />);
     await userEvent.click(screen.getByRole("button", { name: "Play now" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save your name");
+    expect(await screen.findByRole("status")).toHaveTextContent("Check your connection");
+  });
+
+  it("tells an expired session to reload, not to check the connection", async () => {
+    render(<WelcomeScreen suggestion="SwishFan482" onSubmit={vi.fn().mockResolvedValue({ ok: false, status: "session" })} />);
+    await userEvent.click(screen.getByRole("button", { name: "Play now" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Reload the page");
+  });
+
+  it.each([
+    ["a".repeat(21), "Use 20 characters or fewer."],
+    ["sam!!", "Use letters, numbers and underscores only."],
+  ])("explains %j as you type", async (value, message) => {
+    render(<WelcomeScreen suggestion="SwishFan482" onSubmit={vi.fn()} />);
+    await userEvent.clear(screen.getByLabelText("Display name"));
+    await userEvent.type(screen.getByLabelText("Display name"), value);
+    expect(screen.getByText(message)).toBeInTheDocument();
   });
 
   it("ignores a second tap while saving", async () => {

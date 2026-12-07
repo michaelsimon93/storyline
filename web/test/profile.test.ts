@@ -29,8 +29,12 @@ describe("createProfile", () => {
     expect(d.rpc).toHaveBeenLastCalledWith("create_profile", { p_display_name: "Sam_2", p_referrer: null });
   });
 
+  it("reports a missing session as 'session'", async () => {
+    expect(await createProfile(db({ message: "not_authenticated" }), "Sam_2", null)).toEqual({ ok: false, status: "session" });
+  });
+
   it("does not retry other failures, and reports them as a generic error", async () => {
-    const d = db({ message: "not_authenticated" });
+    const d = db({ message: "boom" });
     expect(await createProfile(d, "Sam_2", "ref")).toEqual({ ok: false, status: "error" });
     expect(d.rpc).toHaveBeenCalledTimes(1);
   });

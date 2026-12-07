@@ -2,7 +2,7 @@ import { statusFromError } from "@/lib/display-name";
 import type { NameStatus } from "@/components/storyline/NameField";
 
 export type Profile = { displayName: string; balanceCents: number };
-export type NameResult = { ok: true } | { ok: false; status: Exclude<NameStatus, "valid"> | "error" };
+export type NameResult = { ok: true } | { ok: false; status: Exclude<NameStatus, "valid"> | "error" | "session" };
 
 // Hand-typed on purpose: generated database types are STO-150.
 type Rpc = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ error: { code?: string; message: string } | null }> };
@@ -18,5 +18,6 @@ export async function createProfile(db: Rpc, name: string, referrer: string | nu
     ({ error } = await db.rpc("create_profile", { p_display_name: name, p_referrer: null }));
   }
   if (!error || error.message.includes("profile_exists")) return { ok: true };
+  if (error.message.includes("not_authenticated")) return { ok: false, status: "session" };
   return { ok: false, status: statusFromError(error.message) ?? "error" };
 }

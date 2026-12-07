@@ -13,6 +13,8 @@ import { BalanceChip } from "@/components/storyline/BalanceChip";
 import { ClaimModal } from "@/components/storyline/ClaimModal";
 import { EmptyState } from "@/components/storyline/EmptyState";
 import { EndCard } from "@/components/storyline/EndCard";
+import { AppHeader } from "@/components/AppHeader";
+import { EditNameSheet } from "@/components/storyline/EditNameSheet";
 import { WelcomeScreen } from "@/components/storyline/WelcomeScreen";
 import { NameField, type NameStatus } from "@/components/storyline/NameField";
 import { PayoutLine } from "@/components/storyline/PayoutLine";
@@ -21,6 +23,7 @@ import { PickRow } from "@/components/storyline/PickRow";
 import { StatTile } from "@/components/storyline/StatTile";
 import { StatusBadge } from "@/components/storyline/StatusBadge";
 import { StoryCard } from "@/components/storyline/StoryCard";
+import type { NameResult } from "@/lib/profile";
 import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, TEAM_COLORS } from "./sample-data";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -161,12 +164,31 @@ function StorylineComponents() {
 
       <Section title="WelcomeScreen: try a short name, or 'taken_one' (taken) or 'admin' (not available)">
         <WelcomeScreen
+          className="min-h-0"
           suggestion="SwishFan482"
           onSubmit={async (n) =>
             n === "taken_one" ? { ok: false, status: "taken" } : n === "admin" ? { ok: false, status: "reserved" } : { ok: true }
           }
         />
       </Section>
+
+      <Section title="AppHeader and EditNameSheet: tap the chip (try 'taken_one', or 'down_ok' for a session failure)">
+        <AppHeader name="SwishFan482" balanceCents={10000} onRename={sampleRename} />
+        <EditNameSheetDemo />
+      </Section>
+    </>
+  );
+}
+
+const sampleRename = async (n: string): Promise<NameResult> =>
+  n === "taken_one" ? { ok: false, status: "taken" } : n === "down_ok" ? { ok: false, status: "session" } : { ok: true };
+
+function EditNameSheetDemo() {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>Open the edit-name sheet</Button>
+      <EditNameSheet open={open} onOpenChange={setOpen} currentName="SwishFan482" onSubmit={sampleRename} />
     </>
   );
 }
