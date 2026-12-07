@@ -57,6 +57,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
       tabIndex={0}
       className="-mx-6"
       onKeyDown={(e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.preventDefault(); // don't also scroll the page
         if (e.key === "ArrowLeft") api?.scrollPrev();
         if (e.key === "ArrowRight") api?.scrollNext();
       }}

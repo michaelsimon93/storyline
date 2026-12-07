@@ -45,15 +45,18 @@ export async function loadDeck(): Promise<LoadedDeck> {
   const [players, games, picks] = await Promise.all([
     playerIds.length ? db.from("players").select("id, full_name, headshot_url, jersey_number").in("id", playerIds) : { data: [], error: null },
     gameIds.length ? db.from("games").select("id, home_team_id, away_team_id").in("id", gameIds) : { data: [], error: null },
-    feed.length ? db.from("picks").select("price_cents, stake_cents").in("card_id", feed.map((c) => c.id)) : { data: [], error: null },
+    // Scoped to the signed-in user by RLS (read_own_picks); don't add a user filter, and don't widen that policy.
+    feed.length ? db.from("picks").select("card_id, price_cents, stake_cents").neq("status", "void").in("card_id", feed.map((c) => c.id)) : { data: [], error: null },
   ]);
-  const myPicks = must(picks, "picks") as { price_cents: number; stake_cents: number }[];
+  const myPicks = must(picks, "picks") as { card_id: string; price_cents: number; stake_cents: number }[];
+  // One pick per card per user (a voided free trade can be reissued), so count each card once.
+  const byCard = new Map(myPicks.map((p) => [p.card_id, p]));
 
   return {
     day: today,
     stakeCents,
-    picksToday: myPicks.length,
-    ifAllHitCents: myPicks.reduce((sum, p) => sum + payoutCents(p.price_cents, p.stake_cents), 0),
+    picksToday: byCard.size,
+    ifAllHitCents: [...byCard.values()].reduce((sum, p) => sum + payoutCents(p.price_cents, p.stake_cents), 0),
     cards: buildDeck(
       feed,
       must(players, "players") as PlayerRow[],
