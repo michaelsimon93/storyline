@@ -190,9 +190,9 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 
 | Situation | Headline | Supporting line | Also shows |
 |---|---|---|---|
-| Waiting for today's storylines | "Today's storylines drop around 11 AM ET" | Today's slate, e.g. "9 games tonight · first game 7:00 PM" | Claim box, if the claim is available |
-| Running late (not published by 12:00 ET, or the pipeline failed) | "Today's storylines are running late" | "Check back soon. They'll show up here on their own." | Claim box; link to open picks |
-| No games today | "No games today" | "Back tomorrow." | Claim box |
+| Waiting for today's storylines | "Today's storylines drop around 11 AM ET" | Today's slate, e.g. "9 games tonight · first game 7:00 PM" | The claim strip, if the claim is available (§6) |
+| Running late (not published by 12:00 ET, or the pipeline failed) | "Today's storylines are running late" | "We're still picking tonight's best stories. Check back soon. It'll show up here on its own." | The claim strip, if the claim is available (§6); "See my open picks" button |
+| No games today | "No games today" | "Back tomorrow." | The claim strip, if the claim is available (§6) |
 
 ### Half sheet and list view
 
@@ -237,7 +237,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
   - The list view needs a separate short blurb (about 48 characters).
 - **Errors are plain and specific,** for example "Use at least 4 characters." Never "Something went wrong" when the cause is known.
 - **Fixed strings:**
-  - Claim: "Your daily $10", "Collect $10", "Not now", "$10 added".
+  - Claim: "Your daily $10", "Collect $10", "Not now", "$10 added". Strip: "Your daily $10 is ready", "Collect".
   - My Picks empty state: "No picks yet".
   - Coming soon: "[Feature] coming soon".
 - **Display name:**
@@ -253,7 +253,9 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 - **Daily claim:**
   - On the first visit of the storyline day while the claim is available, a modal opens over the Stories screen. It shows a gold $10 coin, "Your daily $10", one line of copy, "Collect $10" and "Not now".
   - It shows at most once per day.
-  - After "Not now", a gold "Collect $10" pill replaces the "N of 10 picked" text until the claim is collected or expires.
+  - **Claim strip:** while the claim is available, one slim strip sits under the header on every Stories screen: the card view, and the waiting, running-late and no-games screens. It is a single 44px button: a small gold coin, "Your daily $10 is ready", and a gold "Collect" chip, on `--reward-soft` with a `--reward-border` edge. It is always in the same place, with or without the modal, and the empty states don't carry their own claim box.
+  - Reserve the strip's height, or animate it away, so the screen doesn't jump when the user collects. It disappears once the claim is collected or expires.
+  - "N of 10 picked" stays in the Cards/List row, whether or not the claim is available.
   - Collecting updates the balance in place and shows the toast.
 - **My Picks:**
   - Stat tiles (Record, Net total, Open), then **Tonight**, then **Settled**.
@@ -290,7 +292,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 - **Brand review (STO-58, ADR-025):** card style A, "modern foil", in v1; style B (stats flip) with v1.1 stats. ESPN headshots with a number-circle fallback. No team logos in v1.
 - Inter for screen titles and CTAs, Barlow on cards. Glass surfaces. Price-first YES/NO buttons. A ticker of story chips replaces the page dots. The list view is designed for after v1.
 - **Deferred to v1.1:** stake tiers (Coin flip / Gut call / Lock), the back-of-card stats flip, a detail sheet with fact bullets, live stats, the "price moved" confirmation.
-- The daily claim is in v1, as a once-a-day modal with a pill as the fallback (STO-22).
+- The daily claim is in v1, as a once-a-day modal plus one slim "Collect" strip under the header, the same in every Stories state (STO-22, STO-165). The strip replaces the earlier big banner on empty states and the "Collect $10" pill in the Cards/List row.
 - **Claim day = storyline day.** The claim opens at the `storyline_day()` rollover (03:00 ET by default, configurable via STO-48) and expires at the next one. Because the hour can change, UI copy says "today" or "tomorrow," never a clock time.
 
 **Still open**
