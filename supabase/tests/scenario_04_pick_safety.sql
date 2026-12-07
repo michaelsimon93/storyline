@@ -34,8 +34,8 @@ insert into cards (id, slate_date, sort_key, game_id, subject, player_id, market
 
 select t_eq('safety: pre-game card on a game ESPN shows in progress is live, not open',
   (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c1'), 'live'::card_state);
-select t_eq('safety: card on a game ESPN shows final is locked',
-  (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c5'), 'locked'::card_state);
+select t_eq('safety: card on a game ESPN shows final, with no result yet, is final_pending',
+  (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c5'), 'final_pending'::card_state);
 select t_eq('safety: card whose market Kalshi is not trading is out',
   (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c2'), 'out'::card_state);
 select t_eq('safety: in-game card with its own lock time stays open while the game is on',
@@ -63,15 +63,15 @@ select t_eq('safety: card on a canceled game is locked',
   (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c6'), 'locked'::card_state);
 select t_eq('safety: card on a postponed game (new tip-off ahead) stays open',
   (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c7'), 'open'::card_state);
-select t_eq('safety: in-game card on a final game is locked despite its later lock time',
-  (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c8'), 'locked'::card_state);
+select t_eq('safety: in-game card on a final game is final_pending despite its later lock time',
+  (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c8'), 'final_pending'::card_state);
 
 set role authenticated; select as_user('a4000000-0000-0000-0000-0000000000f1');
 select create_profile('SafetyFan') \g /dev/null
 select t_err('safety: no pick on a game ESPN shows in progress (before scheduled tip)',
   $q$select place_pick('a4000000-0000-0000-0000-0000000000c1', 'yes')$q$, 'card_not_open%');
 select t_err('safety: no pick on a game ESPN shows final',
-  $q$select place_pick('a4000000-0000-0000-0000-0000000000c5', 'yes')$q$, 'card_not_open%');
+  $q$select place_pick('a4000000-0000-0000-0000-0000000000c5', 'yes')$q$, 'card_not_open:final_pending');
 select t_err('safety: no pick on a market Kalshi is not trading',
   $q$select place_pick('a4000000-0000-0000-0000-0000000000c2', 'yes')$q$, 'card_not_open:out');
 select t_eq('safety: a normal pre-game card still accepts picks',
@@ -96,3 +96,23 @@ select t_eq('status: a market the exchange settled, before our settlement has ru
 update markets set status = 'open' where id = mid('A4-OK');
 select t_err('status: a provider''s own word can''t be stored',
   $q$update markets set status = 'active' where id = mid('A4-OK')$q$, '%invalid input value for enum market_status%');
+
+-- STO-41: final_pending is "ESPN says final, no result yet". The market's own status doesn't matter
+-- (Kalshi can stop trading before the game ends); only a result moves the card on.
+update markets set status = 'closed' where id = mid('A4-FINAL');
+select t_eq('final_pending: a closed market on a final game is still final_pending, not out',
+  (select state::text from card_feed where market_id = mid('A4-FINAL')), 'final_pending');
+update markets set result = 'yes' where id = mid('A4-FINAL');
+select t_eq('final_pending: a result makes the card settled',
+  (select state::text from card_feed where market_id = mid('A4-FINAL')), 'settled');
+update markets set result = null, status = 'open' where id = mid('A4-FINAL');
+select t_eq('final_pending: card_feed gives the price age the UI needs (prices_updated_at)',
+  (select prices_updated_at is not null from card_feed where market_id = mid('A4-FINAL')), true);
+
+-- The app reads the stale-price limit instead of hard-coding it; other settings stay private.
+set role authenticated;
+select t_eq('config: the app can read max_price_age_seconds',
+  (select value::text from app_config where key = 'max_price_age_seconds'), '120');
+select t_eq('config: a private setting stays unreadable by the app',
+  (select count(*)::int from app_config where key = 'price_band_min'), 0);
+reset role;
