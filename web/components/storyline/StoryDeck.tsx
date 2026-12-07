@@ -56,7 +56,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
         const p = patches[c.marketId];
         if (!p) return { ...c, ...cardView(c.facts, nowMs, deck.maxPriceAgeSeconds) };
         // Status and result are patched too, so an event that already triggered a refresh doesn't trigger another on every tick.
-        const facts = { ...c.facts, yesCents: p.yesCents, noCents: p.noCents, pricesUpdatedAt: p.pricesUpdatedAt, marketStatus: p.marketStatus as typeof c.facts.marketStatus, result: p.result as typeof c.facts.result };
+        const facts = { ...c.facts, yesCents: p.yesCents, noCents: p.noCents, pricesUpdatedAt: p.pricesUpdatedAt, marketStatus: p.marketStatus, result: p.result };
         return { ...c, facts, ...cardView(facts, nowMs, deck.maxPriceAgeSeconds) };
       }),
     [deck, patches, nowMs],

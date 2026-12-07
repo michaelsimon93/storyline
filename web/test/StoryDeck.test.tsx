@@ -249,6 +249,13 @@ describe("StoryDeck: live prices (STO-33)", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("ignores a status it doesn't know instead of showing it as a state", () => {
+    render(<StoryDeck deck={deck(1)} />);
+    update({ status: "halted", yes_ask_cents: 99 });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.queryByText("99%")).toBeNull();
+  });
+
   it("opens no channel on an empty deck", () => {
     render(<StoryDeck deck={deck(0)} />);
     expect(rt.channels).toBe(0);

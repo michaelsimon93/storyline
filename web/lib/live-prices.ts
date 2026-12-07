@@ -7,9 +7,12 @@ export interface MarketPatch {
   yesCents: number | null;
   noCents: number | null;
   pricesUpdatedAt: string | null;
-  marketStatus: string;
-  result: string | null;
+  marketStatus: "open" | "paused" | "closed" | "settled";
+  result: "yes" | "no" | "scalar" | null;
 }
+
+const STATUSES = ["open", "paused", "closed", "settled"];
+const RESULTS = ["yes", "no", "scalar"];
 
 interface MarketRow {
   id: string;
@@ -47,12 +50,14 @@ export function useLivePrices(
         { event: "UPDATE", schema: "public", table: "markets", filter: `id=in.(${ids})` },
         (payload) => {
           const m = payload.new as MarketRow;
+          // Realtime sends plain strings. A value we don't know is dropped, never shown as a state; the next refresh sorts it out.
+          if (!STATUSES.includes(m.status) || (m.result !== null && !RESULTS.includes(m.result))) return;
           handlers.current.onChange(m.id, {
             yesCents: m.yes_ask_cents,
             noCents: m.no_ask_cents,
             pricesUpdatedAt: m.prices_updated_at,
-            marketStatus: m.status,
-            result: m.result,
+            marketStatus: m.status as MarketPatch["marketStatus"],
+            result: m.result as MarketPatch["result"],
           });
         },
       )

@@ -121,6 +121,7 @@ export function resolveState(f: CardFacts, nowMs: number, maxPriceAgeSeconds: nu
         // The settlement job writes pick.status; until it has run, Kalshi's result decides, by the same rule.
         const st = f.pick.status !== "open" ? f.pick.status : f.result === "scalar" ? "void" : f.result === f.pick.side ? "won" : f.result ? "lost" : "open";
         if (st === "won" || st === "lost" || st === "void") return { state: st, ...none };
+        // No result yet and the pick still open: the settlement job hasn't run, so the card waits as Locked.
         return { state: "locked", ...none };
       }
       // A market that voided has no side to show ("Final · YES hit"), so a no-pick user sees Locked.
