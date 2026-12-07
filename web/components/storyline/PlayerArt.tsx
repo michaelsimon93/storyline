@@ -80,21 +80,22 @@ export function PlayerArt({
         {badge}
       </div>
 
-      <div className="absolute inset-x-0 top-[44px] flex justify-center">
-        {showImage ? (
-          // alt="" because the name band carries the name (design.md §3).
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={art.headshotUrl!} alt="" onError={() => setBrokenUrl(art.headshotUrl)} className="h-[96px] w-auto object-contain" />
-        ) : (
-          <span
-            data-testid="art-disc"
-            data-kind={art.jerseyNumber ? "number" : "initials"}
-            className="grid size-[88px] place-items-center rounded-pill font-display text-[40px] leading-none font-extrabold"
-            style={{ background: secondary.background, color: secondary.color }}
-          >
-            {discText}
-          </span>
-        )}
+      <div className="absolute inset-x-0 top-[40px] flex justify-center">
+        {/* One ring disc for both states (the canvas, Michael Dec 7): the headshot or the number sits inside it. The ring takes the band's ink, a token, so it reads on any team color. */}
+        <span
+          data-testid="art-disc"
+          data-kind={showImage ? "headshot" : art.jerseyNumber ? "number" : "initials"}
+          className="grid size-[96px] place-items-center overflow-hidden rounded-pill border-4 font-display text-[40px] leading-none font-extrabold"
+          style={{ background: secondary.background, color: secondary.color, borderColor: primary.color }}
+        >
+          {showImage ? (
+            // alt="" because the name band carries the name (design.md §3).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={art.headshotUrl!} alt="" onError={() => setBrokenUrl(art.headshotUrl)} className="size-full object-cover object-top" />
+          ) : (
+            discText
+          )}
+        </span>
       </div>
 
       <div

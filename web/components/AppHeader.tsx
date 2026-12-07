@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { BalanceChip } from "@/components/storyline/BalanceChip";
 import { EditNameSheet } from "@/components/storyline/EditNameSheet";
+import { formatDay } from "@/lib/day-format";
 import type { NameResult } from "@/lib/profile";
 
 // Why: one row with the screen title on the left and the name and balance chip on the right (design.md §6).
@@ -12,17 +13,25 @@ import type { NameResult } from "@/lib/profile";
 export function AppHeader({
   name,
   balanceCents,
+  day,
   onRename,
 }: {
   name: string;
   balanceCents: number;
+  /** The storyline day ("2026-12-07"), or null when it couldn't be loaded: the date line shows on Stories only. */
+  day?: string | null;
   onRename: (name: string) => Promise<NameResult>;
 }) {
   const [open, setOpen] = useState(false);
   const onStories = usePathname() === "/";
   return (
     <header className="flex items-center justify-between gap-3 pt-3">
-      {onStories && <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">Storylines</h1>}
+      {onStories && (
+        <div>
+          {day && <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">{formatDay(day)}</p>}
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">Storylines</h1>
+        </div>
+      )}
       <BalanceChip name={name} balanceCents={balanceCents} onClick={() => setOpen(true)} className="ml-auto" />
       <EditNameSheet open={open} onOpenChange={setOpen} currentName={name} onSubmit={onRename} />
     </header>

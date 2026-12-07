@@ -134,7 +134,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 1. **Foil frame:** 7px of team-color gradient, `--radius-card`, `--shadow-card`. Style A, "modern foil" (ADR-025). The `--sheen` overlay covers the whole card.
 2. **Art area (184px):**
    - Top row: the hook badge (bolt icon plus hook name) on the left; the status badge, or `#n/10` on Open cards, on the right.
-   - Center: the player's ESPN headshot. The fallback is a disc with the player's number in team colors, used when the URL is missing or the image fails to load. If the player has no number either (ESPN omits it for some new signings), the disc shows the player's initials. The headshot `<img>` uses `alt=""`, since the name band carries the name. No team logos in v1. *Initials fallback decided in STO-152 (option A).*
+   - Center: the player's ESPN headshot, inside a 96px ring disc (team secondary fill, a 4px ring in the name band's ink; Michael, Dec 7). The fallback is the same disc with the player's number in team colors, used when the URL is missing or the image fails to load. If the player has no number either (ESPN omits it for some new signings), the disc shows the player's initials. The headshot `<img>` uses `alt=""`, since the name band carries the name. No team logos in v1. *Initials fallback decided in STO-152 (option A).*
    - Bottom: the name band, with the player name (uppercase) on the left and `TEAM · POS` on the right.
 3. **Line row:** the stat and line ("25+ PTS") on the left; opponent and time ("vs BOS · 7:30 PM") on the right.
 4. **Stat row (optional):** in Live (v1.1) and Settled cards, for example "Finished with 31 PTS · needed 25".
@@ -250,7 +250,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 ## 6. Screens and flows (v1)
 
 - **First open:** the welcome and name screen comes before any cards (STO-35).
-- **Header:** one row. The screen title on the left (26px, 800). On the right, a name and balance chip that opens the edit-name sheet: name (11px, muted) over balance (22px, display font), never cut short when it fits.
+- **Header:** one row. The screen title on the left (26px, 800); on Stories, a date line above it (12px, 600, uppercase, 0.12em tracking, muted) showing the storyline day from the database (`storyline_today()`), e.g. "SAT, NOV 14". The storyline day and the calendar day match because the stories are for that day's games. On the right, a name and balance chip that opens the edit-name sheet: name (11px, muted) over balance (22px, display font), never cut short when it fits.
 - **Cards / List row (Stories):** under the header, a "Cards | List" pill switch on the left and "N of 10 picked" on the right. In v1 List goes to the same "List coming soon" screen as the List tab.
 - **Tab bar:** a floating glass pill, not a full-width bar: an 18px icon beside a label for each of the four tabs, the current one on `--surface-raised` with a gold icon.
 - **Width:** the app is one centered 390px column on any window; the card carousel shows its neighbors as a ~33px peek.

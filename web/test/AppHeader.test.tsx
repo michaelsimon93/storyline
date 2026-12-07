@@ -26,3 +26,13 @@ describe("AppHeader", () => {
     expect(screen.queryByRole("heading", { name: "Storylines" })).toBeNull();
   });
 });
+
+describe("AppHeader date line", () => {
+  it("shows the storyline day above the title on Stories, and nothing when it couldn't load", () => {
+    pathname.value = "/";
+    const { rerender } = render(<AppHeader name="A" balanceCents={0} day="2026-12-07" onRename={onRename} />);
+    expect(screen.getByText("MON, DEC 7")).toBeInTheDocument();
+    rerender(<AppHeader name="A" balanceCents={0} day={null} onRename={onRename} />);
+    expect(screen.queryByText(/DEC/)).toBeNull();
+  });
+});

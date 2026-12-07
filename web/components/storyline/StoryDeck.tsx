@@ -124,7 +124,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
         if (e.key === "ArrowRight") api?.scrollNext();
       }}
     >
-      <div ref={viewportRef} className="overflow-hidden py-3">
+      <div ref={viewportRef} className="overflow-hidden pt-4 pb-3">
         <div className={cn("flex", !api && "ml-[calc(50%-156px)]")}>
           {[...cards.map((card) => ({ card })), { card: null }].map((slot, i) => (
             <div
