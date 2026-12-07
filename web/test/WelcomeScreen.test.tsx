@@ -111,4 +111,10 @@ describe("EditNameSheet", () => {
     expect(screen.getByText("Nov 14")).toBeInTheDocument(); // 10:30 PM ET on Nov 14
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
+
+  it("leaves out the Playing since tile when the start date is unknown", () => {
+    render(<EditNameSheet open onOpenChange={vi.fn()} currentName="Sam_2" balanceCents={10000} onSubmit={vi.fn()} />);
+    expect(screen.getByText("Balance")).toBeInTheDocument();
+    expect(screen.queryByText("Playing since")).not.toBeInTheDocument();
+  });
 });
