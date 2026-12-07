@@ -6,8 +6,9 @@ import assert from "node:assert/strict";
 import { testFeed } from "../src/lib/testFeed.js";
 import { postPublish } from "../src/lib/publishText.js";
 import { webhookAlert } from "../src/lib/alert.js";
-import { ingestSummaryText, storySummaryMessages } from "../src/lib/feedText.js";
+import { ingestSummaryText, settlementSummaryText, storySummaryMessages } from "../src/lib/feedText.js";
 import type { StorySummary } from "../src/jobs/stories.js";
+import type { SettleSummary } from "../src/jobs/settle.js";
 import type { IngestSummary } from "../src/jobs/ingest.js";
 import { installFetch, json } from "./helpers/mockFetch.js";
 
@@ -215,4 +216,21 @@ test("the deck post sends embeds with mentions off, pauses between messages, and
     await assert.doesNotReject(postPublish(testFeed({ DISCORD_TEST_WEBHOOK_URL: TEST_URL }, () => {}), { ...summary, skipped: [] }, async () => {}));
     assert.equal(m.calls.length, 2, "each message tried once, none retried");
   } finally { console.error = quiet; }
+});
+
+test("the settlement post names each market's result in words, says void means refunded, and stays under Discord's limit", () => {
+  const base: SettleSummary = { slateDate: "2026-11-13", checked: 3, settled: [], picksSettled: 0, waiting: 0, stuck: [], alerted: 0 };
+  assert.equal(settlementSummaryText(base), null, "nothing settled, nothing posted");
+  const text = settlementSummaryText({ ...base, picksSettled: 5, settled: [
+    { marketId: "1", title: "Anthony Black: 25+ points", result: "yes", picksSettled: 2 },
+    { marketId: "2", title: "Kyle Kuzma: 20+ points", result: "scalar", picksSettled: 1 },
+    { marketId: "3", title: "Magic to win", result: "no", picksSettled: 2 },
+  ] })!;
+  assert.match(text, /Settled · 5 picks in 3 markets/);
+  assert.match(text, /Anthony Black: 25\+ points: Yes · 2 picks/);
+  assert.match(text, /Kyle Kuzma: 20\+ points: void, stakes refunded · 1 pick\b/);
+  const many = Array.from({ length: 200 }, (_, i) => ({ marketId: String(i), title: `Player ${i}: 20+ points`, result: "yes" as const, picksSettled: 3 }));
+  const big = settlementSummaryText({ ...base, picksSettled: 600, settled: many })!;
+  assert.ok(big.length <= 1900);
+  assert.match(big, /Settled · 600 picks in 200 markets/, "the counts survive when the list is cut");
 });

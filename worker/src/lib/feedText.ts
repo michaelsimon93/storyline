@@ -2,6 +2,7 @@
 
 import type { IngestSummary } from "../jobs/ingest.js";
 import type { StorySummary } from "../jobs/stories.js";
+import type { SettleSummary } from "../jobs/settle.js";
 
 // Discord rejects messages over 2000 chars. Lists shrink until the message fits, so every
 // count survives; a hard cut is the last resort.
@@ -75,4 +76,17 @@ export function storySummaryMessages(s: StorySummary): string[] {
   }
   flush();
   return msgs;
+}
+
+const RESULT_WORD = { yes: "Yes", no: "No", scalar: "void, stakes refunded" } as const;
+
+/** One #testing message per settlement run that settled something (STO-13); null when nothing settled. */
+export function settlementSummaryText(s: SettleSummary): string | null {
+  if (s.settled.length === 0) return null;
+  const render = (cap: number) => [
+    `💰 **Settled · ${s.picksSettled} pick${s.picksSettled === 1 ? "" : "s"} in ${s.settled.length} market${s.settled.length === 1 ? "" : "s"}**`,
+    ...list("Results", s.settled.map((m) => `${m.title}: ${RESULT_WORD[m.result]} · ${m.picksSettled} pick${m.picksSettled === 1 ? "" : "s"}`), cap),
+  ].join("\n");
+  for (const cap of LIST_CAPS) { const t = render(cap); if (t.length <= MAX_CHARS) return t; }
+  return render(0).slice(0, MAX_CHARS);
 }

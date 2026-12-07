@@ -1,0 +1,131 @@
+{
+ "cursor": "",
+ "markets": [
+  {
+   "ticker": "KXNBAPTS-26NOV13MILORL-ORLABLACK0-25",
+   "event_ticker": "KXNBAPTS-26NOV13MILORL",
+   "title": "Anthony Black: 25+ points",
+   "status": "finalized",
+   "result": "yes",
+   "floor_strike": 24.5,
+   "strike_type": "greater",
+   "custom_strike": {
+    "basketball_player": "60bb439a-df6a-4fea-8312-4caa6a2c0fbe",
+    "basketball_team": "00c3e69d-d9b9-4ac3-bf79-19707fe43637"
+   },
+   "yes_bid_dollars": "0.5100",
+   "yes_ask_dollars": "0.5300",
+   "no_bid_dollars": "0.4700",
+   "no_ask_dollars": "0.4900",
+   "volume_fp": "250.00"
+  },
+  {
+   "ticker": "KXNBAPTS-26NOV13MILORL-ORLABLACK0-20",
+   "event_ticker": "KXNBAPTS-26NOV13MILORL",
+   "title": "Anthony Black: 20+ points",
+   "status": "finalized",
+   "result": "no",
+   "floor_strike": 24.5,
+   "strike_type": "greater",
+   "custom_strike": {
+    "basketball_player": "60bb439a-df6a-4fea-8312-4caa6a2c0fbe",
+    "basketball_team": "00c3e69d-d9b9-4ac3-bf79-19707fe43637"
+   },
+   "yes_bid_dollars": "0.5100",
+   "yes_ask_dollars": "0.5300",
+   "no_bid_dollars": "0.4700",
+   "no_ask_dollars": "0.4900",
+   "volume_fp": "250.00"
+  },
+  {
+   "ticker": "KXNBAPTS-26NOV13MILORL-MILKKUZMA18-20",
+   "event_ticker": "KXNBAPTS-26NOV13MILORL",
+   "title": "Kyle Kuzma: 20+ points",
+   "status": "finalized",
+   "result": "scalar",
+   "floor_strike": 24.5,
+   "strike_type": "greater",
+   "custom_strike": {
+    "basketball_player": "60bb439a-df6a-4fea-8312-4caa6a2c0fbe",
+    "basketball_team": "00c3e69d-d9b9-4ac3-bf79-19707fe43637"
+   },
+   "yes_bid_dollars": "0.5100",
+   "yes_ask_dollars": "0.5300",
+   "no_bid_dollars": "0.4700",
+   "no_ask_dollars": "0.4900",
+   "volume_fp": "250.00"
+  },
+  {
+   "ticker": "KXNBAPTS-26NOV13MILORL-MILKKUZMA18-15",
+   "event_ticker": "KXNBAPTS-26NOV13MILORL",
+   "title": "Kyle Kuzma: 15+ points",
+   "status": "finalized",
+   "result": "voided",
+   "floor_strike": 24.5,
+   "strike_type": "greater",
+   "custom_strike": {
+    "basketball_player": "60bb439a-df6a-4fea-8312-4caa6a2c0fbe",
+    "basketball_team": "00c3e69d-d9b9-4ac3-bf79-19707fe43637"
+   },
+   "yes_bid_dollars": "0.5100",
+   "yes_ask_dollars": "0.5300",
+   "no_bid_dollars": "0.4700",
+   "no_ask_dollars": "0.4900",
+   "volume_fp": "250.00"
+  },
+  {
+   "ticker": "KXNBAPTS-26NOV13MILORL-MILKKUZMA18-10",
+   "event_ticker": "KXNBAPTS-26NOV13MILORL",
+   "title": "Kyle Kuzma: 10+ points",
+   "status": "finalized",
+   "result": "",
+   "floor_strike": 24.5,
+   "strike_type": "greater",
+   "custom_strike": {
+    "basketball_player": "60bb439a-df6a-4fea-8312-4caa6a2c0fbe",
+    "basketball_team": "00c3e69d-d9b9-4ac3-bf79-19707fe43637"
+   },
+   "yes_bid_dollars": "0.5100",
+   "yes_ask_dollars": "0.5300",
+   "no_bid_dollars": "0.4700",
+   "no_ask_dollars": "0.4900",
+   "volume_fp": "250.00"
+  },
+  {
+   "ticker": "KXNBAPTS-26NOV13MILORL-ORLABLACK0-15",
+   "event_ticker": "KXNBAPTS-26NOV13MILORL",
+   "title": "Anthony Black: 15+ points",
+   "status": "determined",
+   "result": "yes",
+   "floor_strike": 24.5,
+   "strike_type": "greater",
+   "custom_strike": {
+    "basketball_player": "60bb439a-df6a-4fea-8312-4caa6a2c0fbe",
+    "basketball_team": "00c3e69d-d9b9-4ac3-bf79-19707fe43637"
+   },
+   "yes_bid_dollars": "0.5100",
+   "yes_ask_dollars": "0.5300",
+   "no_bid_dollars": "0.4700",
+   "no_ask_dollars": "0.4900",
+   "volume_fp": "250.00"
+  },
+  {
+   "ticker": "KXNBAPTS-26NOV13MILORL-ORLABLACK0-30",
+   "event_ticker": "KXNBAPTS-26NOV13MILORL",
+   "title": "Anthony Black: 30+ points",
+   "status": "finalized",
+   "result": "yes",
+   "floor_strike": 24.5,
+   "strike_type": "greater",
+   "custom_strike": {
+    "basketball_player": "60bb439a-df6a-4fea-8312-4caa6a2c0fbe",
+    "basketball_team": "00c3e69d-d9b9-4ac3-bf79-19707fe43637"
+   },
+   "yes_bid_dollars": "0.5100",
+   "yes_ask_dollars": "0.5300",
+   "no_bid_dollars": "0.4700",
+   "no_ask_dollars": "0.4900",
+   "volume_fp": "250.00"
+  }
+ ]
+}

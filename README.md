@@ -48,7 +48,7 @@ flowchart LR
 | [`docs/runbook-deploy.md`](docs/runbook-deploy.md) | Deploying the database (Supabase) and worker (Railway): setup, migrations, health checks, rollback |
 | [`supabase/migrations/`](supabase/migrations/) | Database schema, RLS policies, and functions (`place_pick`, `settle_market`, …) |
 | [`supabase/tests/`](supabase/tests/) | Scenario tests, run in CI against Postgres 17 |
-| [`worker/`](worker/) | Background jobs (TypeScript). **Ingest** is done: ESPN games and rosters plus Kalshi markets, with player matching. Price polling, curation, and settlement are next. |
+| [`worker/`](worker/) | Background jobs (TypeScript). **Ingest** is done: ESPN games and rosters plus Kalshi markets, with player matching. Price polling, curation, publishing and settlement (results picks from Kalshi, STO-13) have followed. |
 | `web/` | *(next)* Next.js app |
 
 ## Running it

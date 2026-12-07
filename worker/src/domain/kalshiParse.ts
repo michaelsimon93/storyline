@@ -93,6 +93,26 @@ export function marketStatus(kalshiStatus: string): { status: MarketStatus; unkn
     : { status: "paused", unknown: kalshiStatus };
 }
 
+/** What a settlement job should do with a market, from what Kalshi says now (STO-13, ADR-004). */
+export type MarketOutcome =
+  | { kind: "final"; result: "yes" | "no" | "scalar" }   // finalized with a result we know: pay out (scalar = void)
+  | { kind: "pending"; status: string }                  // not finalized yet: wait. A determined result can still be disputed
+  | { kind: "unrecognised"; result: string };            // finalized, but the result is none of yes / no / scalar: pay nothing
+
+const RESULTS = ["yes", "no", "scalar"] as const;
+
+/**
+ * Only a finalized market is final, and only a result we know is paid. Anything else that is finalized (an empty result,
+ * a new word) is `unrecognised`: paying on a guess is the one mistake that can't be taken back.
+ */
+export function marketOutcome(m: { status: string; result?: string | null }): MarketOutcome {
+  if (marketStatus(m.status).status !== "settled") return { kind: "pending", status: m.status };
+  const result = m.result ?? "";
+  return (RESULTS as readonly string[]).includes(result)
+    ? { kind: "final", result: result as "yes" | "no" | "scalar" }
+    : { kind: "unrecognised", result };
+}
+
 /**
  * The live part of a Kalshi market, in Storyline's vocabulary: prices in cents, volume, and
  * our market status. Ingest and the price poller both write exactly this, so they can't

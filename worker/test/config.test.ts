@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ConfigError, parseConfig, parseStoryConfig } from "../src/lib/config.js";
+import { ConfigError, parseConfig, parseSettlementConfig, parseStoryConfig } from "../src/lib/config.js";
 
 const valid = [
   { key: "cards_per_day", value: 10 },
@@ -107,4 +107,15 @@ test("a job's schedule row parses to its cron pattern; missing, mistyped or unpa
   assert.ok(!wrongType.ok && /should be a cron string/.test(wrongType.problem));
   const badCron = parseSchedule("story_schedule_et", [{ key: "story_schedule_et", value: "99 99 * * *" }], "story");
   assert.ok(!badCron.ok && /story_schedule_et/.test(badCron.problem));
+});
+
+test("the settlement settings load on their own, and a missing one names itself without touching the startup config", () => {
+  assert.deepEqual(parseSettlementConfig([
+    { key: "settlement_alert_repeat_minutes", value: 60 }, { key: "settlement_stuck_after_minutes", value: 480 },
+  ]), { settlementAlertRepeatMinutes: 60, settlementStuckAfterMinutes: 480 });
+  assert.throws(() => parseSettlementConfig([{ key: "settlement_alert_repeat_minutes", value: 60 }]),
+    (e: unknown) => e instanceof ConfigError && e.problems.join() === "missing settlement_stuck_after_minutes");
+  assert.throws(() => parseSettlementConfig([
+    { key: "settlement_alert_repeat_minutes", value: "hourly" }, { key: "settlement_stuck_after_minutes", value: 480 },
+  ]), /should be int/);
 });
