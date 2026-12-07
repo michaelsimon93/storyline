@@ -26,7 +26,7 @@ export interface FeedRow {
   prices_updated_at: string | null;
 }
 export interface PlayerRow { id: string; full_name: string; headshot_url: string | null; jersey_number: string | null }
-export interface TeamRow { id: number; kalshi_abbr: string; primary_color: string | null; secondary_color: string | null }
+export interface TeamRow { id: number; abbr: string; primary_color: string | null; secondary_color: string | null }
 export interface GameRow { id: string; home_team_id: number; away_team_id: number }
 
 export interface DeckCard {
@@ -90,14 +90,14 @@ export function buildDeck(
       const story: CardStory = {
         hook: HOOK[row.storyline_type] ?? HOOK.other,
         playerName: player?.full_name ?? row.market_title,
-        teamAbbr: team?.kalshi_abbr ?? "",
+        teamAbbr: team?.abbr ?? "",
         position: null,
         jerseyNumber: player?.jersey_number ?? null,
         headshotUrl: player?.headshot_url ?? null,
         primaryColor: team?.primary_color ?? FALLBACK_TEAM_PRIMARY,
         secondaryColor: team?.secondary_color ?? FALLBACK_TEAM_SECONDARY,
         lineLabel: line,
-        matchup: opponent ? `vs ${opponent.kalshi_abbr} · ${tip} ET` : `${tip} ET`,
+        matchup: opponent ? `vs ${opponent.abbr} · ${tip} ET` : `${tip} ET`,
         tipoffLabel: `${tip} ET`,
         blurb: row.blurb,
       };

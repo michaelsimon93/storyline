@@ -29,7 +29,7 @@ export async function loadDeck(): Promise<LoadedDeck> {
 
   const [day, teams, config] = await Promise.all([
     db.rpc("storyline_today"),
-    db.from("teams").select("id, kalshi_abbr, primary_color, secondary_color"),
+    db.from("teams").select("id, abbr, primary_color, secondary_color"),
     db.from("app_config").select("value").eq("key", "pick_stake_cents").single(),
   ]);
   const today = must(day, "storyline_today") as unknown as string;
