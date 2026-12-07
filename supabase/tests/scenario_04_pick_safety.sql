@@ -34,8 +34,8 @@ insert into cards (id, slate_date, sort_key, game_id, subject, player_id, market
 
 select t_eq('safety: pre-game card on a game ESPN shows in progress is live, not open',
   (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c1'), 'live'::card_state);
-select t_eq('safety: card on a game ESPN shows final is locked',
-  (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c5'), 'locked'::card_state);
+select t_eq('safety: card on a game ESPN shows final, with no result yet, is final_pending',
+  (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c5'), 'final_pending'::card_state);
 select t_eq('safety: card whose market Kalshi is not trading is out',
   (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c2'), 'out'::card_state);
 select t_eq('safety: in-game card with its own lock time stays open while the game is on',
@@ -63,15 +63,15 @@ select t_eq('safety: card on a canceled game is locked',
   (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c6'), 'locked'::card_state);
 select t_eq('safety: card on a postponed game (new tip-off ahead) stays open',
   (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c7'), 'open'::card_state);
-select t_eq('safety: in-game card on a final game is locked despite its later lock time',
-  (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c8'), 'locked'::card_state);
+select t_eq('safety: in-game card on a final game is final_pending despite its later lock time',
+  (select state from card_feed where id = 'a4000000-0000-0000-0000-0000000000c8'), 'final_pending'::card_state);
 
 set role authenticated; select as_user('a4000000-0000-0000-0000-0000000000f1');
 select create_profile('SafetyFan') \g /dev/null
 select t_err('safety: no pick on a game ESPN shows in progress (before scheduled tip)',
   $q$select place_pick('a4000000-0000-0000-0000-0000000000c1', 'yes')$q$, 'card_not_open%');
 select t_err('safety: no pick on a game ESPN shows final',
-  $q$select place_pick('a4000000-0000-0000-0000-0000000000c5', 'yes')$q$, 'card_not_open%');
+  $q$select place_pick('a4000000-0000-0000-0000-0000000000c5', 'yes')$q$, 'card_not_open:final_pending');
 select t_err('safety: no pick on a market Kalshi is not trading',
   $q$select place_pick('a4000000-0000-0000-0000-0000000000c2', 'yes')$q$, 'card_not_open:out');
 select t_eq('safety: a normal pre-game card still accepts picks',
@@ -96,3 +96,65 @@ select t_eq('status: a market the exchange settled, before our settlement has ru
 update markets set status = 'open' where id = mid('A4-OK');
 select t_err('status: a provider''s own word can''t be stored',
   $q$update markets set status = 'active' where id = mid('A4-OK')$q$, '%invalid input value for enum market_status%');
+
+-- STO-41: final_pending is "ESPN says final, no result yet". The market's own status doesn't matter
+-- (Kalshi can stop trading before the game ends); only a result moves the card on.
+update markets set status = 'closed' where id = mid('A4-FINAL');
+select t_eq('final_pending: a closed market on a final game is still final_pending, not out',
+  (select state::text from card_feed where market_id = mid('A4-FINAL')), 'final_pending');
+update markets set result = 'yes' where id = mid('A4-FINAL');
+select t_eq('final_pending: a result makes the card settled',
+  (select state::text from card_feed where market_id = mid('A4-FINAL')), 'settled');
+update markets set result = null, status = 'open' where id = mid('A4-FINAL');
+select t_eq('final_pending: card_feed gives the price age the UI needs (prices_updated_at)',
+  (select prices_updated_at is not null from card_feed where market_id = mid('A4-FINAL')), true);
+
+-- The app reads the stale-price limit instead of hard-coding it; other settings stay private.
+set role authenticated;
+select t_eq('config: the app can read max_price_age_seconds',
+  (select value::text from app_config where key = 'max_price_age_seconds'), '120');
+select t_eq('config: a private setting stays unreadable by the app',
+  (select count(*)::int from app_config where key = 'price_band_min'), 0);
+reset role;
+
+-- ---------------------------------------------------------------- STO-41 QA
+-- Attacks the criterion "card_feed returns, per card: market status": the app must read the market's own status
+-- (open/paused/closed/settled), not only the derived `state`. Name-agnostic: any column of type market_status.
+set role authenticated; select as_user('a4000000-0000-0000-0000-0000000000f1');
+select t_eq('card_feed: a signed-in user can read each card''s market status',
+  (select count(*)::int from information_schema.columns
+    where table_schema = 'public' and table_name = 'card_feed' and udt_name = 'market_status'), 1);
+reset role;
+
+-- Attacks the 2-minute stale-price rule at its edge: scenario_01 only tries a 10-minute-old price, which would
+-- still pass with any threshold under 10 minutes. Relative to the setting, so it follows max_price_age_seconds.
+update markets set prices_updated_at = now() - make_interval(secs => config_int('max_price_age_seconds') + 5)
+ where id = mid('A4-POSTP');
+set role authenticated; select as_user('a4000000-0000-0000-0000-0000000000f1');
+select t_err('stale price: a price just past max_price_age_seconds pauses picks',
+  $q$select place_pick('a4000000-0000-0000-0000-0000000000c7', 'yes')$q$, 'prices_stale');
+reset role;
+update markets set prices_updated_at = now() - make_interval(secs => config_int('max_price_age_seconds') - 5)
+ where id = mid('A4-POSTP');
+set role authenticated; select as_user('a4000000-0000-0000-0000-0000000000f1');
+select t_eq('stale price: a price just inside max_price_age_seconds still takes a pick',
+  (select price_cents from place_pick('a4000000-0000-0000-0000-0000000000c7', 'yes')), 50::smallint);
+reset role;
+
+-- Attacks the frontend's real read path: a user with a pick, through RLS (security_invoker), sees final_pending
+-- once ESPN says final, even on an in-game card whose own lock time is still ahead.
+update games set status = 'final' where id = 'a4000000-0000-0000-0000-0000000000e1';
+set role authenticated; select as_user('a4000000-0000-0000-0000-0000000000f1');
+select t_eq('final_pending: a user with a pick on the card sees final_pending',
+  (select c.state::text from card_feed c join picks p on p.card_id = c.id
+    where c.id = 'a4000000-0000-0000-0000-0000000000c4'), 'final_pending');
+reset role;
+update games set status = 'in_progress' where id = 'a4000000-0000-0000-0000-0000000000e1';
+
+-- Attacks the lockdown the migration restates: signed-out visitors can't read card_feed, and making
+-- max_price_age_seconds public opens it to signed-in users only.
+set role anon;
+select t_err('card_feed: a signed-out visitor cannot read it', $q$select * from card_feed$q$, 'permission denied%');
+select t_err('config: a signed-out visitor cannot read max_price_age_seconds',
+  $q$select value from app_config where key = 'max_price_age_seconds'$q$, 'permission denied%');
+reset role;

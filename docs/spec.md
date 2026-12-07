@@ -133,6 +133,7 @@ Runs once each morning (default **10:00 ET**; Kalshi lists the day's props aroun
 | **Out** | Player listed **Out** by ESPN, or Kalshi market paused, before tip | "Ruled out". New picks disabled. Existing picks stay **Locked** and are resulted by Kalshi like any other pick (a DNP comes back `scalar`, so it voids with a refund). If ESPN lifts the Out status before tip, the card reopens. |
 | **Locked** | After tip-off (v1) | "Locked" + the user's pick, if any |
 | **Live** *(v1.1)* | After tip-off | Replaces Locked: the user's pick + **live stat progress** from ESPN, e.g. "Wemby: 22 pts · needs 30 · Q3 4:12". Shown to everyone, pick or not. |
+| **Final, result pending** | ESPN says the game is final and Kalshi has no result yet (`final_pending` in `card_feed`). A market that is only `closed` doesn't count: Kalshi can stop trading before the game ends. | Badge "Final", footer "Result pending"; pick buttons as in Locked (design §3) |
 | **Settled** | Kalshi result in | Final stat + outcome (Won / Lost / Void) for the user's pick |
 
 - *(v1.1)* Live stats come from ESPN game summaries. The worker polls them about every 60 seconds per in-progress game.

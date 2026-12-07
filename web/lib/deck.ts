@@ -17,7 +17,7 @@ export interface FeedRow {
   storyline_type: string;
   tip_off_at: string;
   is_out: boolean;
-  state: "open" | "out" | "locked" | "live" | "settled";
+  state: "open" | "out" | "locked" | "live" | "settled" | "final_pending";
   market_title: string;
   stat: string | null;
   strike: number | null;
@@ -102,10 +102,10 @@ export function buildDeck(
         blurb: row.blurb,
       };
       const hasPrices = row.yes_ask_cents !== null && row.no_ask_cents !== null;
-      // A stale price (older than max_price_age_seconds) should also read as price-delayed; that setting isn't
-      // readable by the app yet, so STO-41 (is_public) and STO-33 add it. place_pick enforces it either way.
+      // A stale price (older than max_price_age_seconds) should also read as price-delayed. The setting is now
+      // readable by the app (STO-41); the UI that uses it is STO-160. place_pick enforces it either way.
       // Why: card_feed's `out` covers ESPN Out (is_out) and a market that isn't trading; design §3 words them differently.
-      // Settled and live cards show Locked for now (STO-33).
+      // Settled, live and final_pending cards show Locked for now (STO-33).
       const state: DeckCard["state"] =
         row.state === "open" ? (hasPrices ? "open" : "price-delayed")
         : row.state === "out" ? (row.is_out ? "ruled-out" : "paused")
