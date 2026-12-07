@@ -75,13 +75,15 @@ function describe(p: StuckMarket): string {
 }
 
 /** Alert the stuck markets that are due (new, changed, or past the repeat time), record that, and forget the ones that cleared. */
-async function alertStuck(db: Db, alert: Alert, stuck: StuckMarket[], repeatMinutes: number, startedAt: Date): Promise<number> {
+async function alertStuck(db: Db, alert: Alert, stuck: StuckMarket[], stillOpen: string[], repeatMinutes: number, startedAt: Date): Promise<number> {
   const ids = stuck.map((s) => s.marketId);
   const { rows } = await db.query<{ market_id: string; problem: string; due: boolean }>(
-    `select market_id, problem, last_alerted_at < now() - make_interval(mins => $2) as due
+    `select market_id, last_alerted_at < now() - make_interval(mins => $2) as due
        from settlement_alerts where market_id = any($1::uuid[])`, [ids, repeatMinutes]);
   const known = new Map(rows.map((r) => [r.market_id, r]));
-  const due = stuck.filter((s) => { const k = known.get(s.marketId); return !k || k.problem !== s.kind || k.due; });
+  // Time alone decides a repeat. A market that flaps (missing, then back, then missing) or swaps problem kind must not
+  // re-alert faster than the repeat time, so the record is kept while the market still has open picks.
+  const due = stuck.filter((s) => { const k = known.get(s.marketId); return !k || k.due; });
 
   if (due.length) {
     await alert(alertText({
@@ -96,9 +98,15 @@ async function alertStuck(db: Db, alert: Alert, stuck: StuckMarket[], repeatMinu
        on conflict (market_id) do update set problem = excluded.problem, last_alerted_at = now()`,
       [due.map((d) => d.marketId), due.map((d) => d.kind)]);
   }
-  // A market that settled or stopped being a problem leaves the table; if it gets stuck again it alerts again.
-  await db.query(`delete from settlement_alerts where not (market_id = any($1::uuid[]))`, [ids]);
+  // Only a market that settled (no open picks left, or not checked at all anymore) leaves the table.
+  await db.query(`delete from settlement_alerts where not (market_id = any($1::uuid[]))`, [stillOpen]);
   return due.length;
+}
+
+/** Markets that still have an open pick: a stuck market's alert record lives exactly as long as this. */
+async function stillOpenIds(db: Db): Promise<string[]> {
+  const { rows } = await db.query<{ market_id: string }>(`select distinct market_id from picks where status = 'open'`);
+  return rows.map((r) => r.market_id);
 }
 
 export async function runSettlement(
@@ -159,10 +167,17 @@ export async function runSettlement(
     if (askable.length) {
       const byTicker = new Map(askable.map((c) => [c.ticker!, c]));
       const markets = await source.getByIds([...byTicker.keys()]);
-      const seen = new Map(markets.filter((m) => byTicker.has(m.ticker)).map((m) => [m.ticker, m]));
+      const rowsByTicker = new Map<string, kalshi.KalshiMarket[]>();
+      for (const m of markets) if (byTicker.has(m.ticker)) rowsByTicker.set(m.ticker, [...(rowsByTicker.get(m.ticker) ?? []), m]);
       const final: typeof toSettle = [];
       for (const c of askable) {
-        const m = seen.get(c.ticker!);
+        const copies = rowsByTicker.get(c.ticker!) ?? [];
+        // Kalshi sending one ticker twice with different answers: never pick one (last-row-wins would pay on order).
+        if (new Set(copies.map((x) => `${x.status}|${x.result}`)).size > 1) {
+          summary.stuck.push(stuck(c, "unrecognised_result", `Kalshi returned ${copies.length} conflicting rows for ${c.ticker}: ${copies.map((x) => `${x.status}/${JSON.stringify(x.result)}`).join(", ")}`));
+          continue;
+        }
+        const m = copies[0];
         if (!m) { summary.stuck.push(stuck(c, "not_at_source", `Kalshi returned no data for ${c.ticker}`)); continue; }
         const o = marketOutcome(m);
         if (o.kind === "final") final.push({ c, result: o.result });
@@ -175,7 +190,7 @@ export async function runSettlement(
     }
 
     summary.stuck.sort((a, b) => (a.marketId < b.marketId ? -1 : 1));
-    summary.alerted = await alertStuck(db, opts.alert, summary.stuck, cfg.settlementAlertRepeatMinutes, startedAt);
+    summary.alerted = await alertStuck(db, opts.alert, summary.stuck, await stillOpenIds(db), cfg.settlementAlertRepeatMinutes, startedAt);
     if (failures.length) throw new Error(`could not settle ${failures.length} market(s); the others were settled: ${failures.join("; ")}`);
     return summary;
   });

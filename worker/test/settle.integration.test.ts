@@ -247,3 +247,111 @@ test("a run with nothing left to settle posts nothing, and runs under the schedu
   assert.equal((outcome as { outputs: SettleSummary }).outputs.picksSettled, 0);
   assert.deepEqual(posts, []);
 });
+
+// ---------------------------------------------------------------- QA attacks (each sets up its own markets)
+
+let extra = 0;
+/** A fresh picked market on its own game: user 1 picks yes, user 2 picks no, then the game tips off. */
+async function pickedMarket(title: string, opts: { ticker?: string | null; slateOffset?: number; tippedHoursAgo?: number } = {}): Promise<string> {
+  const k = ++extra;
+  const hex = k.toString(16).padStart(4, "0"), L = String.fromCharCode(64 + k);
+  const game = `a6100000-0000-0000-0000-00000000${hex}`, player = `a6200000-0000-0000-0000-00000000${hex}`;
+  const market = `a6300000-0000-0000-0000-00000000${hex}`, cardId = `a6400000-0000-0000-0000-00000000${hex}`;
+  await db!.query(`
+    insert into teams (id, league, name, abbr) values (${100 + 2 * k},'nba','H${k}','Q${L}H'), (${101 + 2 * k},'nba','A${k}','Q${L}A');
+    insert into games (id, league, slate_date, home_team_id, away_team_id, tip_off_at) values ('${game}','nba',storyline_today(),${100 + 2 * k},${101 + 2 * k}, now() + interval '6 hours');
+    insert into players (id, league, full_name, team_id) values ('${player}','nba','QA ${title}',${100 + 2 * k});
+    insert into markets (id, league, game_id, kind, title, player_id, stat, strike, yes_ask_cents, no_ask_cents, status, prices_updated_at)
+      values ('${market}','nba','${game}','player_stat','${title}','${player}','points',${k},40,61,'open',now());
+    insert into cards (id, slate_date, sort_key, game_id, subject, player_id, market_id, blurb)
+      values ('${cardId}', storyline_today(), ${100 + k}, '${game}', 'player', '${player}', '${market}', 'b');`);
+  if (opts.ticker !== null) {
+    await db!.query(`insert into external_ids (source, kind, league, external_id, market_id) values ('kalshi','market','nba',$1,'${market}')`, [opts.ticker ?? `QA-${title}`]);
+  }
+  for (const i of [1, 2]) await asUser(i, `select place_pick('${cardId}', '${i === 1 ? "yes" : "no"}')`);
+  await db!.query(`update games set tip_off_at = now() - make_interval(hours => $2::int), slate_date = storyline_today() + $3::int where id = $1`,
+    [game, opts.tippedHoursAgo ?? 3, opts.slateOffset ?? 0]);
+  await db!.query(`update cards set slate_date = storyline_today() + $2::int where id = $1`, [cardId, opts.slateOffset ?? 0]);
+  return market;
+}
+/** A Kalshi stand-in that answers each ticker from a table (several rows per ticker allowed, to model duplicates). */
+const sourceOf = (answers: Record<string, Partial<KalshiMarket>[]>): MarketSource<KalshiMarket> => ({
+  name: "kalshi", listOpen: async () => [],
+  getByIds: async (ids) => ids.flatMap((t) => (answers[t] ?? []).map((m) => ({ ticker: t, status: "closed", result: "", ...m }) as KalshiMarket)),
+});
+const openPicks = async (market: string) => Number((await db!.query(`select count(*) n from picks where market_id = $1 and status = 'open'`, [market])).rows[0].n);
+
+// Attacks: alert flapping. A market Kalshi drops from one response and returns (still unfinalized) in the next must not
+// re-alert every other run; Michael chose an hourly repeat.
+test("a market that flaps between missing at Kalshi and pending does not re-alert faster than the repeat time", { skip }, async () => {
+  const m = await pickedMarket("FLAP market");
+  const missing = sourceOf({}), back = sourceOf({ "QA-FLAP market": [{ status: "active", result: "" }] });
+  alerts.length = 0;
+  await runSettlement(db!, { alert, source: missing });
+  await runSettlement(db!, { alert, source: back });
+  await runSettlement(db!, { alert, source: missing });
+  assert.equal(await openPicks(m), 2);
+  assert.equal(alerts.filter((a) => a.includes("FLAP market")).length, 1,
+    `three runs ten minutes apart in production; expected one alert within the ${60}-minute repeat, got:\n${alerts.join("\n---\n")}`);
+});
+
+// Attacks: duplicate / contradictory source data. Two finalized rows for one ticker with different results must not be paid
+// on whichever came last ("paying on a guess is the one mistake that can't be taken back").
+test("contradictory finalized results for one ticker pay nothing and alert", { skip }, async () => {
+  const m = await pickedMarket("DUP market");
+  const [b1, b2] = [await balance(1), await balance(2)];
+  alerts.length = 0;
+  const r = await runSettlement(db!, { alert, source: sourceOf({ "QA-DUP market": [{ status: "finalized", result: "yes" }, { status: "finalized", result: "no" }] }) });
+  assert.deepEqual([await balance(1), await balance(2)], [b1, b2], "nobody is paid on contradictory data");
+  assert.equal(await openPicks(m), 2);
+  assert.equal((await db!.query(`select result from markets where id = $1`, [m])).rows[0].result, null);
+  assert.ok(r.stuck.some((s) => s.title === "DUP market"), "the contradiction is reported as stuck");
+});
+
+// Attacks: the no-ticker branch (untested). A picked market with no Kalshi id can never be resulted: it must alert, not
+// silently wait, and must not be asked about or paid.
+test("a picked market with no Kalshi ticker on file is stuck and alerted, never paid", { skip }, async () => {
+  const m = await pickedMarket("NOTICKER market", { ticker: null });
+  alerts.length = 0;
+  const asks: string[][] = [];
+  const r = await runSettlement(db!, { alert, source: { name: "kalshi", listOpen: async () => [], getByIds: async (ids) => { asks.push(ids); return []; } } });
+  const s = r.stuck.find((x) => x.title === "NOTICKER market");
+  assert.equal(s?.kind, "not_at_source");
+  assert.equal(s?.ticker, null);
+  assert.ok(alerts.some((a) => a.includes("NOTICKER market") && a.includes("no Kalshi ticker")), alerts.join("\n"));
+  assert.equal(await openPicks(m), 2);
+  assert.ok(!asks.flat().includes("null"));
+});
+
+// Attacks: the storyline_day() rollover. A game on yesterday's slate that Kalshi finalizes after the rollover must still settle
+// (a slate-day filter on candidates would leave its picks open with no alert at all).
+test("a market from yesterday's slate that finalizes after the rollover still settles", { skip }, async () => {
+  const m = await pickedMarket("ROLLOVER market", { slateOffset: -1, tippedHoursAgo: 20 });
+  const b1 = await balance(1);
+  const r = await runSettlement(db!, { alert, source: sourceOf({ "QA-ROLLOVER market": [{ status: "finalized", result: "yes" }] }) });
+  assert.ok(r.settled.some((s) => s.title === "ROLLOVER market" && s.picksSettled === 2));
+  assert.equal(await openPicks(m), 0);
+  assert.equal(await balance(1) - b1, 1250);
+});
+
+// Attacks: the "one market's DB error doesn't block the others, and leaves no result without its payouts" claim (untested).
+test("a database error settling one market rolls back its result, settles the others, and fails the run", { skip }, async () => {
+  const bad = await pickedMarket("BROKEN market"), good = await pickedMarket("FINE market");
+  await db!.query(`
+    create function qa_break_settle() returns trigger language plpgsql as $$
+    begin if new.market_id = '${bad}' and new.status <> 'open' then raise exception 'qa: injected failure'; end if; return new; end $$;
+    create trigger qa_break_settle before update on picks for each row execute function qa_break_settle();`);
+  try {
+    const src = sourceOf({ "QA-BROKEN market": [{ status: "finalized", result: "yes" }], "QA-FINE market": [{ status: "finalized", result: "no" }] });
+    await assert.rejects(runSettlement(db!, { alert, source: src }), /could not settle 1 market\(s\); the others were settled: BROKEN market .*qa: injected failure/);
+    assert.equal(await openPicks(good), 0, "the healthy market settled");
+    assert.equal(await openPicks(bad), 2);
+    const { rows: [b] } = await db!.query(`select result, status from markets where id = $1`, [bad]);
+    assert.equal(b.result, null, "no result is left behind without its payouts");
+  } finally {
+    await db!.query(`drop trigger qa_break_settle on picks; drop function qa_break_settle();`);
+  }
+  // Next run, with the fault gone, finishes it.
+  await runSettlement(db!, { alert, source: sourceOf({ "QA-BROKEN market": [{ status: "finalized", result: "yes" }] }) });
+  assert.equal(await openPicks(bad), 0);
+});
