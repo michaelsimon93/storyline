@@ -149,9 +149,9 @@ describe("picks on cards", () => {
   it("a voided pick shows only on the Void card, and a reissued live pick beats it", () => {
     const [v] = buildDeck([{ ...settled, result: "scalar" }], players, teams, games, ctx({ picks: [pick({ status: "void" })] }));
     expect(v.state).toBe("void");
-    expect(v.pick).toEqual({ side: "yes", priceCents: 58 });
+    expect(v.pick).toEqual({ side: "yes", priceCents: 58, stakeCents: 500 });
     const [r] = buildDeck([row({ state: "locked" })], players, teams, games, ctx({ picks: [pick({ status: "void" }), pick({ side: "no", price_cents: 40 })] }));
-    expect(r.pick).toEqual({ side: "no", priceCents: 40 });
+    expect(r.pick).toEqual({ side: "no", priceCents: 40, stakeCents: 500 });
     const [l] = buildDeck([row({ state: "locked" })], players, teams, games, ctx({ picks: [pick({ status: "void" })] }));
     expect(l.pick).toBeNull();
   });

@@ -3,10 +3,10 @@ import { cn } from "@/lib/utils";
 import type { Side } from "./PickButtons";
 
 // Why: the footer line under the pick buttons (design.md §3, §4). Payouts come from the shared payoutCents rule,
-// never recomputed here. After a pick it shows the price the server confirmed, not the one on screen, so the
-// caller passes `priceCents` from `place_pick`. It leaves out the side and the price: the pressed button already
-// shows both, so the line says only what was staked and what it pays (STO-174). Low balance wins over the payout line: "Status beats balance"
-// is the card's job, so this variant only appears on open cards (STO-43).
+// never recomputed here. After a pick it shows the price and stake the server confirmed (from `place_pick`), not
+// the ones on screen, so the caller passes both. It leaves out the side and the price: the pressed button already
+// shows them, so the line says only what was staked and what it pays (STO-174). Low balance wins over the payout
+// line: "Status beats balance" is the card's job, so that variant only appears on open cards (STO-43).
 export type PayoutLineProps =
   | { variant: "before"; stakeCents: number; yesCents: number; noCents: number; className?: string }
   | { variant: "after"; side: Side; priceCents: number; stakeCents: number; className?: string }

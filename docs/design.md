@@ -211,7 +211,7 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
 - **Payout line, before a pick:** "$5 pick · YES pays $8.62 · NO pays $11.90".
 - **Payout line, after a pick:** "$5 pays $8.62 if it hits". No side or price: the chosen button already shows them.
 - **Money display:**
-  - Payouts, refunds and stakes always use two decimals ("$5.00", "$8.62").
+  - Payouts, refunds and stakes always use two decimals ("$5.00", "$8.62"), except a whole stake inside a short line ("$5 pick", "$5 pays $8.62 if it hits").
   - Balances use no decimals when whole ("$100") and two decimals otherwise ("$3.20").
   - No minus or plus signs. Direction is shown by the word (Won, Lost, Refunded) and its color.
 - **The confirmed price is the server's.** After a pick, show the price `place_pick` returned, not the one that was on screen.

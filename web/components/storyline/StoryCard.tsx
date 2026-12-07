@@ -35,6 +35,8 @@ export interface CardPick {
   side: Side;
   /** The price the server confirmed (place_pick), in cents 1–99. */
   priceCents: number;
+  /** The stake this pick was placed with. The footer shows it, so a later config change can't rewrite an old pick. */
+  stakeCents: number;
 }
 
 export interface CardDetails {
@@ -94,7 +96,7 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
       if (p.pickError) return <p role="status" className={cn(muted, "text-error")}>{p.pickError}</p>;
       return prices ? <PayoutLine variant="before" stakeCents={stakeCents} yesCents={prices.yesCents} noCents={prices.noCents} /> : null;
     case "picked":
-      return pick ? <PayoutLine variant="after" side={pick.side} priceCents={pick.priceCents} stakeCents={stakeCents} /> : null;
+      return pick ? <PayoutLine variant="after" side={pick.side} priceCents={pick.priceCents} stakeCents={pick.stakeCents} /> : null;
     case "price-delayed":
       return (
         <p className={muted}>

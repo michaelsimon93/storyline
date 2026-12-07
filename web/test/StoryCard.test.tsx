@@ -105,6 +105,23 @@ describe("StoryCard states (design.md §3)", () => {
     screen.getAllByRole("button").forEach((b) => expect(b).toBeDisabled());
   });
 
+  // STO-174: before tip-off the corner is empty. Checked as text, so a time put back as a plain span still fails.
+  it.each(["open", "picked", "price-delayed", "out-of-funds (claim ready)", "out-of-funds (claimed)"])(
+    "%s: the top row holds only the hook, and the tip-off time shows once (in the line row)",
+    (name) => {
+      const { container } = render(<StoryCard {...sample(name)} />);
+      const top = container.querySelector("article .flex.items-start.justify-between")!;
+      expect(top.textContent).toBe(STORY.hook);
+      expect(container.querySelector("article")!.textContent!.match(/7:30 PM/g)).toHaveLength(1);
+    },
+  );
+
+  it("picked: the footer shows the stake the pick was placed with, not the current stake", () => {
+    const picked = sample("picked");
+    const { container } = render(<StoryCard {...picked} stakeCents={500} pick={{ side: "yes", priceCents: 58, stakeCents: 1000 }} />);
+    expect(footer(container)).toBe("$10 pays $17.24 if it hits");
+  });
+
   it("status beats balance: a locked card ignores a low balance", () => {
     const { container } = render(<StoryCard {...sample("locked (no pick)")} balanceCents={100} />);
     expect(footer(container)).toBe("Picks closed at tip-off");

@@ -32,7 +32,7 @@ export const STORY: CardStory = {
 };
 
 const PRICES = { yesCents: 58, noCents: 42 };
-const PICK = { side: "yes", priceCents: 58 } as const;
+const PICK = { side: "yes", priceCents: 58, stakeCents: 500 } as const;
 const base = { story: STORY, stakeCents: 500 };
 
 export const CARD_SAMPLES: { name: string; props: Exclude<StoryCardProps, { state: "loading" }> }[] = [

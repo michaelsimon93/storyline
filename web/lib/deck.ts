@@ -155,7 +155,7 @@ export function cardView(f: CardFacts, nowMs: number, maxPriceAgeSeconds: number
     hit,
     prices: hasPrices ? { yesCents: f.yesCents!, noCents: f.noCents! } : null,
     // A void row only counts on a Void card; elsewhere it is a refunded pick that was reissued or never mattered.
-    pick: f.pick && (f.pick.status !== "void" || state === "void") ? { side: f.pick.side, priceCents: f.pick.price_cents } : null,
+    pick: f.pick && (f.pick.status !== "void" || state === "void") ? { side: f.pick.side, priceCents: f.pick.price_cents, stakeCents: f.pick.stake_cents } : null,
   };
 }
 
