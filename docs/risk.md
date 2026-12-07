@@ -13,7 +13,7 @@ Kalshi is an exchange: it matches buyers with sellers and never takes a side. **
 Two consequences shape everything below:
 
 1. **We could hedge.** A real operator with too much exposure on one side would buy that side on Kalshi to offset it. We'll never place that trade, but we calculate it (§3).
-2. **Stale prices are the biggest risk.** If Kalshi moves on injury news before our cache catches up, informed users pick at the old price. Our guard is that `place_pick` prices from the server cache and rejects picks if it's older than `max_price_age_seconds` (120s). The window between Kalshi moving and our cache catching up is the risk we watch (§3, expected result).
+2. **Stale prices are the biggest risk.** If Kalshi moves on injury news before our cache catches up, informed users pick at the old price. Our guard is that `place_pick` prices from the server cache and rejects picks if it's older than `max_price_age_seconds` (15 minutes since STO-177, so a pick can lock in a price that old if the poller lags). The window between Kalshi moving and our cache catching up is the risk we watch (§3, expected result).
 
 Promotions are a cost: the $100 signup grant, the $10 daily claim and free trades are marketing spend, not part of the book. We report them separately from betting results (§4).
 
