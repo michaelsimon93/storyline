@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildDeck, lineLabel, tipoffLabel, type FeedRow, type GameRow, type PlayerRow, type TeamRow } from "@/lib/deck";
 
 const teams: TeamRow[] = [
-  { id: 1, kalshi_abbr: "BOS", primary_color: "#007A33", secondary_color: "#BA9653" },
-  { id: 2, kalshi_abbr: "NYK", primary_color: null, secondary_color: null },
+  { id: 1, abbr: "BOS", primary_color: "#007A33", secondary_color: "#BA9653" },
+  { id: 2, abbr: "NYK", primary_color: null, secondary_color: null },
 ];
 const games: GameRow[] = [{ id: "g1", home_team_id: 2, away_team_id: 1 }];
 const players: PlayerRow[] = [{ id: "p1", full_name: "Jayson Tatum", headshot_url: null, jersey_number: "0" }];

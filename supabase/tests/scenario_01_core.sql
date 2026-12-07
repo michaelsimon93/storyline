@@ -194,3 +194,15 @@ select t_err('signed-out visitor cannot read cards', $q$select * from cards$q$, 
 select t_err('signed-out visitor cannot place picks',
   $q$select place_pick('00000000-0000-0000-0000-0000000000c1','yes')$q$, 'permission denied%');
 reset role;
+
+-- (`count(*) >= 0` is always true on purpose: a missing column or grant makes the query itself fail, which is what each case proves.)
+-- The web home page reads these exact column lists as a signed-in user (web/lib/load-deck.ts). The app's tests
+-- use hand-made rows, so only this proves the columns still exist and are readable. If you change one list, change both (STO-161).
+set role authenticated; select as_user('11111111-1111-1111-1111-111111111111');
+select t_eq('web deck: today and the stake are readable', (select storyline_today() is not null and count(*) = 1 from app_config where key = 'pick_stake_cents'), true);
+select t_eq('web deck: card_feed columns', (select count(*) >= 0 from (select id, sort_key, subject, is_out, player_id, team_id, game_id, blurb, storyline_type, tip_off_at, state, market_title, stat, strike, yes_ask_cents, no_ask_cents, prices_updated_at, slate_date, placement from card_feed) x), true);
+select t_eq('web deck: players columns', (select count(*) >= 0 from (select id, full_name, headshot_url, jersey_number from players) x), true);
+select t_eq('web deck: teams columns', (select count(*) >= 0 from (select id, abbr, primary_color, secondary_color from teams) x), true);
+select t_eq('web deck: games columns', (select count(*) >= 0 from (select id, home_team_id, away_team_id from games) x), true);
+select t_eq('web deck: own picks columns', (select count(*) >= 0 from (select card_id, price_cents, stake_cents, status from picks) x), true);
+reset role;
