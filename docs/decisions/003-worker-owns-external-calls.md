@@ -15,5 +15,5 @@ An always-on worker polls every 30–60s with backoff, writes prices to Postgres
 
 ## Consequences
 - External call volume is independent of user count.
-- Prices can be up to ~60s old, which is fine for pre-game picks. Picks are rejected if prices are >2 min stale.
+- Prices can be up to ~60s old, which is fine for pre-game picks. Picks are rejected if the price is older than `max_price_age_seconds` (15 min).
 - WebSocket feeds (which require a Kalshi key) were not needed.

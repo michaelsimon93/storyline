@@ -32,7 +32,7 @@ insert into games (id,league,slate_date,home_team_id,away_team_id,tip_off_at) va
 insert into markets (id,league,game_id,kind,title,player_id,team_id,stat,strike,yes_ask_cents,no_ask_cents,status,prices_updated_at) values
  (mid('WEMBY-30'),'nba','00000000-0000-0000-0000-0000000000b1','player_stat','Victor Wembanyama: 30+ points','00000000-0000-0000-0000-0000000000a1',null,'points',30,43,58,'open',now()),
  (mid('CURRY-5'), 'nba','00000000-0000-0000-0000-0000000000b2','player_stat','Stephen Curry: 5+ threes','00000000-0000-0000-0000-0000000000a2',null,'threes',5,50,51,'open',now()),
- (mid('KJ-8'),    'nba','00000000-0000-0000-0000-0000000000b1','player_stat','Keldon Johnson: 8+ rebounds','00000000-0000-0000-0000-0000000000a3',null,'rebounds',8,50,51,'open',now()-interval '10 minutes'),
+ (mid('KJ-8'),    'nba','00000000-0000-0000-0000-0000000000b1','player_stat','Keldon Johnson: 8+ rebounds','00000000-0000-0000-0000-0000000000a3',null,'rebounds',8,50,51,'open',now()-interval '20 minutes'),
  (mid('SAS-WIN'), 'nba','00000000-0000-0000-0000-0000000000b1','game_winner','San Antonio wins',null,1,null,null,62,40,'open',now());
 insert into cards (id,slate_date,sort_key,game_id,subject,player_id,team_id,market_id,blurb) values
  ('00000000-0000-0000-0000-0000000000c1',storyline_today(),1,'00000000-0000-0000-0000-0000000000b1','player','00000000-0000-0000-0000-0000000000a1',1,mid('WEMBY-30'),'Wemby has hit 30 in 3 straight.'),

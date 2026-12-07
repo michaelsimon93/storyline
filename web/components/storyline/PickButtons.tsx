@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 // Why: price first, and each button's width follows its own side's price (design.md §3, §4). The 4px gap shows
 // the divider behind it: gold while a pick can still be made or has been made, `--divider-idle` when nothing
-// can be picked. A null price shows "—" (Price delayed, Paused). `dimmed` is a disabled pair that also fades,
+// can be picked. A null price shows "—" (a card that never had a price, Paused). `dimmed` is a disabled pair that also fades,
 // for cards past tip-off where the user never picked, so they read as closed rather than broken. Picks are
 // final (design.md §8), so a picked pair is disabled too and keeps its filled ✓ side. The picked label is 19px
 // bold (large text): --text is 3.64:1 on --yes and 4.03:1 on --no, so §7 forbids small text there, while §4

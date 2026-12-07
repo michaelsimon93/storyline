@@ -112,7 +112,7 @@ select t_eq('final_pending: card_feed gives the price age the UI needs (prices_u
 -- The app reads the stale-price limit instead of hard-coding it; other settings stay private.
 set role authenticated;
 select t_eq('config: the app can read max_price_age_seconds',
-  (select value::text from app_config where key = 'max_price_age_seconds'), '120');
+  (select value::text from app_config where key = 'max_price_age_seconds'), '900');
 select t_eq('config: a private setting stays unreadable by the app',
   (select count(*)::int from app_config where key = 'price_band_min'), 0);
 reset role;
@@ -126,8 +126,8 @@ select t_eq('card_feed: a signed-in user can read each card''s market status',
     where table_schema = 'public' and table_name = 'card_feed' and udt_name = 'market_status'), 1);
 reset role;
 
--- Attacks the 2-minute stale-price rule at its edge: scenario_01 only tries a 10-minute-old price, which would
--- still pass with any threshold under 10 minutes. Relative to the setting, so it follows max_price_age_seconds.
+-- Attacks the stale-price rule at its edge: scenario_01 only tries a 20-minute-old price, which would
+-- still pass with any threshold under 20 minutes. Relative to the setting, so it follows max_price_age_seconds.
 update markets set prices_updated_at = now() - make_interval(secs => config_int('max_price_age_seconds') + 5)
  where id = mid('A4-POSTP');
 set role authenticated; select as_user('a4000000-0000-0000-0000-0000000000f1');

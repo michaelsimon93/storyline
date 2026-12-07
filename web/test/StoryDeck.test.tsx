@@ -60,10 +60,10 @@ const FACTS: CardFacts = {
 };
 const card = (n: number, over: Partial<CardFacts> = {}): DeckCard => {
   const facts = { ...FACTS, ...over };
-  return { id: `c${n}`, marketId: `m${n}`, story: { ...STORY, playerName: `Player ${n}`, lineLabel: `${n}+ PTS` }, facts, ...cardView(facts, NOW, 120) };
+  return { id: `c${n}`, marketId: `m${n}`, story: { ...STORY, playerName: `Player ${n}`, lineLabel: `${n}+ PTS` }, facts, ...cardView(facts, NOW, 900) };
 };
 const deck = (n = 3): LoadedDeck => ({
-  day: "2026-12-07", stakeCents: 500, maxPriceAgeSeconds: 120, loadedAt: NOW, picksToday: 0, ifAllHitCents: 0,
+  day: "2026-12-07", stakeCents: 500, maxPriceAgeSeconds: 900, loadedAt: NOW, picksToday: 0, ifAllHitCents: 0,
   cards: Array.from({ length: n }, (_, i) => card(i + 1)),
 });
 
@@ -148,13 +148,15 @@ describe("StoryDeck", () => {
 
   it.each([
     ["card_not_open:out", "paused", "Picks paused until trading resumes"],
-    ["prices_stale", "price-delayed", "Price delayed"],
+    ["prices_stale", "price-delayed", "Price may be out of date"],
   ])("%s turns the card %s", async (message, state, text) => {
     rt.rpc.mockResolvedValue({ data: null, error: { message } });
     const { container } = render(<StoryDeck deck={deck(1)} />);
     tapYes(container);
     await waitFor(() => expect(container.querySelector(`[data-state="${state}"]`)).not.toBeNull());
     expect(screen.getByText(new RegExp(text))).toBeInTheDocument();
+    // The last price stays on the buttons after a refusal; it is never blanked.
+    expect(within(container.querySelector("article") as HTMLElement).getByText("58%")).toBeInTheDocument();
   });
 
   it("insufficient_funds from the server turns the card Out of funds even if our balance was stale", async () => {
@@ -187,7 +189,7 @@ describe("StoryDeck", () => {
   it("a card that already has a pick shows it, with no live buttons", () => {
     const own = { card_id: "c1", side: "no" as const, price_cents: 40, stake_cents: 500, status: "open" as const };
     const facts = { ...FACTS, pick: own };
-    const d = { ...deck(1), cards: [{ id: "c1", marketId: "m1", story: STORY, facts, ...cardView(facts, NOW, 120) }] };
+    const d = { ...deck(1), cards: [{ id: "c1", marketId: "m1", story: STORY, facts, ...cardView(facts, NOW, 900) }] };
     const { container } = render(<StoryDeck deck={d} />);
     expect(container.querySelector('[data-state="picked"]')).not.toBeNull();
     for (const b of within(container.querySelector("article")!).getAllByRole("button")) expect(b).toBeDisabled();
@@ -301,15 +303,17 @@ describe("StoryDeck: live prices (STO-33)", () => {
     expect(within(container.querySelectorAll("article")[0] as HTMLElement).getByText("58%")).toBeInTheDocument();
   });
 
-  it("a card whose price stops updating turns into Price delayed with its buttons off, and a fresh price brings it back", () => {
+  it("a card whose price stops updating turns Price delayed with its buttons off but its last price still shown, and a fresh price brings it back", () => {
     vi.useFakeTimers();
     const { container } = render(<StoryDeck deck={deck(1)} />);
     expect(states(container)).toEqual(["open"]);
-    act(() => { vi.advanceTimersByTime(100_000); }); // 130s since the price was written, limit 120s
+    act(() => { vi.advanceTimersByTime(880_000); }); // 910s since the price was written, limit 900s (15 min)
     expect(states(container)).toEqual(["price-delayed"]);
-    expect(screen.getByText(/^Price delayed/)).toBeInTheDocument();
+    expect(screen.getByText(/^Last updated \d+:\d\d [AP]M ET$/)).toBeInTheDocument();
+    expect(screen.queryByText("—")).toBeNull();
+    expect(within(container.querySelector("article") as HTMLElement).getByText("58%")).toBeInTheDocument();
     expect(container.querySelectorAll("article button:not([disabled])")).toHaveLength(0);
-    update({ prices_updated_at: "2026-12-07T20:02:05Z", yes_ask_cents: 60, no_ask_cents: 40 });
+    update({ prices_updated_at: "2026-12-07T20:15:05Z", yes_ask_cents: 60, no_ask_cents: 40 });
     expect(states(container)).toEqual(["open"]);
     expect(container.querySelectorAll("article button:not([disabled])")).toHaveLength(2);
   });

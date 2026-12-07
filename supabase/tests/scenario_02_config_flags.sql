@@ -22,7 +22,7 @@ select t_err('config: numeric settings must keep a min and max',
   $q$update app_config set max_value = null where key = 'cards_per_day'$q$, '%invalid config%');
 select t_err('config: price band min must stay below max',
   $q$update app_config set value = '80' where key = 'price_band_min'$q$, '%price_band_min%');
-select t_eq('config: max price age is configurable', config_int('max_price_age_seconds'), 120);
+select t_eq('config: max price age is configurable', config_int('max_price_age_seconds'), 900);
 select t_eq('config: ingest schedule is configurable (cron, ET)', config_value('ingest_schedule_et') #>> '{}', '0 8-22/2 * * *');
 select t_err('config: a schedule with a seconds field is rejected (would run every second)',
   $q$update app_config set value = '"* * * * * *"' where key = 'ingest_schedule_et'$q$, '%5-field cron%');
