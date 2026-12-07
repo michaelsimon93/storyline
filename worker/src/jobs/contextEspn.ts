@@ -18,6 +18,7 @@ import { createEspnSource, type CollectStats } from "../sources/espnContext.js";
 import { loadSlate } from "../sources/slate.js";
 import { storeSignals, lastGoodSignals, type StoredSignal } from "../sources/signals.js";
 import type { Slate } from "../sources/types.js";
+import { getGames } from "../sources/espn.js";
 import { LEAGUE, resolveSlateDate } from "./ingest.js";
 
 export const FLAG = "context_espn";
@@ -41,6 +42,20 @@ export type ContextRunResult =
       signals: StoredSignal[];
     };
 
+/**
+ * Why a pull had nothing to work on, when it did not. Ingest loads the slate's games, teams and players, so a slate missing them
+ * means ingest did not run or failed, unless there are genuinely no games: then ESPN's scoreboard lists none either (STO-154).
+ * A day with no games returns undefined: no alert. If ESPN can't be asked, we can't tell, so it is reported as a gap.
+ */
+export async function slateGap(slate: Slate, slateDate: string, fetchOpts?: FetchOptions): Promise<string | undefined> {
+  if (slate.games.length > 0) return slate.players.length === 0 ? "games but no players" : undefined;
+  try {
+    return (await getGames(slateDate, fetchOpts)).length > 0 ? "no games, though ESPN lists some" : undefined;
+  } catch (e) {
+    return `no games, and ESPN's scoreboard could not be checked (${e instanceof Error ? e.message : e})`;
+  }
+}
+
 /** The source threw: ESPN is down. Kept apart from database errors, which must stay failures. */
 class SourceDown extends Error {
   constructor(readonly original: unknown) { super(original instanceof Error ? original.message : String(original)); }
@@ -62,12 +77,13 @@ export async function runEspnContext(db: Db, opts: ContextRunOptions): Promise<C
   try {
     const out = await withRun(db, JOB, slateDate, async (runId) => {
       slate = await loadSlate(db, slateDate, LEAGUE, source.name);
+      const gap = await slateGap(slate, slateDate, opts.fetchOpts);
       let drafts;
       try { drafts = await source.collect(slate); } catch (e) { throw new SourceDown(e); }
       const stored = await storeSignals(db, runId, source.name, slateDate, drafts);
       const s = stats!;
       return {
-        runId, stored, players: s.players, failedCalls: s.failures.length, skippedRows: s.skippedRows.length,
+        runId, stored, slateGap: gap ?? null, players: s.players, failedCalls: s.failures.length, skippedRows: s.skippedRows.length,
         firstFailures: s.failures.slice(0, 5), firstSkipped: s.skippedRows.slice(0, 5), unknownStatuses: s.unknownStatuses,
       };
     });
@@ -78,6 +94,15 @@ export async function runEspnContext(db: Db, opts: ContextRunOptions): Promise<C
         headline: `${JOB} pull degraded: ${out.players.failed} players failed, ${out.skippedRows} bad rows skipped`,
         note: `stored ${out.stored} signals anyway (the rest of the pull is fine). ` +
           [...out.firstFailures, ...out.firstSkipped].slice(0, 6).join(" | "),
+      }));
+    }
+    if (out.slateGap) {
+      await opts.alert(alertText({
+        severity: "warning", job: JOB,
+        headline: `${JOB} had nothing to pull for ${slateDate}: ${out.slateGap}`,
+        note: "ingest is the likely cause: it loads the day's games, teams and players. Check its latest pipeline_runs rows" +
+          (out.slateGap.includes("could not be checked") ? " (or ESPN is unreachable: then this may just be a day with no games)" : "") +
+          ". The run is recorded ok with no signals stored",
       }));
     }
     if (out.unknownStatuses.length > 0) {

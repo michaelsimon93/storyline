@@ -85,8 +85,8 @@ function must<T>(v: T | undefined | null, what: string): T {
 }
 
 /** Games on an ET calendar date (YYYY-MM-DD). */
-export async function getGames(isoDate: string): Promise<EspnGame[]> {
-  const data = await fetchEspn<any>(`${BASE}/scoreboard?dates=${isoDate.replaceAll("-", "")}`);
+export async function getGames(isoDate: string, opts?: FetchOptions): Promise<EspnGame[]> {
+  const data = await fetchEspn<any>(`${BASE}/scoreboard?dates=${isoDate.replaceAll("-", "")}`, opts);
   const events = must<any[]>(data.events, "events");
 
   return events.map((e) => {
