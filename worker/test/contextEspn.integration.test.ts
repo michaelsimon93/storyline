@@ -13,7 +13,7 @@ import { runEspnContext, type ContextRunResult } from "../src/jobs/contextEspn.j
 import { loadSlate } from "../src/sources/slate.js";
 import { lastGoodSignals, storeSignals } from "../src/sources/signals.js";
 import { freshDb } from "./helpers/testDb.js";
-import { installFetch, json, fixture } from "./helpers/mockFetch.js";
+import { installFetch, json, fixture, type Route } from "./helpers/mockFetch.js";
 import { espnRoutes } from "./helpers/espnRoutes.js";
 
 const skip = !process.env.TEST_DATABASE_URL && "set TEST_DATABASE_URL to run integration tests";
@@ -324,4 +324,47 @@ test("espn context: ingest stored Out this morning, today's feed doesn't list hi
   await db!.query(`update players set injury_status = null where id = $1`, [VET]);
   assert.equal(r.status, "ok");
   assert.ok((await q(`select count(*)::int n from signals where player_id = $1`, [VET]))[0].n > 0);
+});
+
+// ---------------------------------------------------------------- an empty slate is ingest's fault, not a quiet day (STO-154)
+
+const EMPTY_DAY = "2026-11-20", NO_PLAYERS_DAY = "2026-11-21";
+const scoreboard = (body: () => Response): Route => (url) => url.pathname.endsWith("/scoreboard") ? body() : undefined;
+
+test("a slate with games but no players alerts that ingest is the likely cause, and records why", { skip }, async () => {
+  await db!.query(`insert into games (id, league, slate_date, home_team_id, away_team_id, tip_off_at)
+    values ('c0000000-0000-0000-0000-0000000000a2','nba','${NO_PLAYERS_DAY}',${TOR},${NY},'${NO_PLAYERS_DAY}T23:30:00Z') on conflict do nothing`);
+  restore = installFetch(espnRoutes()).restore;
+  const r = await run({ now: at("10"), date: NO_PLAYERS_DAY });
+  assert.equal(r.status, "ok");
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0]!, /nothing to pull for 2026-11-21: games but no players/);
+  assert.match(alerts[0]!, /ingest is the likely cause/);
+  assert.equal((await runs())[0]!.outputs.slateGap, "games but no players");
+});
+
+test("no games in our database while ESPN lists games for the day alerts: ingest loaded nothing", { skip }, async () => {
+  restore = installFetch(scoreboard(() => json(fixture("espn-scoreboard-20261113.json")))).restore;
+  await run({ now: at("10"), date: EMPTY_DAY });
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0]!, /no games, though ESPN lists some/);
+  assert.equal((await runs())[0]!.outputs.slateGap, "no games, though ESPN lists some");
+});
+
+test("a day with no games at all does not alert, and the run records no gap", { skip }, async () => {
+  const net = installFetch(scoreboard(() => json({ events: [] })));
+  restore = net.restore;
+  const r = await run({ now: at("10"), date: EMPTY_DAY });
+  assert.equal(r.status, "ok");
+  assert.deepEqual(alerts, []);
+  assert.equal((await runs())[0]!.outputs.slateGap, null);
+  assert.equal(net.calls.length, 1, "only the scoreboard was asked: nothing else to pull");
+});
+
+test("no games and the scoreboard can't be checked: alerts (we can't tell a quiet day from a failed ingest)", { skip }, async () => {
+  restore = installFetch(scoreboard(() => json({}, 503))).restore;
+  const r = await run({ now: at("10"), date: EMPTY_DAY });
+  assert.equal(r.status, "ok", "the pull itself did not fail");
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0]!, /no games, and ESPN's scoreboard could not be checked/);
 });
