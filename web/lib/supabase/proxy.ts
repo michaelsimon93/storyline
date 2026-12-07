@@ -25,8 +25,12 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   });
 
   // getUser() asks the auth server, so a revoked or forged cookie doesn't count as signed in.
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) await supabase.auth.signInAnonymously();
+  // Only sign in when the server says there is no valid session. A network or server error says nothing about the
+  // cookie, and signing in then would replace a real user (and their picks) with a new empty one.
+  // Known gap: crawlers with no cookie also get an anonymous user (bot handling is a separate issue, see the PR).
+  const { data, error } = await supabase.auth.getUser();
+  const unreachable = error?.name === "AuthRetryableFetchError" || (error?.status ?? 0) >= 500;
+  if (!data.user && !unreachable) await supabase.auth.signInAnonymously();
 
   const ref = request.nextUrl.searchParams.get("ref");
   if (ref && UUID.test(ref)) {

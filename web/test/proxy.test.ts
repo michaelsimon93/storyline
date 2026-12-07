@@ -29,6 +29,24 @@ describe("updateSession", () => {
     expect(auth.signInAnonymously).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["a network failure", { name: "AuthRetryableFetchError", status: 0 }],
+    ["an auth server error", { name: "AuthApiError", status: 503 }],
+  ])("leaves the existing user alone on %s (a blip must not orphan their picks)", async (_, error) => {
+    auth.getUser.mockResolvedValue({ data: { user: null }, error });
+    await updateSession(req("/"));
+    expect(auth.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no session cookie", { name: "AuthSessionMissingError", status: 400 }],
+    ["a rejected token", { name: "AuthApiError", status: 401 }],
+  ])("signs in anonymously on %s", async (_, error) => {
+    auth.getUser.mockResolvedValue({ data: { user: null }, error });
+    await updateSession(req("/"));
+    expect(auth.signInAnonymously).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps a valid ?ref= in an httpOnly cookie", async () => {
     auth.getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
     const res = await updateSession(req(`/?ref=${REF.toUpperCase()}`));
