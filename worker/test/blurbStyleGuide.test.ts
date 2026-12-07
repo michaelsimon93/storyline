@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadStyleGuide } from "../src/sources/styleGuide.js";
-import { BANNED_WORDS, checkBlurbs, type BlurbInput } from "../src/domain/blurbRules.js";
+import { BANNED_PHRASES, BANNED_WORDS, checkBlurbs, type BlurbInput } from "../src/domain/blurbRules.js";
 
 const guide = await loadStyleGuide();
 const section = (title: string) => guide.split(/^## /m).find((s) => s.startsWith(title)) ?? "";
@@ -16,6 +16,7 @@ const section = (title: string) => guide.split(/^## /m).find((s) => s.startsWith
 test("the guide loads from where the worker is deployed (worker/), and says it needs product review", () => {
   assert.match(guide, /^# Blurb style guide/);
   assert.match(guide, /draft for Michael's product review/);
+  assert.match(guide, /group chat/);   // the voice from the brand review (STO-58) must stay in the prompt (STO-149)
 });
 
 test("a missing or empty guide stops the run with a message that names the file", async () => {
@@ -28,6 +29,11 @@ test("a missing or empty guide stops the run with a message that names the file"
 test("the banned words in the guide are exactly the ones the code rejects", () => {
   const listed = section("Banned words").split("\n").filter((l) => l.startsWith("- ")).map((l) => l.slice(2).trim());
   assert.deepEqual([...listed].sort(), [...BANNED_WORDS].sort());
+});
+
+test("the banned phrases in the guide are exactly the ones the code rejects", () => {
+  const listed = section("Banned phrases").split("\n").filter((l) => l.startsWith("- ")).map((l) => l.slice(2).trim());
+  assert.deepEqual([...listed].sort(), BANNED_PHRASES.map((p) => p.label).sort());
 });
 
 test("every story type has one good and one bad example, and the three angles the story step produces are covered", () => {
