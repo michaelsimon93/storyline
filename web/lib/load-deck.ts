@@ -13,8 +13,15 @@ export interface LoadedDeck {
   cards: DeckCard[];
 }
 
-const FEED_COLUMNS =
-  "id, sort_key, subject, is_out, player_id, team_id, game_id, blurb, storyline_type, tip_off_at, state, market_title, stat, strike, yes_ask_cents, no_ask_cents, prices_updated_at";
+// Why exported: test/load-deck-columns.test.ts checks these against the SQL read-contract in
+// supabase/tests/scenario_01_core.sql, so a column edit here can't drift from what that test proves exists (STO-161).
+export const COLUMNS = {
+  card_feed: "id, sort_key, subject, is_out, player_id, team_id, game_id, blurb, storyline_type, tip_off_at, state, market_title, stat, strike, yes_ask_cents, no_ask_cents, prices_updated_at",
+  players: "id, full_name, headshot_url, jersey_number",
+  teams: "id, abbr, primary_color, secondary_color",
+  games: "id, home_team_id, away_team_id",
+  picks: "card_id, price_cents, stake_cents",
+} as const;
 
 // Why: card_feed has the card, its market and its state, but not the player's name, headshot, number or the
 // team colors (STO-16 brief: don't widen card_feed here). RLS already lets signed-in users read players, teams and
@@ -29,24 +36,24 @@ export async function loadDeck(): Promise<LoadedDeck> {
 
   const [day, teams, config] = await Promise.all([
     db.rpc("storyline_today"),
-    db.from("teams").select("id, abbr, primary_color, secondary_color"),
+    db.from("teams").select(COLUMNS.teams),
     db.from("app_config").select("value").eq("key", "pick_stake_cents").single(),
   ]);
   const today = must(day, "storyline_today") as unknown as string;
   const stakeCents = Number(must(config, "pick_stake_cents").value);
 
   const feed = must(
-    await db.from("card_feed").select(FEED_COLUMNS).eq("slate_date", today).eq("placement", "core").order("sort_key"),
+    await db.from("card_feed").select(COLUMNS.card_feed).eq("slate_date", today).eq("placement", "core").order("sort_key"),
     "card_feed",
   ) as unknown as FeedRow[];
 
   const playerIds = [...new Set(feed.map((c) => c.player_id).filter((x): x is string => x !== null))];
   const gameIds = [...new Set(feed.map((c) => c.game_id))];
   const [players, games, picks] = await Promise.all([
-    playerIds.length ? db.from("players").select("id, full_name, headshot_url, jersey_number").in("id", playerIds) : { data: [], error: null },
-    gameIds.length ? db.from("games").select("id, home_team_id, away_team_id").in("id", gameIds) : { data: [], error: null },
+    playerIds.length ? db.from("players").select(COLUMNS.players).in("id", playerIds) : { data: [], error: null },
+    gameIds.length ? db.from("games").select(COLUMNS.games).in("id", gameIds) : { data: [], error: null },
     // Scoped to the signed-in user by RLS (read_own_picks); don't add a user filter, and don't widen that policy.
-    feed.length ? db.from("picks").select("card_id, price_cents, stake_cents").neq("status", "void").in("card_id", feed.map((c) => c.id)) : { data: [], error: null },
+    feed.length ? db.from("picks").select(COLUMNS.picks).neq("status", "void").in("card_id", feed.map((c) => c.id)) : { data: [], error: null },
   ]);
   const myPicks = must(picks, "picks") as { card_id: string; price_cents: number; stake_cents: number }[];
   // One pick per card per user (a voided free trade can be reissued), so count each card once.

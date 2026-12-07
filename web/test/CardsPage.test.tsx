@@ -18,7 +18,8 @@ describe("CardsPage", () => {
   it("does not load cards for someone who has no profile yet, so a failing query can't hide the name screen", async () => {
     loadProfile.mockResolvedValue(null);
     loadDeck.mockRejectedValue(new Error("teams: boom"));
-    render((await CardsPage()) ?? <></>);
+    const page = await CardsPage();
+    expect(page).toBeNull(); // nothing of its own: the layout's name screen is all that shows
     expect(loadDeck).not.toHaveBeenCalled();
   });
 
