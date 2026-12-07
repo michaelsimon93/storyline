@@ -28,7 +28,6 @@ export const STORY: CardStory = {
   ...TEAM_COLORS.BOS,
   lineLabel: "25+ PTS",
   matchup: "vs NYK · 7:30 PM",
-  tipoffLabel: "7:30 PM",
   blurb: BLURB,
 };
 

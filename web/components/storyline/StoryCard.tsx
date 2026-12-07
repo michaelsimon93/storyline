@@ -28,8 +28,6 @@ export interface CardStory extends TeamArt {
   lineLabel: string;
   /** Opponent and time ("vs BOS · 7:30 PM"). */
   matchup: string;
-  /** The tip-off time for the status badge ("7:30 PM"). */
-  tipoffLabel: string;
   blurb: string;
 }
 
@@ -73,7 +71,9 @@ export type StoryCardProps = ({ state: "loading"; className?: string }) | (CardD
 
 const POST_TIPOFF: CardState[] = ["locked", "final-pending", "won", "lost", "void", "final-no-pick", "live"];
 
-function badgeFor(p: Extract<StoryCardProps, { story?: unknown }>): { kind: StatusKind; label?: string } {
+// Why: before tip-off there is no badge. The time is already in the line row ("vs CHI · 8:00 PM ET"), so showing it
+// again in the corner said the same thing twice (STO-174). Only states that change what you can do get a badge.
+function badgeFor(p: Extract<StoryCardProps, { story?: unknown }>): { kind: StatusKind; label?: string } | null {
   switch (p.state) {
     case "ruled-out": return { kind: "ruled-out" };
     case "paused": return { kind: "paused" };
@@ -81,7 +81,7 @@ function badgeFor(p: Extract<StoryCardProps, { story?: unknown }>): { kind: Stat
     case "live": return { kind: "live", label: p.period };
     case "final-pending": case "won": case "lost": case "final-no-pick": return { kind: "final" };
     case "void": return { kind: p.settlement?.ruledOut ? "ruled-out" : "void" };
-    default: return { kind: "tipoff", label: p.story.tipoffLabel };
+    default: return null;
   }
 }
 
@@ -217,7 +217,7 @@ export function StoryCard(props: StoryCardProps) {
       style={{ backgroundImage: `linear-gradient(135deg, ${story.primaryColor}, ${story.secondaryColor})`, padding: 7 }}
     >
       <div className="flex h-full flex-col overflow-hidden rounded-card-inner bg-surface">
-        <PlayerArt art={story} hook={story.hook} badge={<StatusBadge {...badge} />} />
+        <PlayerArt art={story} hook={story.hook} badge={badge && <StatusBadge {...badge} />} />
         <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-3 pb-3">
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-display text-[28px] leading-none font-extrabold text-text uppercase">{story.lineLabel}</span>

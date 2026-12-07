@@ -56,8 +56,8 @@ export function PlayerArt({
 }: {
   art: TeamArt;
   hook: string;
-  /** The status badge, rendered by the card. */
-  badge: React.ReactNode;
+  /** The status badge, rendered by the card. Left out before tip-off. */
+  badge?: React.ReactNode;
   className?: string;
 }) {
   // Keyed by URL, so a reused slot with a new headshot gets a fresh try.

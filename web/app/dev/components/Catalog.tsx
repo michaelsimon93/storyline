@@ -102,7 +102,6 @@ function StorylineComponents() {
 
       <Section title="StatusBadge">
         <div className="flex flex-wrap gap-2 rounded-tile bg-surface p-3">
-          <StatusBadge kind="tipoff" label="7:30 PM" />
           <StatusBadge kind="live" label="Q3" />
           <StatusBadge kind="final" />
           <StatusBadge kind="locked" />

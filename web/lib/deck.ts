@@ -206,7 +206,6 @@ export function buildDeck(
         secondaryColor: team?.secondary_color ?? FALLBACK_TEAM_SECONDARY,
         lineLabel: line,
         matchup: opponent ? `vs ${opponent.abbr} · ${tip} ET` : `${tip} ET`,
-        tipoffLabel: `${tip} ET`,
         blurb: row.blurb,
       };
       const pickRow = pickByCard.get(row.id) ?? null;

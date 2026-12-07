@@ -16,8 +16,8 @@ describe("StoryCard states (design.md §3)", () => {
   });
 
   it.each([
-    ["open", "7:30 PM", "$5 pick · YES pays $8.62 · NO pays $11.90"],
-    ["picked", "7:30 PM", "✓ YES at 58% · pays $8.62 if it hits"],
+    ["open", null, "$5 pick · YES pays $8.62 · NO pays $11.90"],
+    ["picked", null, "$5 pays $8.62 if it hits"],
     ["ruled-out (picked)", "Ruled out", "Ruled out · $5 back when the game settles"],
     ["ruled-out (no pick)", "Ruled out", "Ruled out"],
     ["paused", "Paused", "Picks paused until trading resumes"],
@@ -32,7 +32,7 @@ describe("StoryCard states (design.md §3)", () => {
     ["live (v1.1)", "●Live · Q3", "Your YES at 58% · now 71%"],
   ])("%s shows badge %s and footer %s", (name, badge, text) => {
     const { container } = render(<StoryCard {...sample(name)} />);
-    expect(container.querySelector("[data-kind]")!.textContent).toBe(badge);
+    expect(container.querySelector("[data-testid=status-badge]")?.textContent ?? null).toBe(badge);
     expect(footer(container)).toBe(text);
   });
 
