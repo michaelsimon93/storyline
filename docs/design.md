@@ -230,8 +230,8 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
   - CTA: "Play now".
 - **Blurb voice** (written into the curation prompt, STO-149):
   - Sound like a group chat with betting buddies: casual, informative, a little shit-talking, hype for players. Not AI-sounding.
-  - Hook first, at most 2 stats, about 220 characters.
-  - Trash talk aims at lines, matchups and teams, never at injuries or personal matters.
+  - Hook first, at most 2 stats, about 220 characters (200 until STO-169).
+  - Trash talk aims at lines, matchups and teams. Never joke about injuries, family or personal hardship: negative stories are told straight. Good personal stories (a new baby, a scramble to make the game) can be hyped (STO-140).
   - Only use the facts supplied (ADR-014).
   - Ban em dashes, "Tonight,", "buckle up" and triads. Never "guaranteed" or "free money".
   - The list view needs a separate short blurb (about 48 characters).

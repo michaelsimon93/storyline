@@ -17,6 +17,15 @@ import type { CurationInput, CurationSignal, OtherAngleSignal, Selection } from 
 export const BANNED_WORDS = ["lock", "hammer", "smash", "bet", "betting", "wager", "parlay", "guaranteed", "free money", "sure thing"] as const;
 const BANNED = new RegExp(`\\b(?:${BANNED_WORDS.join("|")})(?:s|es|ed|ing)?\\b`, "iu");
 
+/** Phrases that read as AI filler (STO-149, design.md "Blurb voice"). The labels are printed in blurb-style-guide.md under "Banned phrases"; a test keeps the two together.
+ *  "Tonight," is banned as a sentence opener only: "the Bulls tonight, with his line at two" is ordinary speech. */
+export const BANNED_PHRASES: readonly { label: string; re: RegExp }[] = [
+  { label: "Tonight,", re: /(?:^|[.!?]\s+|["“‘(\[])tonight,/iu },
+  { label: "buckle up", re: /\bbuckl(?:e|ed|es|ing)[\s-]+up\b/iu },
+];
+/** An em dash. The guide asks for a comma, a period or a colon instead. (Lists of three are in the prompt only: a code check would reject honest sentences.) */
+const EM_DASH = /\u2014/u;
+
 /** Words that make a fact sound like it just happened. Never allowed on a blurb that leans on a dated signal (ADR-024 rule 7.1). */
 const FRESH_NEWS = /\b(?:breaking|just (?:announced|reported|learned|in)|announced (?:today|this morning)|this morning|tonight's news|moments ago|minutes ago)\b/iu;
 
@@ -58,7 +67,7 @@ export interface BlurbFacts { level: BlurbLevel; market: BlurbMarket; signals: C
 export interface CardBlurb { storyId: string; blurb: string; facts: BlurbFacts }
 
 export type BlurbViolationKind =
-  | "malformed" | "story_set" | "format" | "length" | "banned_word" | "no_citation" | "unknown_signal"
+  | "malformed" | "story_set" | "format" | "length" | "banned_word" | "banned_phrase" | "no_citation" | "unknown_signal"
   | "dated_news" | "dated_phrasing" | "market_only_number" | "unattributed";
 export interface BlurbViolation { kind: BlurbViolationKind; message: string }
 export type BlurbCheck = { ok: true; blurbs: CardBlurb[] } | { ok: false; violations: BlurbViolation[] };
@@ -122,6 +131,9 @@ export function checkBlurbs(input: BlurbInput, output: unknown, rules: BlurbRule
     if (charLength(text) > rules.maxChars) add("length", `${label}: the blurb is ${charLength(text)} characters; at most ${rules.maxChars}`);
     const word = BANNED.exec(text);
     if (word) add("banned_word", `${label}: "${word[0]}" is betting language; this is a fan story, not betting advice`);
+    for (const p of BANNED_PHRASES) if (p.re.test(text)) add("banned_phrase", `${label}: "${p.label}" reads as filler; rewrite it so it sounds like a friend, not a robot`);
+    if ((text.match(/!/gu) ?? []).length > 1) add("banned_phrase", `${label}: at most one exclamation mark`);
+    if (EM_DASH.test(text)) add("banned_phrase", `${label}: no em dashes; use a comma, a period or a colon`);
 
     // Citations. Only what this story's writer was shown can be cited: that single rule covers an invented id, another story's,
     // another player's, and an unreviewed signal (never shown). It is also what STO-120 asks: Powell's absence is citable on

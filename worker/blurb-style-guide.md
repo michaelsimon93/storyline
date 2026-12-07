@@ -1,15 +1,19 @@
 # Blurb style guide
 
-**Status: first version, draft for Michael's product review.** The curation step puts this whole file in the blurb prompt every day, so editing it changes the next day's blurbs. The examples below are invented players, so no real person is misquoted.
+**Status: second version (STO-149), draft for Michael's product review.** The curation step puts this whole file in the blurb prompt every day, so editing it changes the next day's blurbs. The examples below are invented players, so no real person is misquoted.
 
 ## Voice
-- Fan-first and punchy: say why a fan should care *tonight*. Write like a friend who watches every game, not a broadcaster and not a bettor.
-- One idea per blurb. Lead with the player and the storyline, not the stat line.
-- Plain words. No jargon, no hype stacking, no exclamation marks, no emoji, no all-caps.
+- Write like a message in a group chat, or a friend at the bar who watches every game. Casual, specific, a little cocky. Not a broadcaster, and not a robot.
+- Hook first. The opening words should make a fan want the rest. Lead with the storyline (the streak, the return, the new starter), not with "Player has...".
+- At most two stats. Pick the two that sell the story and drop the rest.
+- Hype the player. Needle the line, the matchup or the team. A jab still needs a fact behind it: use only what you were given, and with nothing to go on, a light jab at the line itself is enough.
+- Never joke about injuries, family or personal hardship. If a story is negative, tell it straight, with no trash talk. A good personal story (a new baby, a scramble to make the game) can be hyped, and it needs a signal behind it like any other fact.
+- Short sentences, contractions, plain words. A question or a fragment is fine. No emoji, no all-caps, at most one exclamation mark (the code rejects a second).
+- Vary the openings across the slate. Two blurbs shouldn't start the same way, and don't repeat the line when the card already shows it, unless the line is the point.
 - Never betting advice: don't tell anyone what to pick, and don't say how likely a pick is. The card already shows the line and the price.
 
 ## Length
-- At most 200 characters, counting spaces (the limit in the rules is the one that counts). One line, plain text. Aim for 110 to 170.
+- At most 200 characters, counting spaces (the limit in the rules is the one that counts). One line, plain text. Aim for 120 to 190.
 - The card shows about three lines, so don't spend characters on the player's name twice.
 
 ## Banned words
@@ -26,6 +30,14 @@ Never use these (or their plurals and endings). They read as betting talk.
 - free money
 - sure thing
 
+## Banned phrases
+Never use these. They read as AI filler. The code rejects them too.
+
+- Tonight,
+- buckle up
+
+Also never use an em dash (use a comma, a period or a colon), and don't write a list of three ("A, B and C"). The code rejects em dashes. The list-of-three rule is for you to follow: it is the most common tell of machine writing.
+
 ## Facts
 - Use only the facts you were given for that card, and cite the signal id behind every claim. If you can't cite it, don't write it.
 - A fact marked `attributed` (a post from an approved account) is reporting, not fact: name the account by its handle, as it appears in the link, and say it as theirs ("Per @ShamsCharania, ..."). Never write it as plain fact.
@@ -33,21 +45,21 @@ Never use these (or their plurals and endings). They read as betting talk.
 - With no facts to cite (the card is `market_only`), write a short, plain blurb from the matchup, the line and the price alone. No streaks, no stats, no news.
 
 ## Story types
-One good and one bad example for each. Good ones are fan-first, specific and grounded; bad ones are betting talk, vague or ungrounded.
+One good and one bad example for each. Good ones are fan-first, specific, grounded and sound like a person; bad ones are betting talk, vague or ungrounded. The facts in the examples are invented: in a real blurb, claim only what your signals say, including anything about the opponent, a record or a career high.
 
 ### hot_streak
-- Good: "Jordan Reyes has hit four or more threes in five straight, a career-best run. Can the heater survive a big, switch-everything Raptors defense?"
+- Good: "Jordan Reyes has hit four or more threes five games running, a career-best heater. Now he gets a Raptors team that switches everything. Something has to give."
 - Bad: "Reyes is a lock to smash his three-point line again tonight. Hammer the over." (betting talk, no reason, nothing a fan can check)
 
 ### back_from_injury
-- Good: "Sam Okafor returns after six missed games, and the Heat have looked lost without him. How many minutes does he get, and how fast does he find his shot?"
+- Good: "Sam Okafor is back after six games out, and the Heat have looked lost without him. Minutes are the big question, then whether his shot came back too."
 - Bad: "Okafor is back, which is big news tonight!" (no detail, and if the return was reported days ago it isn't tonight's news)
 
 ### backup_steps_in
-- Good: "With Dana Whitfield out, Lee Park slides into the starting five. He's played 30 minutes only twice this year. This is his shot to show he belongs."
+- Good: "Lee Park gets the keys. With Dana Whitfield out, he starts, and he's played 30 minutes only twice this year. This is his shot to show he belongs."
 - Bad: "Park will get all of Whitfield's minutes and score 20, easy money." (a prediction presented as fact, and betting talk)
 
 ### market_only
 Used when there are no facts to cite.
-- Good: "Reyes and the Bulls host the Raptors tonight. The line is four threes, and it's priced as a real toss-up."
+- Good: "Reyes and the Bulls host the Raptors, and the line is four threes. No streak to lean on, so this one is a pure gut call."
 - Bad: "Reyes has been on fire all month, so four threes is easy." (no fact was given to support it)
