@@ -75,6 +75,11 @@ const X_SPEC = {
   xMaxHandleSearches: { key: "x_max_handle_searches", type: "int" },
 } as const;
 
+// The ingest watch's setting (STO-154), loaded by its own job only, like the specs above (STO-106).
+const INGEST_WATCH_SPEC = {
+  ingestFailAlertMinutes: { key: "ingest_fail_alert_minutes", type: "int" },
+} as const;
+
 type SpecShape = Record<string, { key: string; type: "int" | "string" }>;
 type Typed<S extends SpecShape> = { [K in keyof S]: S[K]["type"] extends "int" ? number : string };
 
@@ -82,6 +87,8 @@ export type Config = Typed<typeof SPEC>;
 export type StoryConfig = Typed<typeof STORY_SPEC>;
 export type CurationConfig = Typed<typeof CURATION_SPEC>;
 export type XConfig = Typed<typeof X_SPEC>;
+
+export type IngestWatchConfig = Typed<typeof INGEST_WATCH_SPEC>;
 
 export class ConfigError extends Error {
   /** One entry per bad setting, e.g. `missing story_score_max`, so an alert can name each key without parsing the message. */
@@ -155,4 +162,12 @@ export async function loadXConfig(db: Db): Promise<XConfig> {
   const keys = Object.values(X_SPEC).map((s) => s.key);
   const { rows } = await db.query<{ key: string; value: unknown }>(`select key, value from app_config where key = any($1::text[])`, [keys]);
   return parseXConfig(rows);
+}
+
+export const parseIngestWatchConfig = (rows: { key: string; value: unknown }[]): IngestWatchConfig => parseSpec(INGEST_WATCH_SPEC, rows);
+
+export async function loadIngestWatchConfig(db: Db): Promise<IngestWatchConfig> {
+  const keys = Object.values(INGEST_WATCH_SPEC).map((s) => s.key);
+  const { rows } = await db.query<{ key: string; value: unknown }>(`select key, value from app_config where key = any($1::text[])`, [keys]);
+  return parseIngestWatchConfig(rows);
 }

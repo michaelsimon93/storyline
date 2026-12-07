@@ -10,6 +10,7 @@ import { loadOptionalSchedules } from "../lib/jobSchedules.js";
 import { alertText } from "../lib/alertText.js";
 import { ingest, resolveSlateDate } from "./ingest.js";
 import { pollPrices } from "./poller.js";
+import { runIngestWatch, JOB as INGEST_WATCH_JOB } from "./ingestWatch.js";
 import { runEspnContext, JOB as CONTEXT_ESPN_JOB, type ContextRunResult } from "./contextEspn.js";
 import type { Alert } from "../lib/alert.js";
 import { runXContext, JOB as CONTEXT_X_JOB, KEY_ENV as XAI_KEY_ENV } from "./contextX.js";
@@ -38,6 +39,11 @@ export function ingestJob(feed: TestFeed, date?: string): Job {
       return summary;
     },
   };
+}
+
+/** One alert when ingest has failed for the configured time (STO-154). Scheduled through its own tolerant loader; by hand: `npm run job -- ingest:watch`. */
+export function ingestWatchJob(alert: Alert, date?: string): Job {
+  return { name: INGEST_WATCH_JOB, run: (db) => runIngestWatch(db, { alert, date }) };
 }
 
 /** The ESPN context pull. Scheduled runs use today's slate; the result is trimmed (no signal bodies) for the log. */
@@ -164,7 +170,7 @@ export function afterStory(inner: Job, alert: Alert, date?: string): Job {
 
 /** Jobs that run only when asked (`npm run job -- <name>`), not on a schedule. */
 export function onDemandJobs(feed: TestFeed, alert: Alert): Job[] {
-  return [contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed)];
+  return [ingestWatchJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed)];
 }
 
 export function scheduledJobs(config: Config, feed: TestFeed, alert: Alert): Scheduled[] {
@@ -178,6 +184,7 @@ export function scheduledJobs(config: Config, feed: TestFeed, alert: Alert): Sch
 /** The X search, story, curate and publish steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
 export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert): Promise<Scheduled[]> {
   return loadOptionalSchedules(db, alert, [
+    { key: "ingest_watch_schedule_et", job: ingestWatchJob(alert) },
     { key: "context_x_schedule_et", job: contextXJob(alert, feed) },
     { key: "story_schedule_et", job: storyJob(alert, feed) },
     { key: "curate_schedule_et", job: afterStory(curateJob(alert, feed), alert) },
