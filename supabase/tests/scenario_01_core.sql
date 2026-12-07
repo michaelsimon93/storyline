@@ -195,6 +195,7 @@ select t_err('signed-out visitor cannot place picks',
   $q$select place_pick('00000000-0000-0000-0000-0000000000c1','yes')$q$, 'permission denied%');
 reset role;
 
+-- (`count(*) >= 0` is always true on purpose: a missing column or grant makes the query itself fail, which is what each case proves.)
 -- The web home page reads these exact column lists as a signed-in user (web/lib/load-deck.ts). The app's tests
 -- use hand-made rows, so only this proves the columns still exist and are readable. If you change one list, change both (STO-161).
 set role authenticated; select as_user('11111111-1111-1111-1111-111111111111');
