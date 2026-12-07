@@ -241,6 +241,8 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
   - Claim: "Your daily $10", "Collect $10", "Not now", "$10 added". Strip: "Your daily $10 is ready", "Collect".
   - My Picks empty state: "No picks yet".
   - Coming soon: "[Feature] coming soon".
+  - Failed pick (STO-17): "Couldn't place that pick. Check your connection and try again." / "...Reload the page and try again." (signed out) / "...Try again." (anything else). A refused pick (after tip-off, ruled out, paused, price delayed) is not an error: the card shows that state.
+  - Out of funds, until the daily claim ships (STO-22): "You need $5 to pick. You have $X."
 - **Display name:**
   - 4–20 characters: letters, numbers and underscores.
   - Unique without regard to case. Reserved: admin, storyline, mod, support.

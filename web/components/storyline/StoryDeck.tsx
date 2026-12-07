@@ -5,6 +5,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import { useRouter } from "next/navigation";
 import { useBalance } from "@/components/BalanceProvider";
 import { cardView, type CardFacts, type DeckCard, type Funds } from "@/lib/deck";
+import { formatMoney, payoutCents } from "@/lib/money";
 import { placePick } from "@/lib/place-pick";
 import type { Side } from "./PickButtons";
 import { useLivePrices, type MarketPatch } from "@/lib/live-prices";
@@ -43,10 +44,9 @@ const PICK_ERROR = {
 } as const;
 
 // A settled card is built with its pick or result, so the type that forbids a Won card without a pick is satisfied here.
-function cardProps(c: DeckCard, ctx: { stakeCents: number; claimCents: number; balanceCents: number }, extra: Partial<StoryCardProps>): StoryCardProps {
+function cardProps(c: DeckCard, ctx: { stakeCents: number; balanceCents: number }, extra: Partial<StoryCardProps>): StoryCardProps {
   const base = {
     story: c.story, prices: c.prices, stakeCents: ctx.stakeCents, balanceCents: ctx.balanceCents,
-    claim: { available: false, amountCents: ctx.claimCents }, // claiming is STO-22
     ...extra,
   };
   switch (c.state) {
@@ -57,7 +57,7 @@ function cardProps(c: DeckCard, ctx: { stakeCents: number; claimCents: number; b
 }
 
 export function StoryDeck({ deck }: { deck: LoadedDeck }) {
-  const { day, stakeCents, claimCents } = deck;
+  const { day, stakeCents } = deck;
   const router = useRouter();
   const wallet = useBalance();
   if (!wallet) throw new Error("StoryDeck needs a BalanceProvider");
@@ -68,6 +68,8 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
   const [local, setLocal] = React.useState<Record<string, Partial<CardFacts>>>({});
   const [pending, setPending] = React.useState<string | null>(null);
   const inFlight = React.useRef(false);
+  const [announcement, setAnnouncement] = React.useState("");
+  const regionRef = React.useRef<HTMLDivElement>(null);
   const [failure, setFailure] = React.useState<{ cardId: string; message: string } | null>(null);
   const [nowMs, setNowMs] = React.useState(deck.loadedAt);
 
@@ -104,6 +106,9 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
     {
       onChange: (marketId, patch) => {
         setPatches((prev) => ({ ...prev, [marketId]: patch }));
+        // A fresh price beats an earlier "prices_stale" from place_pick, so a failed refresh can't leave the card Price delayed.
+        const own = cardsRef.current.find((x) => x.marketId === marketId);
+        if (own) setLocal((prev) => { if (!prev[own.id] || !("pricesUpdatedAt" in prev[own.id])) return prev; const { pricesUpdatedAt: _, ...rest } = prev[own.id]; return { ...prev, [own.id]: rest }; });
         // A status or result change moves the card to another state (Paused, Settled...) that card_feed decides, not us.
         const c = cardsRef.current.find((x) => x.marketId === marketId);
         if (c && (c.facts.marketStatus !== patch.marketStatus || c.facts.result !== patch.result)) router.refresh();
@@ -125,6 +130,9 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
         case "placed":
           setLocal((prev) => ({ ...prev, [cardId]: { pick: { card_id: cardId, side: r.side, price_cents: r.priceCents, stake_cents: r.stakeCents, status: "open" } } }));
           wallet.adjust(-r.stakeCents);
+          // The tapped button is now disabled, so focus would fall to <body>: keep it in the deck, and say what happened (design.md §7).
+          regionRef.current?.focus();
+          setAnnouncement(`Picked ${r.side.toUpperCase()} at ${r.priceCents}%. Pays ${formatMoney(payoutCents(r.priceCents, r.stakeCents))} if it hits.`);
           break;
         case "card":
           setLocal((prev) => ({ ...prev, [cardId]: { ...prev[cardId], ...r.facts } }));
@@ -147,6 +155,11 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
   const [active, setActive] = React.useState(0);
   const { seen, markSeen } = useSeen(day);
   const endIndex = cards.length;
+
+  // An error belongs to an Open card; once it is another state (a tick, a Realtime event) it must not come back later.
+  React.useEffect(() => {
+    if (failure && cards.find((c) => c.id === failure.cardId)?.state !== "open") setFailure(null);
+  }, [cards, failure]);
 
   const onSelect = React.useCallback(() => {
     if (!api) return;
@@ -176,6 +189,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
       role="region"
       aria-roledescription="carousel"
       aria-label="Today's storylines"
+      ref={regionRef}
       tabIndex={0}
       className="-mx-6"
       onKeyDown={(e) => {
@@ -184,6 +198,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
         if (e.key === "ArrowRight") api?.scrollNext();
       }}
     >
+      <p role="status" data-testid="pick-announcement" className="sr-only">{announcement}</p>
       <div ref={viewportRef} className="overflow-hidden pt-4 pb-3">
         <div className={cn("flex", !api && "ml-[calc(50%-156px)]")}>
           {[...cards.map((card) => ({ card })), { card: null }].map((slot, i) => (
@@ -204,8 +219,8 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
               >
                 {slot.card ? (
                   <StoryCard
-                    {...cardProps(slot.card, { stakeCents, claimCents, balanceCents }, {
-                      busy: pending !== null,
+                    {...cardProps(slot.card, { stakeCents, balanceCents }, {
+                      busy: pending === slot.card.id,
                       pickError: failure?.cardId === slot.card.id ? failure.message : null,
                       onPick: (side: Side) => void onPick(slot.card!.id, side),
                     })}

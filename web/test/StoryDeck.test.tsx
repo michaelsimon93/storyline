@@ -63,7 +63,7 @@ const card = (n: number, over: Partial<CardFacts> = {}): DeckCard => {
   return { id: `c${n}`, marketId: `m${n}`, story: { ...STORY, playerName: `Player ${n}`, lineLabel: `${n}+ PTS` }, facts, ...cardView(facts, NOW, 120) };
 };
 const deck = (n = 3): LoadedDeck => ({
-  day: "2026-12-07", stakeCents: 500, claimCents: 1000, maxPriceAgeSeconds: 120, loadedAt: NOW, picksToday: 0, ifAllHitCents: 0,
+  day: "2026-12-07", stakeCents: 500, maxPriceAgeSeconds: 120, loadedAt: NOW, picksToday: 0, ifAllHitCents: 0,
   cards: Array.from({ length: n }, (_, i) => card(i + 1)),
 });
 
@@ -108,6 +108,8 @@ describe("StoryDeck", () => {
     await waitFor(() => expect(container.querySelector('[data-state="picked"]')).not.toBeNull());
     expect(rt.rpc).toHaveBeenCalledWith("place_pick", { p_card_id: "c1", p_side: "yes" });
     expect(screen.getByText(/YES at 61% · pays \$8\.20 if it hits/)).toBeInTheDocument();
+    expect(screen.getByTestId("pick-announcement")).toHaveTextContent("Picked YES at 61%. Pays $8.20 if it hits."); // announced
+    expect(container.querySelector("[role=region]")).toHaveFocus(); // focus stays in the deck
     expect(screen.getByTestId("balance")).toHaveTextContent("1500");
     expect(refresh).toHaveBeenCalledTimes(1);
   });
@@ -130,7 +132,7 @@ describe("StoryDeck", () => {
     const { container } = render(<StoryDeck deck={deck(1)} />, 499);
     const article = container.querySelector("article")!;
     expect(article).toHaveAttribute("data-state", "out-of-funds");
-    expect(screen.getByText(/You have \$4\.99\. Your next \$10 unlocks tomorrow\./)).toBeInTheDocument();
+    expect(screen.getByText(/You need \$5 to pick\. You have \$4\.99\./)).toBeInTheDocument();
     for (const b of within(article).getAllByRole("button")) expect(b).toBeDisabled();
   });
 
@@ -171,6 +173,15 @@ describe("StoryDeck", () => {
     expect(refresh).not.toHaveBeenCalled();
     tapYes(container);
     await waitFor(() => expect(container.querySelector('[data-state="picked"]')).not.toBeNull());
+  });
+
+  it("fresh live prices win over an earlier prices_stale, so a failed refresh can't leave the card Price delayed", async () => {
+    rt.rpc.mockResolvedValue({ data: null, error: { message: "prices_stale" } });
+    const { container } = render(<StoryDeck deck={deck(1)} />);
+    tapYes(container);
+    await waitFor(() => expect(container.querySelector('[data-state="price-delayed"]')).not.toBeNull());
+    act(() => rt.onUpdate!({ new: { id: "m1", yes_ask_cents: 60, no_ask_cents: 40, prices_updated_at: "2026-12-07T20:00:29Z", status: "open", result: null } }));
+    expect(container.querySelector('[data-state="open"]')).not.toBeNull();
   });
 
   it("a card that already has a pick shows it, with no live buttons", () => {

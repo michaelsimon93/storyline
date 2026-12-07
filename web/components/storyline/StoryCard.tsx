@@ -46,7 +46,7 @@ export interface CardDetails {
   pick?: CardPick | null;
   stakeCents: number;
   balanceCents?: number;
-  /** Out of funds: the daily claim, and its size from app_config. */
+  /** Out of funds: the daily claim and its size. Left out until the claim ships (STO-22): then the card says "You need $5 to pick". */
   claim?: { available: boolean; amountCents: number };
   /** Void / Final no pick: which way it went. */
   settlement?: { ruledOut?: boolean; hit?: Side };
@@ -102,6 +102,8 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
         </p>
       );
     case "out-of-funds":
+      // We can't say "unlocks tomorrow" while we can't tell whether today's claim is still available.
+      if (!p.claim) return <p className={muted}>You need {formatBalance(stakeCents)} to pick. You have {formatBalance(p.balanceCents ?? 0)}.</p>;
       return (
         <PayoutLine
           variant="low-balance"
