@@ -9,4 +9,10 @@ describe("ViewSwitch", () => {
     expect(screen.getByRole("link", { name: "List" })).toHaveAttribute("href", "/list");
     expect(screen.getByText("3 of 10 picked")).toBeInTheDocument();
   });
+
+  it("marks List as current instead when on the List view", () => {
+    render(<ViewSwitch current="list" picked={0} total={10} />);
+    expect(screen.getByRole("link", { name: "List" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Cards" })).not.toHaveAttribute("aria-current");
+  });
 });

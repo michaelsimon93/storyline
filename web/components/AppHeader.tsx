@@ -23,7 +23,8 @@ export function AppHeader({
   onRename: (name: string) => Promise<NameResult>;
 }) {
   const [open, setOpen] = useState(false);
-  const onStories = usePathname() === "/";
+  const path = usePathname();
+  const onStories = path === "/" || path === "/list"; // List is the second view of Stories, so it keeps the title and date
   return (
     <header className="flex items-center justify-between gap-3 pt-3">
       {onStories && (

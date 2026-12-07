@@ -251,7 +251,7 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
 
 - **First open:** the welcome and name screen comes before any cards (STO-35).
 - **Header:** one row. The screen title on the left (26px, 800); on Stories, a date line above it (12px, 600, uppercase, 0.12em tracking, muted) showing the storyline day from the database (`storyline_today()`), e.g. "SAT, NOV 14". The storyline day and the calendar day match because the stories are for that day's games. On the right, a name and balance chip that opens the edit-name sheet: name (11px, muted) over balance (22px, display font), never cut short when it fits.
-- **Cards / List row (Stories):** under the header, a "Cards | List" pill switch on the left and "N of 10 picked" on the right. In v1 List goes to the same "List coming soon" screen (`/list`); Stories stays the current tab there.
+- **Cards / List row (Stories):** under the header, a "Cards | List" pill switch on the left and "N of 10 picked" on the right. In v1 List goes to the same "List coming soon" screen (`/list`), which keeps the header and this row (List current) so you can switch back; Stories stays the current tab there.
 - **Tab bar:** a floating glass pill, not a full-width bar: an 18px icon beside a label for each of the three tabs, the current one on `--surface-raised` with a gold icon.
 - **Width:** the app is one centered 390px column on any window; the card carousel shows its neighbors as a ~33px peek.
 - **Daily claim:**
