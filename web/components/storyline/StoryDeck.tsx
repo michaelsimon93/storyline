@@ -13,7 +13,9 @@ import { StoryCard, type StoryCardProps } from "./StoryCard";
 
 // Why: the page renders every card on the server, so the first card is in the HTML before any script runs
 // (spec §8, the 1.5s target). Embla takes over after hydration. Until then the track is pushed right with a
-// CSS transform so card 1 already sits in the middle; Embla's own inline transform replaces it, so nothing jumps.
+// CSS margin so card 1 already sits in the middle, and the margin goes once Embla is ready, because Embla centers by
+// itself. (It was a translateX: a percentage there is of the whole track, not the viewport, so it stayed on
+// after Embla took over and pushed every slide off center and on top of its neighbor, STO-171.)
 //   Loop: Embla's `loop` repositions slides with transforms, so the scale and dim live on an inner wrapper.
 //   The end card is slot 11, so the loop reads last card → end card → first card (STO-16 design comment).
 //   Peeking cards are inert and hidden from screen readers (design.md §3); `inert` also keeps a drag that starts
@@ -21,7 +23,9 @@ import { StoryCard, type StoryCardProps } from "./StoryCard";
 //   Live prices (STO-33): one Realtime channel for the whole deck patches each card's facts; a 5s clock re-runs the
 //   same pure state rule, so an open card whose price stops updating turns into Price delayed without any event.
 //   Picked and Out of funds are STO-17's; Live is v1.1.
-//   Gap 12px with a 300px card puts the peek at 33px on a 390px phone (design comment: about 33px).
+//   Spacing is padding on each slide, not a CSS `gap`: Embla's loop measures slide widths and ignores a flex gap, so
+//   with a gap the looped slides were placed on top of each other mid-swipe (STO-171). 6px each side makes the
+//   12px gap, and the 390px column puts the peek at 33px on a phone and on desktop (design.md §3).
 const TICK_MS = 5_000;
 
 // A settled card is built with its pick or result, so the type that forbids a Won card without a pick is satisfied here.
@@ -121,7 +125,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
       }}
     >
       <div ref={viewportRef} className="overflow-hidden py-3">
-        <div className="flex gap-3 [transform:translateX(calc((100%-300px)/2))]">
+        <div className={cn("flex", !api && "ml-[calc(50%-156px)]")}>
           {[...cards.map((card) => ({ card })), { card: null }].map((slot, i) => (
             <div
               key={slot.card?.id ?? "end"}
@@ -130,7 +134,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
               aria-label={slot.card ? `${i + 1} of ${cards.length}` : "End of today's storylines"}
               aria-hidden={i === active ? undefined : true}
               inert={i !== active}
-              className="min-w-0 shrink-0 grow-0 basis-[300px]"
+              className="min-w-0 shrink-0 grow-0 basis-[312px] px-1.5"
             >
               <div
                 className={cn(

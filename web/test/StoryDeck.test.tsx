@@ -77,6 +77,14 @@ describe("StoryDeck", () => {
     expect([...slides].map((s) => s.getAttribute("aria-hidden"))).toEqual([null, "true", "true", "true"]);
   });
 
+  it("spaces slides with padding, not a flex gap, because Embla's loop ignores a gap and stacks looped slides (STO-171)", () => {
+    const { container } = render(<StoryDeck deck={deck()} />);
+    const slides = [...container.querySelectorAll<HTMLElement>('[aria-roledescription="slide"]')];
+    expect(slides.every((s) => s.className.includes("px-1.5") && s.className.includes("basis-[312px]"))).toBe(true);
+    expect(slides[0].parentElement!.className).not.toMatch(/\bgap-/);
+    expect(slides[0].parentElement!.className).not.toContain("translateX"); // a % there is of the whole track and fights Embla's centering
+  });
+
   it("shows Yes/No prices and the payout lines from the page-load prices", () => {
     render(<StoryDeck deck={deck(1)} />);
     expect(screen.getByText(/YES pays \$8\.62/)).toBeInTheDocument();

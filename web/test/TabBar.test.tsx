@@ -18,6 +18,11 @@ describe("TabBar", () => {
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/", "/picks", "/list", "/leaderboard"]);
   });
 
+  it("gives every tab an icon, so the pill is not text alone", () => {
+    const { container } = render(<TabBar />);
+    expect(container.querySelectorAll("a svg[aria-hidden='true']")).toHaveLength(4);
+  });
+
   it("marks only the current tab", () => {
     pathname.value = "/picks";
     render(<TabBar />);
