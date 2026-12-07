@@ -10,20 +10,20 @@ const onRename = vi.fn();
 describe("AppHeader", () => {
   beforeEach(() => { pathname.value = "/"; });
 
-  it("puts the title, the name and a separate balance pill in one row", () => {
+  it("puts the title, a balance pill and an avatar in one row", () => {
     render(<AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} />);
     const header = screen.getByRole("banner");
     expect(header).toContainElement(screen.getByRole("heading", { name: "Storylines" }));
-    const name = screen.getByRole("button", { name: "GlassRockets. Edit name" });
+    const avatar = screen.getByRole("button", { name: "GlassRockets. Edit name" });
     const balance = screen.getByRole("status", { name: "Balance $12.50" });
-    expect(header).toContainElement(name);
+    expect(header).toContainElement(avatar);
     expect(header).toContainElement(balance);
-    expect(name).not.toContainElement(balance); // the name is not inside the pill, so it can't stretch it
-    expect(balance).toHaveTextContent(/^\$12\.50$/);
-    expect(name).toHaveTextContent("GlassRockets"); // never cut to "GlassRock…"
+    expect(avatar).not.toContainElement(balance);
+    expect(balance).toHaveTextContent(/^\$12\.50$/); // the pill holds only the amount, so a long name can't stretch it
+    expect(avatar).toHaveTextContent("GL"); // initials, not the name: the full name is in the label and the sheet
   });
 
-  it("opens the edit-name sheet from the name, not the balance", () => {
+  it("opens the edit-name sheet from the avatar, not the balance", () => {
     render(<AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} />);
     expect(screen.queryByRole("dialog")).toBeNull();
     act(() => screen.getByRole("status", { name: /Balance/ }).click());
@@ -64,5 +64,13 @@ describe("AppHeader balance after a pick (STO-17)", () => {
     expect(screen.getByRole("status", { name: "Balance $12.50" })).toBeInTheDocument();
     act(() => live!.adjust(-500));
     expect(screen.getByRole("status", { name: "Balance $7.50" })).toBeInTheDocument();
+  });
+});
+
+describe("initials", () => {
+  it("takes the first two characters, uppercased, skipping underscores", async () => {
+    const { initials } = await import("@/components/storyline/AvatarButton");
+    expect(initials("GlassRockets")).toBe("GL");
+    expect(initials("_hoop_dreams")).toBe("HO");
   });
 });

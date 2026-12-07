@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/sonner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BalanceChip } from "@/components/storyline/BalanceChip";
-import { NameButton } from "@/components/storyline/NameButton";
+import { AvatarButton } from "@/components/storyline/AvatarButton";
 import { ClaimModal } from "@/components/storyline/ClaimModal";
 import { EmptyState } from "@/components/storyline/EmptyState";
 import { EndCard } from "@/components/storyline/EndCard";
@@ -126,10 +126,10 @@ function StorylineComponents() {
         </ul>
       </Section>
 
-      <Section title="NameButton, BalanceChip and StatTile">
+      <Section title="BalanceChip, AvatarButton and StatTile">
         <div className="flex flex-wrap gap-3">
-          <NameButton name="hoop_dreams_hoop_dream" />
           <BalanceChip balanceCents={10000} />
+          <AvatarButton name="hoop_dreams_hoop_dream" />
           <BalanceChip balanceCents={320} />
         </div>
         <div className="flex gap-3">
