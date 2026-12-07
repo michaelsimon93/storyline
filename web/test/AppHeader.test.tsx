@@ -62,7 +62,7 @@ describe("AppHeader balance after a pick (STO-17)", () => {
     let live: ReturnType<typeof useBalance> = null;
     const Grab = () => { live = useBalance(); return null; };
     render(<BalanceProvider serverCents={1250}><Grab /><AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} /></BalanceProvider>);
-    expect(screen.getByText("$12.50").closest("div")!).toBeInTheDocument();
+    expect(screen.getByText("$12.50")).toBeInTheDocument();
     act(() => live!.adjust(-500));
     expect(screen.getByText("$7.50")).toBeInTheDocument();
   });
