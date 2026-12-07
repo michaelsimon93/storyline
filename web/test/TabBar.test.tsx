@@ -11,16 +11,16 @@ describe("TabBar", () => {
     pathname.value = "/";
   });
 
-  it("shows the four tabs in order, each linking to its route", () => {
+  it("shows the three tabs in order, each linking to its route", () => {
     render(<TabBar />);
     const links = screen.getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Stories", "Picks", "List", "Leaders"]);
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/", "/picks", "/list", "/leaderboard"]);
+    expect(links.map((l) => l.textContent)).toEqual(["Stories", "Picks", "Leaders"]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/", "/picks", "/leaderboard"]);
   });
 
   it("gives every tab an icon, so the pill is not text alone", () => {
     const { container } = render(<TabBar />);
-    expect(container.querySelectorAll("a svg[aria-hidden='true']")).toHaveLength(4);
+    expect(container.querySelectorAll("a svg[aria-hidden='true']")).toHaveLength(3);
   });
 
   it("marks only the current tab", () => {
@@ -35,7 +35,8 @@ describe("isActiveTab", () => {
   it("matches Stories only on the root, not every path", () => {
     expect(isActiveTab("/", "/")).toBe(true);
     expect(isActiveTab("/picks", "/")).toBe(false);
-    expect(isActiveTab("/list/x", "/list")).toBe(true);
-    expect(isActiveTab("/listing", "/list")).toBe(false);
+    expect(isActiveTab("/list", "/")).toBe(true); // the List view is part of Stories
+    expect(isActiveTab("/listing", "/")).toBe(false);
+    expect(isActiveTab("/leaderboard/x", "/leaderboard")).toBe(true);
   });
 });

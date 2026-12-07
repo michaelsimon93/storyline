@@ -10,7 +10,6 @@ import { TABS, isActiveTab } from "@/lib/tabs";
 const ICONS: Record<string, string> = {
   "/": "M4 5h16v11H8l-4 4V5z", // speech bubble: the stories
   "/picks": "M5 12l4 4 10-10", // check: your picks
-  "/list": "M4 6h16M4 12h16M4 18h16", // rows
   "/leaderboard": "M6 20V10m6 10V4m6 16v-7", // bars
 };
 

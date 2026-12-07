@@ -197,7 +197,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 
 ### Half sheet and list view
 
-Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
+Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
 
 - **List row:** a mini card with a team-color gradient, a 48px number circle, a display-only price bar and a one-line blurb. The one-line blurb is a separate short blurb (about 48 characters).
 - **Half sheet:** opens when a row is tapped. About 74% of the screen height, `--radius-sheet` on the top corners, a grabber, `--scrim` behind (.62 over the list), glass surface. It holds the real `StoryCard`, and picks happen there.
@@ -220,7 +220,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 
 - **Say "storylines" or "stories," never "deck" or "pack."**
   - Screen header: "Storylines".
-  - Tabs: Stories · Picks · List · Leaders (STO-15; List and Leaders are "coming soon" in v1, §6).
+  - Tabs: Stories · Picks · Leaders (STO-15, changed in STO-171: List is the second view of Stories, not a tab; Leaders is "coming soon" in v1, §6).
   - CTAs: "Open today's stories".
 - **Keep the app sport-agnostic outside cards.** Say "game," "when the game starts" and "first game," not "tip-off," "NBA" or "court." Sport terms are fine inside a card (line, stat, blurb, status).
 - **Use prediction-market words, not betting words.** Say "pick," "YES/NO," "pays," "price." Never "bet," "wager," "odds," "over/under," "parlay," "cash."
@@ -251,8 +251,8 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 
 - **First open:** the welcome and name screen comes before any cards (STO-35).
 - **Header:** one row. The screen title on the left (26px, 800); on Stories, a date line above it (12px, 600, uppercase, 0.12em tracking, muted) showing the storyline day from the database (`storyline_today()`), e.g. "SAT, NOV 14". The storyline day and the calendar day match because the stories are for that day's games. On the right, a name and balance chip that opens the edit-name sheet: name (11px, muted) over balance (22px, display font), never cut short when it fits.
-- **Cards / List row (Stories):** under the header, a "Cards | List" pill switch on the left and "N of 10 picked" on the right. In v1 List goes to the same "List coming soon" screen as the List tab.
-- **Tab bar:** a floating glass pill, not a full-width bar: an 18px icon beside a label for each of the four tabs, the current one on `--surface-raised` with a gold icon.
+- **Cards / List row (Stories):** under the header, a "Cards | List" pill switch on the left and "N of 10 picked" on the right. In v1 List goes to the same "List coming soon" screen (`/list`); Stories stays the current tab there.
+- **Tab bar:** a floating glass pill, not a full-width bar: an 18px icon beside a label for each of the three tabs, the current one on `--surface-raised` with a gold icon.
 - **Width:** the app is one centered 390px column on any window; the card carousel shows its neighbors as a ~33px peek.
 - **Daily claim:**
   - On the first visit of the storyline day while the claim is available, a modal opens over the Stories screen. It shows a gold $10 coin, "Your daily $10", one line of copy, "Collect $10" and "Not now".
@@ -265,7 +265,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
   - Stat tiles (Record, Net total, Open), then **Tonight**, then **Settled**.
   - Each row: team-color avatar, player, "LINE · SIDE at N%" (or a status sub-line), status, and detail.
   - Row statuses match §3: live, upcoming ("pays $X"), result pending, Won, Lost, "Ruled out" (sub-line "$5 back when the game settles"; after the void, "Refunded"), "Didn't play · Refunded".
-- **List and Leaders tabs:** "Coming soon" screens only. The list view and its half sheet are designed (§3) but ship after v1.
+- **List view and Leaders tab:** "Coming soon" screens only. The list view and its half sheet are designed (§3) but ship after v1.
 
 ## 7. Accessibility minimums
 

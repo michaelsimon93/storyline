@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 // Why: the "Cards | List" switch and the "N of 10 picked" count sit in one row under the header (design.md §6).
-// In v1 List goes to the same "coming soon" screen as the List tab, so it is a real link, not a toggle.
+// In v1 List goes to the same "coming soon" screen as the old List tab did, so it is a real link, not a toggle.
 // The total is the slate size, so it follows the number of cards the day has, not a hard-coded 10.
 export function ViewSwitch({ picked, total }: { picked: number; total: number }) {
   const seg = "inline-flex min-h-11 items-center rounded-pill px-[18px] text-[13px] font-semibold";
