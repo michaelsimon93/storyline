@@ -2,6 +2,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { TabBar } from "@/components/TabBar";
 import { WelcomeScreen } from "@/components/storyline/WelcomeScreen";
 import { suggestName } from "@/lib/display-name";
+import { loadStorylineDay } from "@/lib/day";
 import { loadProfile } from "@/lib/load-profile";
 import { createProfileAction, renameAction } from "../actions";
 
@@ -11,15 +12,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const profile = await loadProfile();
   if (!profile) {
     return (
-      <main className="mx-auto max-w-md px-6 pt-[env(safe-area-inset-top)]">
+      <main className="mx-auto max-w-[390px] px-6 pt-[env(safe-area-inset-top)]">
         <WelcomeScreen suggestion={suggestName()} onSubmit={createProfileAction} />
       </main>
     );
   }
+  const day = await loadStorylineDay();
   return (
     <>
-      <main className="mx-auto max-w-md px-6 pt-[env(safe-area-inset-top)] pb-24">
-        <AppHeader name={profile.displayName} balanceCents={profile.balanceCents} onRename={renameAction} />
+      <main className="mx-auto max-w-[390px] px-6 pt-[env(safe-area-inset-top)] pb-28">
+        <AppHeader name={profile.displayName} balanceCents={profile.balanceCents} day={day} onRename={renameAction} />
         {children}
       </main>
       <TabBar />

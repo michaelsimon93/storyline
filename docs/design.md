@@ -67,7 +67,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
   - They are `teams.primary_color` and `teams.secondary_color` (#RRGGBB), written by ingest from the static 30-team table in `worker/src/domain/nbaTeams.ts`. ESPN is not a color source in v1.
   - **Text on a team color** comes from `textOnTeamColor(teamHex, lightInk, darkInk)` in `web/lib/team-contrast.ts`. The rule: use whichever of the light (`--text`) or dark (`--bg`) ink contrasts more with the team color. If neither reaches 5.6:1 (`TEAM_TEXT_TARGET`: the margin that keeps every team at 4.5:1 or better under the peak `--sheen`, STO-151; about 10 of the 60 colors), darken the team color in 4% steps until one does. Light colors never darken: the Lakers' gold (#FDB927) and the Jazz's yellow take dark text. The function returns the color to paint, the `tone` (`light` = `--text`, `dark` = `--bg`) and the ratio. Apply it to both primary and secondary wherever text sits on them, initials on the number disc included. It checks the flat team color under the text; the 5.6:1 margin covers the `--sheen`, and `web/test/StoryCard.test.tsx` measures the name band, number disc and initials disc with the sheen at full over the real 30-team table.
   - Tests check Lakers gold, Jazz yellow, Spurs silver, dark teams and a 216-color grid.
-- **Gold (`--reward`) is reserved** for the claim, the end card, the Wrap up chip, the brand bolt and the YES/NO divider (`--divider-idle` when idle). Never use it for a regular CTA.
+- **Gold (`--reward`) is reserved** for the claim, the end card, the Wrap up chip, the brand bolt, the YES/NO divider (`--divider-idle` when idle) and the current tab's icon in the tab bar. Never use it for a regular CTA.
 - **Picked emphasis uses `--yes-text` and `--no-text`.** No one-off blues or oranges (the canvas used #5E8CFF and #E0763A before the review).
 - **Regular primary buttons use `--yes`** (blue) with white text.
 
@@ -108,6 +108,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 |---|---|
 | `--shadow-card` | `0 18px 40px rgba(0,0,0,.55)` |
 | `--shadow-modal` | `0 24px 60px rgba(0,0,0,.6)` |
+| `--shadow-pill` | `0 8px 24px rgba(0,0,0,.45)` (the floating tab bar) |
 
 ### Glass
 
@@ -133,7 +134,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 1. **Foil frame:** 7px of team-color gradient, `--radius-card`, `--shadow-card`. Style A, "modern foil" (ADR-025). The `--sheen` overlay covers the whole card.
 2. **Art area (184px):**
    - Top row: the hook badge (bolt icon plus hook name) on the left; the status badge, or `#n/10` on Open cards, on the right.
-   - Center: the player's ESPN headshot. The fallback is a disc with the player's number in team colors, used when the URL is missing or the image fails to load. If the player has no number either (ESPN omits it for some new signings), the disc shows the player's initials. The headshot `<img>` uses `alt=""`, since the name band carries the name. No team logos in v1. *Initials fallback decided in STO-152 (option A).*
+   - Center: the player's ESPN headshot, inside a 96px ring disc (team secondary fill, a 4px ring in the name band's ink; Michael, Dec 7). The fallback is the same disc with the player's number in team colors, used when the URL is missing or the image fails to load. If the player has no number either (ESPN omits it for some new signings), the disc shows the player's initials. The headshot `<img>` uses `alt=""`, since the name band carries the name. No team logos in v1. *Initials fallback decided in STO-152 (option A).*
    - Bottom: the name band, with the player name (uppercase) on the left and `TEAM · POS` on the right.
 3. **Line row:** the stat and line ("25+ PTS") on the left; opponent and time ("vs BOS · 7:30 PM") on the right.
 4. **Stat row (optional):** in Live (v1.1) and Settled cards, for example "Finished with 31 PTS · needed 25".
@@ -196,7 +197,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 
 ### Half sheet and list view
 
-Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
+Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
 
 - **List row:** a mini card with a team-color gradient, a 48px number circle, a display-only price bar and a one-line blurb. The one-line blurb is a separate short blurb (about 48 characters).
 - **Half sheet:** opens when a row is tapped. About 74% of the screen height, `--radius-sheet` on the top corners, a grabber, `--scrim` behind (.62 over the list), glass surface. It holds the real `StoryCard`, and picks happen there.
@@ -219,7 +220,7 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 
 - **Say "storylines" or "stories," never "deck" or "pack."**
   - Screen header: "Storylines".
-  - Tabs: Stories · Picks · List · Leaders (STO-15; List and Leaders are "coming soon" in v1, §6).
+  - Tabs: Stories · Picks · Leaders (STO-15, changed in STO-171: List is the second view of Stories, not a tab; Leaders is "coming soon" in v1, §6).
   - CTAs: "Open today's stories".
 - **Keep the app sport-agnostic outside cards.** Say "game," "when the game starts" and "first game," not "tip-off," "NBA" or "court." Sport terms are fine inside a card (line, stat, blurb, status).
 - **Use prediction-market words, not betting words.** Say "pick," "YES/NO," "pays," "price." Never "bet," "wager," "odds," "over/under," "parlay," "cash."
@@ -249,19 +250,22 @@ Designed now, built after v1. The List tab stays "Coming soon" in v1 (§6).
 ## 6. Screens and flows (v1)
 
 - **First open:** the welcome and name screen comes before any cards (STO-35).
-- **Header:** the screen title on the left. On the right, a name and balance chip that opens the edit-name sheet.
+- **Header:** one row. The screen title on the left (26px, 800); on Stories, a date line above it (12px, 600, uppercase, 0.12em tracking, muted) showing the storyline day from the database (`storyline_today()`), e.g. "SAT, NOV 14". The storyline day and the calendar day match because the stories are for that day's games. On the right, a name and balance chip that opens the edit-name sheet: name (11px, muted) over balance (22px, display font), never cut short when it fits.
+- **Cards / List row (Stories):** under the header, a "Cards | List" pill switch on the left and "N of 10 picked" on the right. In v1 List goes to the same "List coming soon" screen (`/list`), which keeps the header and this row (List current) so you can switch back; Stories stays the current tab there.
+- **Tab bar:** a floating glass pill, not a full-width bar: an 18px icon beside a label for each of the three tabs, the current one on `--surface-raised` with a gold icon.
+- **Width:** the app is one centered 390px column on any window; the card carousel shows its neighbors as a ~33px peek.
 - **Daily claim:**
   - On the first visit of the storyline day while the claim is available, a modal opens over the Stories screen. It shows a gold $10 coin, "Your daily $10", one line of copy, "Collect $10" and "Not now".
   - It shows at most once per day.
   - **Claim strip:** while the claim is available, one slim strip sits under the header on every Stories screen: the card view, and the waiting, running-late and no-games screens. It is a single 44px button: a small gold coin, "Your daily $10 is ready", and a gold "Collect" chip, on `--reward-soft` with a `--reward-border` edge. It is always in the same place, with or without the modal, and the empty states don't carry their own claim box.
-  - Reserve the strip's height, or animate it away, so the screen doesn't jump when the user collects. It disappears once the claim is collected or expires.
+  - Reserve the strip's height, or animate it away, so the screen doesn't jump when the user collects. The Stories page no longer reserves it (STO-171), so STO-22 must make the room itself. It disappears once the claim is collected or expires.
   - "N of 10 picked" stays in the Cards/List row, whether or not the claim is available.
   - Collecting updates the balance in place and shows the toast.
 - **My Picks:**
   - Stat tiles (Record, Net total, Open), then **Tonight**, then **Settled**.
   - Each row: team-color avatar, player, "LINE · SIDE at N%" (or a status sub-line), status, and detail.
   - Row statuses match §3: live, upcoming ("pays $X"), result pending, Won, Lost, "Ruled out" (sub-line "$5 back when the game settles"; after the void, "Refunded"), "Didn't play · Refunded".
-- **List and Leaders tabs:** "Coming soon" screens only. The list view and its half sheet are designed (§3) but ship after v1.
+- **List view and Leaders tab:** "Coming soon" screens only. The list view and its half sheet are designed (§3) but ship after v1.
 
 ## 7. Accessibility minimums
 

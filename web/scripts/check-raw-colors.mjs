@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 export const ALLOWLIST = ["app/tokens.css", "lib/brand-colors.ts", "app/dev/components/sample-data.ts"];
 const SCAN_DIRS = ["app", "components", "lib"];
 const EXTENSIONS = /\.(css|tsx?|mjs|json)$/;
-const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|hwb)\(/g;
+const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|(?<![A-Za-z])(?:rgba?|hsla?|oklch|oklab|hwb)\(/g;
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {

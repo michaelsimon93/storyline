@@ -1,25 +1,39 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { BalanceChip } from "@/components/storyline/BalanceChip";
 import { EditNameSheet } from "@/components/storyline/EditNameSheet";
+import { formatDay } from "@/lib/day-format";
 import type { NameResult } from "@/lib/profile";
 
-// Why: the name and balance chip opens the edit-name sheet (design.md §6, STO-35). Screen titles stay in
-// each page for now; the card deck (STO-16) decides the final header layout.
+// Why: one row with the screen title on the left and the name and balance chip on the right (design.md §6).
+// The Stories screen's title lives here so it shares the row; the other tabs still title themselves in their
+// page until they are built. The chip opens the edit-name sheet (STO-35).
 export function AppHeader({
   name,
   balanceCents,
+  day,
   onRename,
 }: {
   name: string;
   balanceCents: number;
+  /** The storyline day ("2026-12-07"), or null when it couldn't be loaded: the date line shows on Stories only. */
+  day?: string | null;
   onRename: (name: string) => Promise<NameResult>;
 }) {
   const [open, setOpen] = useState(false);
+  const path = usePathname();
+  const onStories = path === "/" || path === "/list"; // List is the second view of Stories, so it keeps the title and date
   return (
-    <header className="flex justify-end pt-3">
-      <BalanceChip name={name} balanceCents={balanceCents} onClick={() => setOpen(true)} />
+    <header className="flex items-center justify-between gap-3 pt-3">
+      {onStories && (
+        <div>
+          {day && <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">{formatDay(day)}</p>}
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">Storylines</h1>
+        </div>
+      )}
+      <BalanceChip name={name} balanceCents={balanceCents} onClick={() => setOpen(true)} className="ml-auto" />
       <EditNameSheet open={open} onOpenChange={setOpen} currentName={name} onSubmit={onRename} />
     </header>
   );

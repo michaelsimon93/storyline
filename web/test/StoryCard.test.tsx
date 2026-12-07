@@ -134,11 +134,13 @@ describe("StoryCard art area (STO-152)", () => {
   const open = sample("open");
   const art = (over: Partial<typeof open.story>) => ({ ...open, story: { ...open.story, ...over } });
 
-  it("shows the headshot with empty alt when there is one", () => {
+  it("shows the headshot with empty alt inside the ring disc when there is one", () => {
     const { container } = render(<StoryCard {...art({ headshotUrl: "https://example.test/p.png" })} />);
     const img = container.querySelector("img")!;
     expect(img).toHaveAttribute("alt", "");
-    expect(screen.queryByTestId("art-disc")).toBeNull();
+    const disc = screen.getByTestId("art-disc");
+    expect(disc).toHaveAttribute("data-kind", "headshot");
+    expect(disc).toContainElement(img);
   });
 
   it("falls back to the number disc when the image fails to load", () => {

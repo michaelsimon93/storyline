@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/storyline/EmptyState";
+import { ViewSwitch } from "@/components/storyline/ViewSwitch";
 import { StoryDeck } from "@/components/storyline/StoryDeck";
 import { loadDeck } from "@/lib/load-deck";
 import { loadProfile } from "@/lib/load-profile";
@@ -12,12 +13,14 @@ export default async function CardsPage() {
   if (!(await loadProfile())) return null;
   const deck = await loadDeck();
   return (
-    <section className="pt-2">
-      <h1 className="pb-1 text-xl font-semibold">Storylines</h1>
+    <section>
       {deck.cards.length === 0 ? (
         <EmptyState variant="waiting" />
       ) : (
-        <StoryDeck deck={deck} />
+        <>
+          <ViewSwitch picked={deck.picksToday} total={deck.cards.length} />
+          <StoryDeck deck={deck} />
+        </>
       )}
     </section>
   );

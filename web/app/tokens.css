@@ -74,6 +74,7 @@
   /* Shadow */
   --shadow-card: 0 18px 40px rgba(0, 0, 0, 0.55);
   --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.6);
+  --shadow-pill: 0 8px 24px rgba(0, 0, 0, 0.45);
 
   /* Motion */
   --motion-fast: 150ms;
@@ -135,6 +136,7 @@
 
   --shadow-card: var(--shadow-card);
   --shadow-modal: var(--shadow-modal);
+  --shadow-pill: var(--shadow-pill);
 
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
