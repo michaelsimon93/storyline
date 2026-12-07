@@ -25,7 +25,10 @@ select
     when now() >= coalesce(c.locks_at, g.tip_off_at)               then 'locked'::card_state
     when c.is_out or m.status <> 'open'                            then 'out'::card_state
     else 'open'::card_state
-  end as state
+  end as state,
+  -- Our own market status (open | paused | closed | settled), so the UI can tell paused from closed
+  -- from settled; `state` folds all three into `out`. Last, because create or replace can only append.
+  m.status as market_status
 from cards c
 join games   g on g.id = c.game_id
 join markets m on m.id = c.market_id;

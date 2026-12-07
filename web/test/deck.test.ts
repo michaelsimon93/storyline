@@ -50,10 +50,11 @@ describe("buildDeck", () => {
         row({ id: "d", state: "out", is_out: false }),
         row({ id: "e", state: "locked" }),
         row({ id: "f", state: "settled" }),
+        row({ id: "g", state: "final_pending" }),
       ],
       players, teams, games,
     );
-    expect(deck.map((c) => c.state)).toEqual(["open", "price-delayed", "ruled-out", "paused", "locked", "locked"]);
+    expect(deck.map((c) => c.state)).toEqual(["open", "price-delayed", "ruled-out", "paused", "locked", "locked", "locked"]);
   });
 });
 
