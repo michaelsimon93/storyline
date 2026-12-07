@@ -110,7 +110,7 @@ describe("StoryCard states (design.md §3)", () => {
     "%s: the top row holds only the hook, and the tip-off time shows once (in the line row)",
     (name) => {
       const { container } = render(<StoryCard {...sample(name)} />);
-      const top = container.querySelector("article .flex.items-start.justify-between")!;
+      const top = screen.getByTestId("art-top-row");
       expect(top.textContent).toBe(STORY.hook);
       expect(container.querySelector("article")!.textContent!.match(/7:30 PM/g)).toHaveLength(1);
     },
