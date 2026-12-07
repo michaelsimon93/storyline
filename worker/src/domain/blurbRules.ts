@@ -20,8 +20,8 @@ const BANNED = new RegExp(`\\b(?:${BANNED_WORDS.join("|")})(?:s|es|ed|ing)?\\b`,
 /** Phrases that read as AI filler (STO-149, design.md "Blurb voice"). The labels are printed in blurb-style-guide.md under "Banned phrases"; a test keeps the two together.
  *  "Tonight," is banned as a sentence opener only: "the Bulls tonight, with his line at two" is ordinary speech. */
 export const BANNED_PHRASES: readonly { label: string; re: RegExp }[] = [
-  { label: "Tonight,", re: /(?:^|[.!?]\s+)tonight,/iu },
-  { label: "buckle up", re: /\bbuckle up\b/iu },
+  { label: "Tonight,", re: /(?:^|[.!?]\s+|["“‘(\[])tonight,/iu },
+  { label: "buckle up", re: /\bbuckl(?:e|ed|es|ing)[\s-]+up\b/iu },
 ];
 /** An em dash. The guide asks for a comma, a period or a colon instead. (Lists of three are in the prompt only: a code check would reject honest sentences.) */
 const EM_DASH = /\u2014/u;
@@ -132,6 +132,7 @@ export function checkBlurbs(input: BlurbInput, output: unknown, rules: BlurbRule
     const word = BANNED.exec(text);
     if (word) add("banned_word", `${label}: "${word[0]}" is betting language; this is a fan story, not betting advice`);
     for (const p of BANNED_PHRASES) if (p.re.test(text)) add("banned_phrase", `${label}: "${p.label}" reads as filler; rewrite it so it sounds like a friend, not a robot`);
+    if ((text.match(/!/gu) ?? []).length > 1) add("banned_phrase", `${label}: at most one exclamation mark`);
     if (EM_DASH.test(text)) add("banned_phrase", `${label}: no em dashes; use a comma, a period or a colon`);
 
     // Citations. Only what this story's writer was shown can be cited: that single rule covers an invented id, another story's,

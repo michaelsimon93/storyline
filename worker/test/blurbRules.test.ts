@@ -40,8 +40,8 @@ test("length counts characters the way the database does (code points), not UTF-
   assert.deepEqual(kinds(input(story("1")), answer({ storyId: "1", blurb: "🔥".repeat(201), signalIds: [1] })), ["length"]);
 });
 
-test("AI filler is rejected: em dashes, a sentence that opens with \"Tonight,\", and \"buckle up\"; \"tonight,\" inside a sentence is ordinary speech", () => {
-  const bad = ["Hield is hot \u2014 and the line is four.", "Hield is hot. Tonight, he faces Toronto.", "Tonight, Hield faces Toronto.", "Hield is hot, so BUCKLE UP for this one."];
+test("AI filler is rejected: em dashes, a sentence that opens with \"Tonight,\", \"buckle up\" in any form, and a second exclamation mark; \"tonight,\" inside a sentence is ordinary speech", () => {
+  const bad = ["Hield is hot \u2014 and the line is four.", "Hield is hot. Tonight, he faces Toronto.", "Tonight, Hield faces Toronto.", "Hield is hot, so BUCKLE UP for this one.", "Hield is hot, so buckled up and ready.", "He said \"Tonight, Hield is hot.\"", "Hield is hot! The Bulls are not! Run."];
   for (const blurb of bad) assert.deepEqual(kinds(input(story("1")), answer({ storyId: "1", blurb, signalIds: [1] })), ["banned_phrase"], blurb);
   ok(input(story("1")), answer({ storyId: "1", blurb: "Hield is hot and the Bulls see him tonight, with his line at four. A hyphen-ated word, an en dash 4\u20135 and a colon: all fine.", signalIds: [1] }));
 });
