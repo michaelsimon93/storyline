@@ -166,3 +166,17 @@ test("teamColors fails for a team that isn't in the table, so ingest can't write
   assert.throws(() => teamColors("XXX"), /Unknown team/);
   assert.deepEqual(teamColors("LAL"), { primary: "#552583", secondary: "#FDB927" });
 });
+
+test("only a finalized market with a result we know is final; everything else pays nothing", async () => {
+  const { marketOutcome } = await import("../src/domain/kalshiParse.js");
+  for (const result of ["yes", "no", "scalar"] as const) assert.deepEqual(marketOutcome({ status: "finalized", result }), { kind: "final", result });
+  assert.deepEqual(marketOutcome({ status: "settled", result: "yes" }), { kind: "final", result: "yes" }, "some listings say settled");
+  // A result can show before it is final and be disputed or amended: wait.
+  for (const status of ["active", "closed", "determined", "disputed", "amended", "inactive", "halted_for_review"]) {
+    assert.deepEqual(marketOutcome({ status, result: "yes" }), { kind: "pending", status });
+  }
+  // Finalized but not something we can pay: never guess.
+  for (const result of ["", "voided", "YES", "Yes", " yes", "void"]) assert.deepEqual(marketOutcome({ status: "finalized", result }), { kind: "unrecognised", result });
+  assert.deepEqual(marketOutcome({ status: "finalized" }), { kind: "unrecognised", result: "" }, "no result field at all");
+  assert.deepEqual(marketOutcome({ status: "finalized", result: null }), { kind: "unrecognised", result: "" });
+});

@@ -80,6 +80,12 @@ const INGEST_WATCH_SPEC = {
   ingestFailAlertMinutes: { key: "ingest_fail_alert_minutes", type: "int" },
 } as const;
 
+// The settlement job's settings (STO-13), loaded by its own job only, like the specs above (STO-106).
+const SETTLEMENT_SPEC = {
+  settlementAlertRepeatMinutes: { key: "settlement_alert_repeat_minutes", type: "int" },
+  settlementStuckAfterMinutes:  { key: "settlement_stuck_after_minutes",  type: "int" },
+} as const;
+
 type SpecShape = Record<string, { key: string; type: "int" | "string" }>;
 type Typed<S extends SpecShape> = { [K in keyof S]: S[K]["type"] extends "int" ? number : string };
 
@@ -89,6 +95,7 @@ export type CurationConfig = Typed<typeof CURATION_SPEC>;
 export type XConfig = Typed<typeof X_SPEC>;
 
 export type IngestWatchConfig = Typed<typeof INGEST_WATCH_SPEC>;
+export type SettlementConfig = Typed<typeof SETTLEMENT_SPEC>;
 
 export class ConfigError extends Error {
   /** One entry per bad setting, e.g. `missing story_score_max`, so an alert can name each key without parsing the message. */
@@ -170,4 +177,12 @@ export async function loadIngestWatchConfig(db: Db): Promise<IngestWatchConfig> 
   const keys = Object.values(INGEST_WATCH_SPEC).map((s) => s.key);
   const { rows } = await db.query<{ key: string; value: unknown }>(`select key, value from app_config where key = any($1::text[])`, [keys]);
   return parseIngestWatchConfig(rows);
+}
+
+export const parseSettlementConfig = (rows: { key: string; value: unknown }[]): SettlementConfig => parseSpec(SETTLEMENT_SPEC, rows);
+
+export async function loadSettlementConfig(db: Db): Promise<SettlementConfig> {
+  const keys = Object.values(SETTLEMENT_SPEC).map((s) => s.key);
+  const { rows } = await db.query<{ key: string; value: unknown }>(`select key, value from app_config where key = any($1::text[])`, [keys]);
+  return parseSettlementConfig(rows);
 }

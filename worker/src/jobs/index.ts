@@ -3,7 +3,7 @@
 
 import type { Config } from "../lib/config.js";
 import type { TestFeed } from "../lib/testFeed.js";
-import { ingestSummaryText, storySummaryMessages } from "../lib/feedText.js";
+import { ingestSummaryText, settlementSummaryText, storySummaryMessages } from "../lib/feedText.js";
 import type { Job, Scheduled } from "../scheduler.js";
 import type { Db } from "../lib/db.js";
 import { loadOptionalSchedules } from "../lib/jobSchedules.js";
@@ -18,6 +18,7 @@ import { xSummaryMessages } from "../lib/xText.js";
 import { runStories, JOB as STORY_JOB } from "./stories.js";
 import { runCuration, JOB as CURATE_JOB } from "./curate.js";
 import { postCuration } from "../lib/curationText.js";
+import { runSettlement, JOB as SETTLE_JOB } from "./settle.js";
 import { runPublish, JOB as PUBLISH_JOB } from "./publish.js";
 import { postPublish } from "../lib/publishText.js";
 import type { CurationRequest } from "../sources/curate.js";
@@ -168,9 +169,30 @@ export function afterStory(inner: Job, alert: Alert, date?: string): Job {
   };
 }
 
+/**
+ * Settlement (STO-13): result picks from Kalshi, then say what settled in #testing. Scheduled through its own tolerant loader;
+ * by hand: `npm run job -- settle`. Stuck markets alert from inside the run and never fail it.
+ */
+export function settleJob(alert: Alert, feed: TestFeed, date?: string): Job {
+  return {
+    name: SETTLE_JOB,
+    run: async (db) => {
+      const r = await runSettlement(db, { alert, date });
+      // The run is already recorded ok: nothing about the test feed may fail it (STO-40).
+      try {
+        const text = settlementSummaryText(r);
+        if (text) await feed.post(text);
+      } catch (err) {
+        console.error(`test feed: could not post settlement summary: ${err instanceof Error ? err.message : err}`);
+      }
+      return r;
+    },
+  };
+}
+
 /** Jobs that run only when asked (`npm run job -- <name>`), not on a schedule. */
 export function onDemandJobs(feed: TestFeed, alert: Alert): Job[] {
-  return [ingestWatchJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed)];
+  return [ingestWatchJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed)];
 }
 
 export function scheduledJobs(config: Config, feed: TestFeed, alert: Alert): Scheduled[] {
@@ -181,7 +203,7 @@ export function scheduledJobs(config: Config, feed: TestFeed, alert: Alert): Sch
   ];
 }
 
-/** The X search, story, curate and publish steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
+/** The X search, story, curate, publish and settlement steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
 export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert): Promise<Scheduled[]> {
   return loadOptionalSchedules(db, alert, [
     { key: "ingest_watch_schedule_et", job: ingestWatchJob(alert) },
@@ -189,5 +211,6 @@ export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert): Pro
     { key: "story_schedule_et", job: storyJob(alert, feed) },
     { key: "curate_schedule_et", job: afterStory(curateJob(alert, feed), alert) },
     { key: "publish_schedule_et", job: publishJob(alert, feed) },
+    { key: "settlement_schedule_et", job: settleJob(alert, feed) },
   ]);
 }
