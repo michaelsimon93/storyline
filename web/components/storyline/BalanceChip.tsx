@@ -20,7 +20,7 @@ export function BalanceChip({
       onClick={onClick}
       aria-label={`${name}, balance ${formatBalance(balanceCents)}. Edit name`}
       className={cn(
-        "inline-flex min-h-11 min-w-32 flex-col items-start justify-center rounded-pill border border-border bg-surface-2 px-5 py-1 leading-tight text-text hover:bg-surface-raised",
+        "inline-flex min-h-12 min-w-24 flex-col items-start justify-center rounded-pill border border-border bg-surface-2 px-4 py-1 leading-tight text-text hover:bg-surface-raised",
         className,
       )}
     >
