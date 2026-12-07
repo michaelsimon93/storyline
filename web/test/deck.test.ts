@@ -11,7 +11,7 @@ const NOW = Date.parse("2026-12-07T20:00:30Z");
 const ctx = (over: Partial<DeckContext> = {}): DeckContext => ({ nowMs: NOW, maxPriceAgeSeconds: 120, picks: [], ...over });
 const row = (over: Partial<FeedRow> = {}): FeedRow => ({
   id: "c1", market_id: "m1", result: null, market_status: "open", sort_key: 1, subject: "player", player_id: "p1", team_id: 1, game_id: "g1", blurb: "Blurb",
-  is_out: false, storyline_type: "hot_streak", tip_off_at: "2026-12-08T00:30:00Z", state: "open", market_title: "Jayson Tatum: 25+ points",
+  is_out: false, storyline_type: "hot_streak", tip_off_at: "2026-12-08T00:30:00Z", lock_at: "2026-12-08T00:30:00Z", state: "open", market_title: "Jayson Tatum: 25+ points",
   stat: "points", strike: 25, yes_ask_cents: 58, no_ask_cents: 42, prices_updated_at: "2026-12-07T20:00:00Z", ...over,
 });
 
@@ -61,7 +61,7 @@ describe("buildDeck", () => {
 });
 
 const facts = (over: Partial<CardFacts> = {}): CardFacts => ({
-  feedState: "open", isOut: false, yesCents: 58, noCents: 42, pricesUpdatedAt: "2026-12-07T20:00:00Z",
+  feedState: "open", lockAt: "2026-12-08T00:30:00Z", isOut: false, yesCents: 58, noCents: 42, pricesUpdatedAt: "2026-12-07T20:00:00Z",
   marketStatus: "open", result: null, pick: null, ...over,
 });
 const pick = (over: Partial<PickRow> = {}): PickRow => ({ card_id: "c1", side: "yes", price_cents: 58, stake_cents: 500, status: "open", ...over });
@@ -84,6 +84,18 @@ describe("resolveState: a price older than max_price_age_seconds (STO-160)", () 
   });
   it("age only matters on open cards: a locked card with an old price stays Locked", () => {
     expect(state(facts({ feedState: "locked" }), Date.parse("2026-12-07T23:00:00Z"))).toBe("locked");
+  });
+});
+
+describe("resolveState: tip-off", () => {
+  const lockAt = "2026-12-07T20:05:00Z";
+  it("an open or paused card is Locked from its lock time, whatever the feed said at load", () => {
+    expect(state(facts({ lockAt, pricesUpdatedAt: "2026-12-07T20:04:50Z" }), Date.parse("2026-12-07T20:04:59Z"))).toBe("open");
+    expect(state(facts({ lockAt }), Date.parse("2026-12-07T20:05:00Z"))).toBe("locked");
+    expect(state(facts({ lockAt, feedState: "out", isOut: true }), Date.parse("2026-12-07T20:05:00Z"))).toBe("locked");
+  });
+  it("beats Price delayed: a card past tip-off with an old price reads Locked", () => {
+    expect(state(facts({ lockAt }), Date.parse("2026-12-07T21:00:00Z"))).toBe("locked");
   });
 });
 

@@ -131,7 +131,7 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
         </p>
       );
     case "final-no-pick":
-      return <p className={cn(muted, "text-void")}>Final · {p.settlement.hit.toUpperCase()} hit</p>;
+      return <p className={cn(muted, "text-void")}>Final · {p.settlement.hit.toUpperCase()} hit. You didn't pick this one.</p>;
   }
 }
 

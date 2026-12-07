@@ -18,6 +18,8 @@ export interface FeedRow {
   blurb: string;
   storyline_type: string;
   tip_off_at: string;
+  /** The card's own lock time, else the game's tip-off (card_feed.lock_at). */
+  lock_at: string;
   is_out: boolean;
   state: "open" | "out" | "locked" | "live" | "settled" | "final_pending";
   market_title: string;
@@ -42,6 +44,7 @@ export type DeckState =
 /** What the state depends on. The server builds it from card_feed; the browser patches it from Realtime and re-resolves as time passes. */
 export interface CardFacts {
   feedState: FeedRow["state"];
+  lockAt: string;
   isOut: boolean;
   yesCents: number | null;
   noCents: number | null;
@@ -101,6 +104,9 @@ export function tipoffLabel(iso: string): string {
  */
 export function resolveState(f: CardFacts, nowMs: number, maxPriceAgeSeconds: number): { state: DeckState; hit: Side | null } {
   const none = { hit: null };
+  // card_feed can't know the browser's "now": a card open at 6:59 must read Locked at 7:00 without a refresh.
+  // place_pick rejects the pick either way (STO-33 ui-reviewer).
+  if ((f.feedState === "open" || f.feedState === "out") && nowMs >= Date.parse(f.lockAt)) return { state: "locked", ...none };
   switch (f.feedState) {
     case "open": {
       const age = f.pricesUpdatedAt === null ? Infinity : nowMs - Date.parse(f.pricesUpdatedAt);
@@ -190,6 +196,7 @@ export function buildDeck(
       const pickRow = pickByCard.get(row.id) ?? null;
       const facts: CardFacts = {
         feedState: row.state,
+        lockAt: row.lock_at,
         isOut: row.is_out,
         yesCents: row.yes_ask_cents,
         noCents: row.no_ask_cents,

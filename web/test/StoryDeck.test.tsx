@@ -47,7 +47,7 @@ vi.mock("embla-carousel-react", () => ({ default: () => [() => {}, embla] }));
 
 const NOW = Date.parse("2026-12-07T20:00:30Z");
 const FACTS: CardFacts = {
-  feedState: "open", isOut: false, yesCents: 58, noCents: 42, pricesUpdatedAt: "2026-12-07T20:00:00Z",
+  feedState: "open", lockAt: "2026-12-08T00:30:00Z", isOut: false, yesCents: 58, noCents: 42, pricesUpdatedAt: "2026-12-07T20:00:00Z",
   marketStatus: "open", result: null, pick: null,
 };
 const card = (n: number, over: Partial<CardFacts> = {}): DeckCard => {
@@ -159,7 +159,7 @@ describe("StoryDeck: every state a card can reach", () => {
     ["settled, won", { feedState: "settled", result: "yes", pick }, "won", /WON · \$8\.62 paid/],
     ["settled, lost", { feedState: "settled", result: "no", pick }, "lost", /LOST · \$5\.00/],
     ["settled, void", { feedState: "settled", result: "scalar", pick: { ...pick, status: "void" } }, "void", /refunded/],
-    ["settled, no pick (state 11)", { feedState: "settled", result: "yes" }, "final-no-pick", /Final · YES hit/],
+    ["settled, no pick (state 11)", { feedState: "settled", result: "yes" }, "final-no-pick", /Final · YES hit\. You didn't pick this one\./],
   ] as const)("%s", (_n, over, want, footer) => {
     const d = deck(1);
     d.cards[0] = card(1, over as Partial<CardFacts>);
@@ -227,6 +227,25 @@ describe("StoryDeck: live prices (STO-33)", () => {
     act(() => rt.onStatus!("SUBSCRIBED"));
     expect(refresh).toHaveBeenCalledTimes(1);
     act(() => rt.onStatus!("SUBSCRIBED"));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("an open card turns Locked at tip-off without a refresh", () => {
+    vi.useFakeTimers();
+    const d = deck(1);
+    d.cards[0] = card(1, { lockAt: "2026-12-07T20:01:00Z" }); // 30s after load
+    const { container } = render(<StoryDeck deck={d} />);
+    expect(states(container)).toEqual(["open"]);
+    act(() => { vi.advanceTimersByTime(35_000); });
+    expect(states(container)).toEqual(["locked"]);
+    expect(container.querySelectorAll("article button:not([disabled])")).toHaveLength(0);
+  });
+
+  it("a market's status change asks for one refresh, not one per later price tick", () => {
+    render(<StoryDeck deck={deck(1)} />);
+    update({ status: "paused" });
+    update({ status: "paused", yes_ask_cents: 62 });
+    update({ status: "paused", yes_ask_cents: 63 });
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 

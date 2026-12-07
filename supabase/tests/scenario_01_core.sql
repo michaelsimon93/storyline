@@ -201,7 +201,7 @@ reset role;
 set role authenticated; select as_user('11111111-1111-1111-1111-111111111111');
 select t_eq('web deck: today and the stake are readable', (select storyline_today() is not null and count(*) = 1 from app_config where key = 'pick_stake_cents'), true);
 select t_eq('web deck: the stale-price limit is readable by the app', (select count(*) = 1 from app_config where key = 'max_price_age_seconds'), true);
-select t_eq('web deck: card_feed columns', (select count(*) >= 0 from (select id, market_id, sort_key, subject, is_out, player_id, team_id, game_id, blurb, storyline_type, tip_off_at, state, market_title, stat, strike, yes_ask_cents, no_ask_cents, prices_updated_at, result, market_status, slate_date, placement from card_feed) x), true);
+select t_eq('web deck: card_feed columns', (select count(*) >= 0 from (select id, market_id, sort_key, subject, is_out, player_id, team_id, game_id, blurb, storyline_type, tip_off_at, lock_at, state, market_title, stat, strike, yes_ask_cents, no_ask_cents, prices_updated_at, result, market_status, slate_date, placement from card_feed) x), true);
 select t_eq('web deck: players columns', (select count(*) >= 0 from (select id, full_name, headshot_url, jersey_number from players) x), true);
 select t_eq('web deck: teams columns', (select count(*) >= 0 from (select id, abbr, primary_color, secondary_color from teams) x), true);
 select t_eq('web deck: games columns', (select count(*) >= 0 from (select id, home_team_id, away_team_id from games) x), true);

@@ -20,7 +20,7 @@ export interface LoadedDeck {
 // Why exported: test/load-deck-columns.test.ts checks these against the SQL read-contract in
 // supabase/tests/scenario_01_core.sql, so a column edit here can't drift from what that test proves exists (STO-161).
 export const COLUMNS = {
-  card_feed: "id, market_id, sort_key, subject, is_out, player_id, team_id, game_id, blurb, storyline_type, tip_off_at, state, market_title, stat, strike, yes_ask_cents, no_ask_cents, prices_updated_at, result, market_status",
+  card_feed: "id, market_id, sort_key, subject, is_out, player_id, team_id, game_id, blurb, storyline_type, tip_off_at, lock_at, state, market_title, stat, strike, yes_ask_cents, no_ask_cents, prices_updated_at, result, market_status",
   players: "id, full_name, headshot_url, jersey_number",
   teams: "id, abbr, primary_color, secondary_color",
   games: "id, home_team_id, away_team_id",

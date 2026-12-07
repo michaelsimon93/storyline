@@ -28,7 +28,7 @@ describe("StoryCard states (design.md §3)", () => {
     ["lost", "Final", "LOST · $5.00"],
     ["void (didn't play)", "Void", "Didn't play · $5.00 refunded"],
     ["void (ruled out)", "Ruled out", "Ruled out · refunded"],
-    ["final-no-pick", "Final", "Final · YES hit"],
+    ["final-no-pick", "Final", "Final · YES hit. You didn't pick this one."],
     ["live (v1.1)", "●Live · Q3", "Your YES at 58% · now 71%"],
   ])("%s shows badge %s and footer %s", (name, badge, text) => {
     const { container } = render(<StoryCard {...sample(name)} />);
@@ -61,6 +61,14 @@ describe("StoryCard states (design.md §3)", () => {
     expect(buttons.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent!.includes("YES") ? "yes" : "no")).toEqual(pressed ? [pressed] : []);
     expect(/\d+%/.test(buttons.map((b) => b.textContent).join(" "))).toBe(prices);
     expect(container.querySelector("article > div > div:last-child > div:last-child > p")!.className).toContain(cls);
+  });
+
+  it.each([
+    ["locked (no pick)", "dimmed"], ["final-no-pick", "dimmed"], ["locked (picked)", "picked"], ["final-pending", "picked"],
+    ["won", "picked"], ["ruled-out (no pick)", "disabled"], ["paused", "disabled"], ["price-delayed", "disabled"], ["open", "open"],
+  ])("%s pick buttons are in %s mode", (name, mode) => {
+    const { container } = render(<StoryCard {...sample(name)} />);
+    expect(container.querySelector("[data-mode]")!.getAttribute("data-mode")).toBe(mode);
   });
 
   it("a locked card with no pick is dimmed, and one with a pick is not", () => {

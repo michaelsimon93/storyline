@@ -168,7 +168,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 | **Won** | Settled, and the pick won | "Final" | As in Locked, without prices | "WON · $8.62 paid" in `--win`, 16px |
 | **Lost** | Settled, and the pick lost | "Final" | As in Locked, without prices | "LOST · $5.00" in `--loss`, 16px |
 | **Void** | Settled void (Kalshi `scalar`) | "Void", or "Ruled out" if ESPN listed him Out before tip-off | Disabled; card in grayscale | "Didn't play · $5.00 refunded" or "Ruled out · refunded" |
-| **Final, no pick** | Settled, and the user didn't pick | "Final" | Disabled, without prices | "Final · YES hit" or "Final · NO hit", in `--void` |
+| **Final, no pick** | Settled, and the user didn't pick | "Final" | Disabled, without prices | "Final · YES hit. You didn't pick this one." (or NO), in `--void` |
 | **Live** *(v1.1)* | Game in progress | "● Live · Q3" | As in Locked | As in Locked, plus the stat row "18 PTS so far · needs 7 more" |
 
 - **Loading:** a card-shaped skeleton (same frame and size) in `--surface` and `--surface-2` blocks. No spinner. Static under reduced motion.
