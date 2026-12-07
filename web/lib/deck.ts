@@ -1,4 +1,5 @@
-import type { CardStory } from "@/components/storyline/StoryCard";
+import type { CardPick, CardStory } from "@/components/storyline/StoryCard";
+import type { Side } from "@/components/storyline/PickButtons";
 import { FALLBACK_TEAM_PRIMARY, FALLBACK_TEAM_SECONDARY } from "@/lib/brand-colors";
 
 // Why: one pure function turns database rows into what the cards show, so the rules (stat labels, opponent,
@@ -8,6 +9,7 @@ import { FALLBACK_TEAM_PRIMARY, FALLBACK_TEAM_SECONDARY } from "@/lib/brand-colo
 
 export interface FeedRow {
   id: string;
+  market_id: string;
   sort_key: number;
   subject: "player" | "team" | "game";
   player_id: string | null;
@@ -24,17 +26,42 @@ export interface FeedRow {
   yes_ask_cents: number | null;
   no_ask_cents: number | null;
   prices_updated_at: string | null;
+  result: "yes" | "no" | "scalar" | null;
+  market_status: "open" | "paused" | "closed" | "settled";
 }
+/** The user's own pick on a card (RLS scopes picks to them). `void` rows are kept: a voided pick is how a Void card is told from "no pick". */
+export interface PickRow { card_id: string; side: Side; price_cents: number; stake_cents: number; status: "open" | "won" | "lost" | "void" }
 export interface PlayerRow { id: string; full_name: string; headshot_url: string | null; jersey_number: string | null }
 export interface TeamRow { id: number; abbr: string; primary_color: string | null; secondary_color: string | null }
 export interface GameRow { id: string; home_team_id: number; away_team_id: number }
 
+/** Every state the deck can show. Picked (open + pick) and Out of funds are STO-17's, Live is v1.1 (STO-23). */
+export type DeckState =
+  | "open" | "price-delayed" | "ruled-out" | "paused" | "locked" | "final-pending" | "won" | "lost" | "void" | "final-no-pick";
+
+/** What the state depends on. The server builds it from card_feed; the browser patches it from Realtime and re-resolves as time passes. */
+export interface CardFacts {
+  feedState: FeedRow["state"];
+  isOut: boolean;
+  yesCents: number | null;
+  noCents: number | null;
+  pricesUpdatedAt: string | null;
+  marketStatus: FeedRow["market_status"];
+  result: FeedRow["result"];
+  pick: PickRow | null;
+}
+
 export interface DeckCard {
   id: string;
+  /** Realtime filters on this: the card's price lives on its market row. */
+  marketId: string;
   story: CardStory;
-  /** The state the card shows. Only the ones the feed can tell apart: STO-33 adds the rest (settled, picked...). */
-  state: "open" | "price-delayed" | "ruled-out" | "paused" | "locked";
+  state: DeckState;
   prices: { yesCents: number; noCents: number } | null;
+  pick: CardPick | null;
+  /** Which way a settled market went; only set on Final, no pick. */
+  hit: Side | null;
+  facts: CardFacts;
 }
 
 const STAT_LABEL: Record<string, string> = { points: "PTS", rebounds: "REB", assists: "AST", threes: "3PM" };
@@ -66,15 +93,74 @@ export function tipoffLabel(iso: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }
 
+/**
+ * The one place a card's state is decided (spec §4, design.md §3). Pure, so the browser can run it again as the
+ * clock moves and as Realtime patches arrive, and get the same answer the server gave.
+ * Why the age check lives here and not in SQL: card_feed can't know the browser's "now" (a price goes stale while
+ * the page sits open), and place_pick enforces the same limit, so a stale screen can't place a pick (STO-41, STO-160).
+ */
+export function resolveState(f: CardFacts, nowMs: number, maxPriceAgeSeconds: number): { state: DeckState; hit: Side | null } {
+  const none = { hit: null };
+  switch (f.feedState) {
+    case "open": {
+      const age = f.pricesUpdatedAt === null ? Infinity : nowMs - Date.parse(f.pricesUpdatedAt);
+      const fresh = f.yesCents !== null && f.noCents !== null && age <= maxPriceAgeSeconds * 1000;
+      return { state: fresh ? "open" : "price-delayed", ...none };
+    }
+    // card_feed's `out` covers an ESPN Out and a market that isn't trading; design §3 words them differently.
+    case "out": return { state: f.isOut ? "ruled-out" : "paused", ...none };
+    case "final_pending": return { state: "final-pending", ...none };
+    case "settled": {
+      if (f.pick) {
+        // The settlement job writes pick.status; until it has run, Kalshi's result decides, by the same rule.
+        const st = f.pick.status !== "open" ? f.pick.status : f.result === "scalar" ? "void" : f.result === f.pick.side ? "won" : f.result ? "lost" : "open";
+        if (st === "won" || st === "lost" || st === "void") return { state: st, ...none };
+        return { state: "locked", ...none };
+      }
+      // A market that voided has no side to show ("Final · YES hit"), so a no-pick user sees Locked.
+      if (f.result === "yes" || f.result === "no") return { state: "final-no-pick", hit: f.result };
+      return { state: "locked", ...none };
+    }
+    // locked, and live (v1 shows Locked; the live stat row is STO-23).
+    default: return { state: "locked", ...none };
+  }
+}
+
+/** The parts of a card that change with the facts: its state, prices and pick. */
+export function cardView(f: CardFacts, nowMs: number, maxPriceAgeSeconds: number): Pick<DeckCard, "state" | "prices" | "pick" | "hit"> {
+  const { state, hit } = resolveState(f, nowMs, maxPriceAgeSeconds);
+  const hasPrices = f.yesCents !== null && f.noCents !== null;
+  return {
+    state,
+    hit,
+    prices: hasPrices ? { yesCents: f.yesCents!, noCents: f.noCents! } : null,
+    // A void row only counts on a Void card; elsewhere it is a refunded pick that was reissued or never mattered.
+    pick: f.pick && (f.pick.status !== "void" || state === "void") ? { side: f.pick.side, priceCents: f.pick.price_cents } : null,
+  };
+}
+
+export interface DeckContext {
+  nowMs: number;
+  maxPriceAgeSeconds: number;
+  picks: PickRow[];
+}
+
 export function buildDeck(
   feed: FeedRow[],
   players: PlayerRow[],
   teams: TeamRow[],
   games: GameRow[],
+  ctx: DeckContext,
 ): DeckCard[] {
   const playerById = new Map(players.map((p) => [p.id, p]));
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const gameById = new Map(games.map((g) => [g.id, g]));
+  // A voided free trade can be reissued, so a card may have a void row and a live one: the live one is the pick.
+  const pickByCard = new Map<string, PickRow>();
+  for (const p of ctx.picks) {
+    const have = pickByCard.get(p.card_id);
+    if (!have || have.status === "void") pickByCard.set(p.card_id, p);
+  }
 
   return [...feed]
     .sort((a, b) => a.sort_key - b.sort_key)
@@ -101,20 +187,17 @@ export function buildDeck(
         tipoffLabel: `${tip} ET`,
         blurb: row.blurb,
       };
-      const hasPrices = row.yes_ask_cents !== null && row.no_ask_cents !== null;
-      // A stale price (older than max_price_age_seconds) should also read as price-delayed. The setting is now
-      // readable by the app (STO-41); the UI that uses it is STO-160. place_pick enforces it either way.
-      // Why: card_feed's `out` covers ESPN Out (is_out) and a market that isn't trading; design §3 words them differently.
-      // Settled, live and final_pending cards show Locked for now (STO-33).
-      const state: DeckCard["state"] =
-        row.state === "open" ? (hasPrices ? "open" : "price-delayed")
-        : row.state === "out" ? (row.is_out ? "ruled-out" : "paused")
-        : "locked";
-      return {
-        id: row.id,
-        story,
-        state,
-        prices: hasPrices ? { yesCents: row.yes_ask_cents!, noCents: row.no_ask_cents! } : null,
+      const pickRow = pickByCard.get(row.id) ?? null;
+      const facts: CardFacts = {
+        feedState: row.state,
+        isOut: row.is_out,
+        yesCents: row.yes_ask_cents,
+        noCents: row.no_ask_cents,
+        pricesUpdatedAt: row.prices_updated_at,
+        marketStatus: row.market_status,
+        result: row.result,
+        pick: pickRow,
       };
+      return { id: row.id, marketId: row.market_id, story, facts, ...cardView(facts, ctx.nowMs, ctx.maxPriceAgeSeconds) };
     });
 }

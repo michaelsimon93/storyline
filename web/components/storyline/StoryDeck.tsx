@@ -3,11 +3,13 @@
 import * as React from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { useRouter } from "next/navigation";
+import { cardView, type DeckCard } from "@/lib/deck";
+import { useLivePrices, type MarketPatch } from "@/lib/live-prices";
 import type { LoadedDeck } from "@/lib/load-deck";
 import { useSeen } from "@/lib/seen";
 import { cn } from "@/lib/utils";
 import { EndCard, MAX_SHORTCUTS } from "./EndCard";
-import { StoryCard } from "./StoryCard";
+import { StoryCard, type StoryCardProps } from "./StoryCard";
 
 // Why: the page renders every card on the server, so the first card is in the HTML before any script runs
 // (spec §8, the 1.5s target). Embla takes over after hydration. Until then the track is pushed right with a
@@ -16,11 +18,66 @@ import { StoryCard } from "./StoryCard";
 //   The end card is slot 11, so the loop reads last card → end card → first card (STO-16 design comment).
 //   Peeking cards are inert and hidden from screen readers (design.md §3); `inert` also keeps a drag that starts
 //   on a peeking card going to Embla, and Embla swallows the click that ends a drag, so swiping never picks.
-//   Only the states the feed can tell apart show (open, price delayed, ruled out, paused, locked); the rest are STO-33's.
+//   Live prices (STO-33): one Realtime channel for the whole deck patches each card's facts; a 5s clock re-runs the
+//   same pure state rule, so an open card whose price stops updating turns into Price delayed without any event.
+//   Picked and Out of funds are STO-17's; Live is v1.1.
 //   Gap 12px with a 300px card puts the peek at 33px on a 390px phone (design comment: about 33px).
+const TICK_MS = 5_000;
+
+// A settled card is built with its pick or result, so the type that forbids a Won card without a pick is satisfied here.
+function cardProps(c: DeckCard, stakeCents: number): StoryCardProps {
+  const base = { story: c.story, prices: c.prices, stakeCents };
+  switch (c.state) {
+    case "won": case "lost": return { ...base, state: c.state, pick: c.pick! };
+    case "final-no-pick": return { ...base, state: c.state, settlement: { hit: c.hit! } };
+    default: return { ...base, state: c.state, pick: c.pick };
+  }
+}
+
 export function StoryDeck({ deck }: { deck: LoadedDeck }) {
-  const { cards, day, stakeCents } = deck;
+  const { day, stakeCents } = deck;
   const router = useRouter();
+  const [patches, setPatches] = React.useState<Record<string, MarketPatch>>({});
+  const [nowMs, setNowMs] = React.useState(deck.loadedAt);
+
+  // A new deck from the server (reconnect, state change) already holds the newest rows: drop the patches and restart the clock.
+  React.useEffect(() => {
+    setPatches({});
+    setNowMs(deck.loadedAt);
+    const start = Date.now();
+    // The server's clock plus time elapsed here, so a phone with a wrong clock doesn't mark every price delayed.
+    const t = setInterval(() => setNowMs(deck.loadedAt + (Date.now() - start)), TICK_MS);
+    return () => clearInterval(t);
+  }, [deck]);
+
+  const cards = React.useMemo(
+    () =>
+      deck.cards.map((c) => {
+        const p = patches[c.marketId];
+        if (!p) return { ...c, ...cardView(c.facts, nowMs, deck.maxPriceAgeSeconds) };
+        const facts = { ...c.facts, yesCents: p.yesCents, noCents: p.noCents, pricesUpdatedAt: p.pricesUpdatedAt };
+        return { ...c, facts, ...cardView(facts, nowMs, deck.maxPriceAgeSeconds) };
+      }),
+    [deck, patches, nowMs],
+  );
+
+  const cardsRef = React.useRef(cards);
+  React.useEffect(() => {
+    cardsRef.current = cards;
+  });
+  useLivePrices(
+    React.useMemo(() => deck.cards.map((c) => c.marketId), [deck.cards]),
+    {
+      onChange: (marketId, patch) => {
+        setPatches((prev) => ({ ...prev, [marketId]: patch }));
+        // A status or result change moves the card to another state (Paused, Settled...) that card_feed decides, not us.
+        const c = cardsRef.current.find((x) => x.marketId === marketId);
+        if (c && (c.facts.marketStatus !== patch.marketStatus || c.facts.result !== patch.result)) router.refresh();
+      },
+      onResync: () => router.refresh(),
+    },
+  );
+
   const [viewportRef, api] = useEmblaCarousel({ loop: true, align: "center" });
   const [active, setActive] = React.useState(0);
   const { seen, markSeen } = useSeen(day);
@@ -81,7 +138,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
                 )}
               >
                 {slot.card ? (
-                  <StoryCard state={slot.card.state} story={slot.card.story} prices={slot.card.prices} stakeCents={stakeCents} />
+                  <StoryCard {...cardProps(slot.card, stakeCents)} />
                 ) : unseen.length === 0 ? (
                   <EndCard variant="all-seen" picksToday={deck.picksToday} ifAllHitCents={deck.ifAllHitCents} onTrack={() => router.push("/picks")} />
                 ) : (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDeck, lineLabel, tipoffLabel, type FeedRow, type GameRow, type PlayerRow, type TeamRow } from "@/lib/deck";
+import { buildDeck, cardView, lineLabel, resolveState, tipoffLabel, type CardFacts, type DeckContext, type FeedRow, type PickRow, type GameRow, type PlayerRow, type TeamRow } from "@/lib/deck";
 
 const teams: TeamRow[] = [
   { id: 1, abbr: "BOS", primary_color: "#007A33", secondary_color: "#BA9653" },
@@ -7,20 +7,22 @@ const teams: TeamRow[] = [
 ];
 const games: GameRow[] = [{ id: "g1", home_team_id: 2, away_team_id: 1 }];
 const players: PlayerRow[] = [{ id: "p1", full_name: "Jayson Tatum", headshot_url: null, jersey_number: "0" }];
+const NOW = Date.parse("2026-12-07T20:00:30Z");
+const ctx = (over: Partial<DeckContext> = {}): DeckContext => ({ nowMs: NOW, maxPriceAgeSeconds: 120, picks: [], ...over });
 const row = (over: Partial<FeedRow> = {}): FeedRow => ({
-  id: "c1", sort_key: 1, subject: "player", player_id: "p1", team_id: 1, game_id: "g1", blurb: "Blurb",
+  id: "c1", market_id: "m1", result: null, market_status: "open", sort_key: 1, subject: "player", player_id: "p1", team_id: 1, game_id: "g1", blurb: "Blurb",
   is_out: false, storyline_type: "hot_streak", tip_off_at: "2026-12-08T00:30:00Z", state: "open", market_title: "Jayson Tatum: 25+ points",
   stat: "points", strike: 25, yes_ask_cents: 58, no_ask_cents: 42, prices_updated_at: "2026-12-07T20:00:00Z", ...over,
 });
 
 describe("buildDeck", () => {
   it("orders by sort_key and keeps one entry per card", () => {
-    const deck = buildDeck([row({ id: "b", sort_key: 2 }), row({ id: "a", sort_key: 1 })], players, teams, games);
+    const deck = buildDeck([row({ id: "b", sort_key: 2 }), row({ id: "a", sort_key: 1 })], players, teams, games, ctx());
     expect(deck.map((c) => c.id)).toEqual(["a", "b"]);
   });
 
   it("builds the line row: stat and line, the opponent and the tip time in ET", () => {
-    const [card] = buildDeck([row()], players, teams, games);
+    const [card] = buildDeck([row()], players, teams, games, ctx());
     expect(card.story.lineLabel).toBe("25+ PTS");
     expect(card.story.matchup).toBe("vs NYK · 7:30 PM ET"); // 00:30Z is 7:30 PM EST the evening before
     expect(card.story.hook).toBe("Hot streak");
@@ -28,12 +30,12 @@ describe("buildDeck", () => {
   });
 
   it("finds the opponent from the player's team, whichever side they are on", () => {
-    const [card] = buildDeck([row({ team_id: 2 })], players, teams, games);
+    const [card] = buildDeck([row({ team_id: 2 })], players, teams, games, ctx());
     expect(card.story.matchup).toContain("vs BOS");
   });
 
   it("falls back, and never throws, when art data is missing", () => {
-    const [card] = buildDeck([row({ player_id: null, team_id: 2, subject: "team", storyline_type: "weird", yes_ask_cents: null })], players, teams, games);
+    const [card] = buildDeck([row({ player_id: null, team_id: 2, subject: "team", storyline_type: "weird", yes_ask_cents: null })], players, teams, games, ctx());
     expect(card.story.playerName).toBe("Jayson Tatum: 25+ points");
     expect(card.story.hook).toBe("Storyline");
     expect(card.story.primaryColor).toMatch(/^#[0-9a-f]{6}$/i);
@@ -41,7 +43,7 @@ describe("buildDeck", () => {
     expect(card.prices).toBeNull();
   });
 
-  it("picks the card state the feed can tell apart", () => {
+  it("picks the card state from the feed", () => {
     const deck = buildDeck(
       [
         row({ id: "a" }),
@@ -49,12 +51,79 @@ describe("buildDeck", () => {
         row({ id: "c", state: "out", is_out: true }),
         row({ id: "d", state: "out", is_out: false }),
         row({ id: "e", state: "locked" }),
-        row({ id: "f", state: "settled" }),
+        row({ id: "f", state: "settled", result: "no", market_status: "settled" }),
         row({ id: "g", state: "final_pending" }),
       ],
-      players, teams, games,
+      players, teams, games, ctx(),
     );
-    expect(deck.map((c) => c.state)).toEqual(["open", "price-delayed", "ruled-out", "paused", "locked", "locked", "locked"]);
+    expect(deck.map((c) => c.state)).toEqual(["open", "price-delayed", "ruled-out", "paused", "locked", "final-no-pick", "final-pending"]);
+  });
+});
+
+const facts = (over: Partial<CardFacts> = {}): CardFacts => ({
+  feedState: "open", isOut: false, yesCents: 58, noCents: 42, pricesUpdatedAt: "2026-12-07T20:00:00Z",
+  marketStatus: "open", result: null, pick: null, ...over,
+});
+const pick = (over: Partial<PickRow> = {}): PickRow => ({ card_id: "c1", side: "yes", price_cents: 58, stake_cents: 500, status: "open", ...over });
+const state = (f: CardFacts, nowMs = NOW) => resolveState(f, nowMs, 120).state;
+
+describe("resolveState: a price older than max_price_age_seconds (STO-160)", () => {
+  it("an open card is Price delayed once its price is older than the limit, and not before", () => {
+    expect(state(facts(), Date.parse("2026-12-07T20:02:00Z"))).toBe("open"); // exactly 120s: place_pick still accepts it
+    expect(state(facts(), Date.parse("2026-12-07T20:02:01Z"))).toBe("price-delayed");
+  });
+  it("uses the limit it is given, so a setting change needs no code change", () => {
+    expect(resolveState(facts(), NOW, 20).state).toBe("price-delayed"); // 30s old, limit 20s
+    expect(resolveState(facts(), NOW, 60).state).toBe("open");
+  });
+  it("a price with no timestamp is Price delayed, like place_pick treats it", () => {
+    expect(state(facts({ pricesUpdatedAt: null }))).toBe("price-delayed");
+  });
+  it("keeps the last price for the footer while delayed", () => {
+    expect(cardView(facts(), Date.parse("2026-12-07T21:00:00Z"), 120).prices).toEqual({ yesCents: 58, noCents: 42 });
+  });
+  it("age only matters on open cards: a locked card with an old price stays Locked", () => {
+    expect(state(facts({ feedState: "locked" }), Date.parse("2026-12-07T23:00:00Z"))).toBe("locked");
+  });
+});
+
+describe("resolveState: every other state (spec §4)", () => {
+  it.each([
+    ["ESPN Out", facts({ feedState: "out", isOut: true }), "ruled-out"],
+    ["market paused, not an ESPN Out", facts({ feedState: "out", marketStatus: "paused" }), "paused"],
+    ["after tip-off", facts({ feedState: "locked" }), "locked"],
+    ["in progress shows Locked in v1", facts({ feedState: "live" }), "locked"],
+    ["final, no result yet", facts({ feedState: "final_pending" }), "final-pending"],
+    ["settled, pick hit", facts({ feedState: "settled", result: "yes", pick: pick() }), "won"],
+    ["settled, pick missed", facts({ feedState: "settled", result: "no", pick: pick() }), "lost"],
+    ["settled void (scalar)", facts({ feedState: "settled", result: "scalar", pick: pick() }), "void"],
+    ["settled, the settlement job's status wins", facts({ feedState: "settled", result: "yes", pick: pick({ status: "lost" }) }), "lost"],
+    ["settled, no pick", facts({ feedState: "settled", result: "yes" }), "final-no-pick"],
+  ] as const)("%s", (_n, f, want) => {
+    expect(state(f)).toBe(want);
+  });
+
+  it("Final, no pick says which side hit", () => {
+    expect(resolveState(facts({ feedState: "settled", result: "no" }), NOW, 120)).toEqual({ state: "final-no-pick", hit: "no" });
+  });
+  it("a market that voided with no pick has no side to show, so it reads Locked", () => {
+    expect(state(facts({ feedState: "settled", result: "scalar" }))).toBe("locked");
+  });
+});
+
+describe("picks on cards", () => {
+  const settled = row({ state: "settled", result: "yes", market_status: "settled" });
+  it("a voided pick shows only on the Void card, and a reissued live pick beats it", () => {
+    const [v] = buildDeck([{ ...settled, result: "scalar" }], players, teams, games, ctx({ picks: [pick({ status: "void" })] }));
+    expect(v.state).toBe("void");
+    expect(v.pick).toEqual({ side: "yes", priceCents: 58 });
+    const [r] = buildDeck([row({ state: "locked" })], players, teams, games, ctx({ picks: [pick({ status: "void" }), pick({ side: "no", price_cents: 40 })] }));
+    expect(r.pick).toEqual({ side: "no", priceCents: 40 });
+    const [l] = buildDeck([row({ state: "locked" })], players, teams, games, ctx({ picks: [pick({ status: "void" })] }));
+    expect(l.pick).toBeNull();
+  });
+  it("carries the market id the Realtime channel filters on", () => {
+    expect(buildDeck([row({ market_id: "m9" })], players, teams, games, ctx())[0].marketId).toBe("m9");
   });
 });
 
