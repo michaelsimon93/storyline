@@ -37,9 +37,9 @@ export interface PlayerRow { id: string; full_name: string; headshot_url: string
 export interface TeamRow { id: number; abbr: string; primary_color: string | null; secondary_color: string | null }
 export interface GameRow { id: string; home_team_id: number; away_team_id: number }
 
-/** Every state the deck can show. Picked (open + pick) and Out of funds are STO-17's, Live is v1.1 (STO-23). */
+/** Every state the deck can show. Live is v1.1 (STO-23). */
 export type DeckState =
-  | "open" | "price-delayed" | "ruled-out" | "paused" | "locked" | "final-pending" | "won" | "lost" | "void" | "final-no-pick";
+  | "open" | "picked" | "out-of-funds" | "price-delayed" | "ruled-out" | "paused" | "locked" | "final-pending" | "won" | "lost" | "void" | "final-no-pick";
 
 /** What the state depends on. The server builds it from card_feed; the browser patches it from Realtime and re-resolves as time passes. */
 export interface CardFacts {
@@ -102,16 +102,26 @@ export function tipoffLabel(iso: string): string {
  * Why the age check lives here and not in SQL: card_feed can't know the browser's "now" (a price goes stale while
  * the page sits open), and place_pick enforces the same limit, so a stale screen can't place a pick (STO-41, STO-160).
  */
-export function resolveState(f: CardFacts, nowMs: number, maxPriceAgeSeconds: number): { state: DeckState; hit: Side | null } {
+export function resolveState(
+  f: CardFacts,
+  nowMs: number,
+  maxPriceAgeSeconds: number,
+  funds?: Funds,
+): { state: DeckState; hit: Side | null } {
   const none = { hit: null };
   // card_feed can't know the browser's "now": a card open at 6:59 must read Locked at 7:00 without a refresh.
   // place_pick rejects the pick either way (STO-33 ui-reviewer).
   if ((f.feedState === "open" || f.feedState === "out") && nowMs >= Date.parse(f.lockAt)) return { state: "locked", ...none };
   switch (f.feedState) {
     case "open": {
+      // One pick per card and no undo, so a picked card never shows buttons again. A void row is a refunded pick that can be reissued.
+      if (f.pick && f.pick.status !== "void") return { state: "picked", ...none };
       const age = f.pricesUpdatedAt === null ? Infinity : nowMs - Date.parse(f.pricesUpdatedAt);
       const fresh = f.yesCents !== null && f.noCents !== null && age <= maxPriceAgeSeconds * 1000;
-      return { state: fresh ? "open" : "price-delayed", ...none };
+      if (!fresh) return { state: "price-delayed", ...none };
+      // Status beats balance: only a card that could take a pick says Out of funds. Unknown funds never block a pick; place_pick decides.
+      if (funds && funds.balanceCents < funds.stakeCents) return { state: "out-of-funds", ...none };
+      return { state: "open", ...none };
     }
     // card_feed's `out` covers an ESPN Out and a market that isn't trading; design §3 words them differently.
     case "out": return { state: f.isOut ? "ruled-out" : "paused", ...none };
@@ -133,9 +143,12 @@ export function resolveState(f: CardFacts, nowMs: number, maxPriceAgeSeconds: nu
   }
 }
 
+/** The user's main balance and the pick stake, in cents: what Out of funds is decided from. */
+export interface Funds { balanceCents: number; stakeCents: number }
+
 /** The parts of a card that change with the facts: its state, prices and pick. */
-export function cardView(f: CardFacts, nowMs: number, maxPriceAgeSeconds: number): Pick<DeckCard, "state" | "prices" | "pick" | "hit"> {
-  const { state, hit } = resolveState(f, nowMs, maxPriceAgeSeconds);
+export function cardView(f: CardFacts, nowMs: number, maxPriceAgeSeconds: number, funds?: Funds): Pick<DeckCard, "state" | "prices" | "pick" | "hit"> {
+  const { state, hit } = resolveState(f, nowMs, maxPriceAgeSeconds, funds);
   const hasPrices = f.yesCents !== null && f.noCents !== null;
   return {
     state,
@@ -150,6 +163,8 @@ export interface DeckContext {
   nowMs: number;
   maxPriceAgeSeconds: number;
   picks: PickRow[];
+  /** Lets the server render Out of funds in the first paint, so the card doesn't flip after hydration. */
+  funds?: Funds;
 }
 
 export function buildDeck(
@@ -206,6 +221,6 @@ export function buildDeck(
         result: row.result,
         pick: pickRow,
       };
-      return { id: row.id, marketId: row.market_id, story, facts, ...cardView(facts, ctx.nowMs, ctx.maxPriceAgeSeconds) };
+      return { id: row.id, marketId: row.market_id, story, facts, ...cardView(facts, ctx.nowMs, ctx.maxPriceAgeSeconds, ctx.funds) };
     });
 }

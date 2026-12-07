@@ -46,7 +46,7 @@ export interface CardDetails {
   pick?: CardPick | null;
   stakeCents: number;
   balanceCents?: number;
-  /** Out of funds: the daily claim, and its size from app_config. */
+  /** Out of funds: the daily claim and its size. Left out until the claim ships (STO-22): then the card says "You need $5 to pick". */
   claim?: { available: boolean; amountCents: number };
   /** Void / Final no pick: which way it went. */
   settlement?: { ruledOut?: boolean; hit?: Side };
@@ -54,6 +54,10 @@ export interface CardDetails {
   statRow?: string;
   /** Live: the period, "Q3". */
   period?: string;
+  /** A pick is in flight: the buttons are off until place_pick answers, so a double tap can't place two. */
+  busy?: boolean;
+  /** A failed pick ("Couldn't place that pick..."), shown in the footer of an Open card. */
+  pickError?: string | null;
   onPick?: (side: Side) => void;
   onClaim?: () => void;
 }
@@ -87,6 +91,7 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
   const big = "text-center font-display text-base leading-5 font-bold tracking-[0.04em]";
   switch (p.state) {
     case "open":
+      if (p.pickError) return <p role="status" className={cn(muted, "text-error")}>{p.pickError}</p>;
       return prices ? <PayoutLine variant="before" stakeCents={stakeCents} yesCents={prices.yesCents} noCents={prices.noCents} /> : null;
     case "picked":
       return pick ? <PayoutLine variant="after" side={pick.side} priceCents={pick.priceCents} stakeCents={stakeCents} /> : null;
@@ -97,6 +102,8 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
         </p>
       );
     case "out-of-funds":
+      // We can't say "unlocks tomorrow" while we can't tell whether today's claim is still available.
+      if (!p.claim) return <p className={muted}>You need {formatBalance(stakeCents)} to pick. You have {formatBalance(p.balanceCents ?? 0)}.</p>;
       return (
         <PayoutLine
           variant="low-balance"
@@ -142,7 +149,7 @@ function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
   const picked = pick?.side ?? null;
   switch (p.state) {
     case "open":
-      return <PickButtons yesCents={yes} noCents={no} onPick={p.onPick} />;
+      return <PickButtons yesCents={yes} noCents={no} mode={p.busy ? "disabled" : "open"} onPick={p.onPick} />;
     case "picked":
       return <PickButtons yesCents={yes} noCents={no} picked={picked} />;
     case "price-delayed":
@@ -204,6 +211,7 @@ export function StoryCard(props: StoryCardProps) {
   return (
     <article
       data-state={p.state}
+      aria-busy={p.busy || undefined}
       aria-label={`${story.playerName}, ${story.lineLabel}`}
       className={cn(FRAME, gray && "grayscale", p.className)}
       style={{ backgroundImage: `linear-gradient(135deg, ${story.primaryColor}, ${story.secondaryColor})`, padding: 7 }}

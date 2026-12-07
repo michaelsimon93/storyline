@@ -1,5 +1,6 @@
 import { buildDeck, type DeckCard, type FeedRow, type GameRow, type PickRow, type PlayerRow, type TeamRow } from "@/lib/deck";
 import { payoutCents } from "@/lib/money";
+import { loadProfile } from "@/lib/load-profile";
 import { createClient } from "@/lib/supabase/server";
 
 export interface LoadedDeck {
@@ -51,6 +52,9 @@ export async function loadDeck(): Promise<LoadedDeck> {
   // No defaults in code (ADR-018): a missing setting is a broken deploy, so fail loudly.
   if (stakeCents === undefined || maxPriceAgeSeconds === undefined) throw new Error("app_config: pick_stake_cents or max_price_age_seconds is not readable");
 
+  // Cached per request (STO-161), so this is the layout's read, not a second one.
+  const balanceCents = (await loadProfile())?.balanceCents ?? 0;
+
   const feed = must(
     await db.from("card_feed").select(COLUMNS.card_feed).eq("slate_date", today).eq("placement", "core").order("sort_key"),
     "card_feed",
@@ -81,7 +85,7 @@ export async function loadDeck(): Promise<LoadedDeck> {
       must(players, "players") as PlayerRow[],
       must(teams, "teams") as TeamRow[],
       must(games, "games") as GameRow[],
-      { nowMs: loadedAt, maxPriceAgeSeconds, picks: allPicks },
+      { nowMs: loadedAt, maxPriceAgeSeconds, picks: allPicks, funds: { balanceCents, stakeCents } },
     ),
   };
 }

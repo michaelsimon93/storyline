@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { BalanceProvider, useBalance } from "@/components/BalanceProvider";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppHeader } from "@/components/AppHeader";
 
@@ -41,5 +42,16 @@ describe("AppHeader date line", () => {
     expect(screen.getByText("MON, DEC 7")).toBeInTheDocument();
     rerender(<AppHeader name="A" balanceCents={0} day={null} onRename={onRename} />);
     expect(screen.queryByText(/DEC/)).toBeNull();
+  });
+});
+
+describe("AppHeader balance after a pick (STO-17)", () => {
+  it("shows the provider's live balance, not the server value it was rendered with", () => {
+    let live: ReturnType<typeof useBalance> = null;
+    const Grab = () => { live = useBalance(); return null; };
+    render(<BalanceProvider serverCents={1250}><Grab /><AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} /></BalanceProvider>);
+    expect(screen.getByRole("button", { name: /balance \$12\.50/ })).toBeInTheDocument();
+    act(() => live!.adjust(-500));
+    expect(screen.getByRole("button", { name: /balance \$7\.50/ })).toBeInTheDocument();
   });
 });

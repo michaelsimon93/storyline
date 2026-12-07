@@ -1,3 +1,4 @@
+import { BalanceProvider } from "@/components/BalanceProvider";
 import { AppHeader } from "@/components/AppHeader";
 import { TabBar } from "@/components/TabBar";
 import { WelcomeScreen } from "@/components/storyline/WelcomeScreen";
@@ -19,12 +20,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
   const day = await loadStorylineDay();
   return (
-    <>
+    <BalanceProvider serverCents={profile.balanceCents}>
       <main className="mx-auto max-w-[390px] px-6 pt-[env(safe-area-inset-top)] pb-28">
         <AppHeader name={profile.displayName} balanceCents={profile.balanceCents} day={day} onRename={renameAction} />
         {children}
       </main>
       <TabBar />
-    </>
+    </BalanceProvider>
   );
 }
