@@ -34,7 +34,8 @@ export function WelcomeScreen({
     >
       <Wordmark />
       <h1 className="text-[34px] leading-[1.05] font-extrabold tracking-[-0.03em] text-text">The best stories in sports, one pick at a time</h1>
-      <ol className="flex flex-col gap-2.5">
+      {/* role="list": Safari drops list semantics from an unstyled <ol>, and the numerals are aria-hidden. */}
+      <ol role="list" className="flex flex-col gap-2.5">
         {STEPS.map((s, i) => (
           <li key={s} className="flex items-center gap-3 text-sm text-text-2">
             <span
