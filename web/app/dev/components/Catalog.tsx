@@ -129,7 +129,7 @@ function StorylineComponents() {
       <Section title="BalanceChip, AvatarButton and StatTile">
         <div className="flex flex-wrap gap-3">
           <BalanceChip balanceCents={10000} />
-          <AvatarButton name="hoop_dreams_hoop_dream" />
+          <AvatarButton name="hoop_dreams_hoop_dre" />
           <BalanceChip balanceCents={320} />
         </div>
         <div className="flex gap-3">
