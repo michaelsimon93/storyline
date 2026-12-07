@@ -10,15 +10,26 @@ const onRename = vi.fn();
 describe("AppHeader", () => {
   beforeEach(() => { pathname.value = "/"; });
 
-  it("puts the Storylines title and the chip in one row, and the chip shows the full name over the balance", () => {
+  it("puts the title, the name and a separate balance pill in one row", () => {
     render(<AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} />);
     const header = screen.getByRole("banner");
     expect(header).toContainElement(screen.getByRole("heading", { name: "Storylines" }));
-    const chip = screen.getByRole("button", { name: /GlassRockets, balance/ });
-    expect(header).toContainElement(chip);
-    expect(chip.children).toHaveLength(2); // name and balance, two lines
-    expect(chip).toHaveTextContent("GlassRockets");
-    expect(chip.firstElementChild).not.toHaveTextContent("…"); // never cut to "GlassRock…"
+    const name = screen.getByRole("button", { name: "GlassRockets. Edit name" });
+    const balance = screen.getByRole("status", { name: "Balance $12.50" });
+    expect(header).toContainElement(name);
+    expect(header).toContainElement(balance);
+    expect(name).not.toContainElement(balance); // the name is not inside the pill, so it can't stretch it
+    expect(balance).toHaveTextContent(/^\$12\.50$/);
+    expect(name).toHaveTextContent("GlassRockets"); // never cut to "GlassRock…"
+  });
+
+  it("opens the edit-name sheet from the name, not the balance", () => {
+    render(<AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => screen.getByRole("status", { name: /Balance/ }).click());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => screen.getByRole("button", { name: /Edit name/ }).click());
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("keeps the title and date on the List view, which is part of Stories", () => {
@@ -50,8 +61,8 @@ describe("AppHeader balance after a pick (STO-17)", () => {
     let live: ReturnType<typeof useBalance> = null;
     const Grab = () => { live = useBalance(); return null; };
     render(<BalanceProvider serverCents={1250}><Grab /><AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} /></BalanceProvider>);
-    expect(screen.getByRole("button", { name: /balance \$12\.50/ })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Balance $12.50" })).toBeInTheDocument();
     act(() => live!.adjust(-500));
-    expect(screen.getByRole("button", { name: /balance \$7\.50/ })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Balance $7.50" })).toBeInTheDocument();
   });
 });
