@@ -6,4 +6,3 @@ export function formatDay(day: string): string {
   const text = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(d);
   return text.toUpperCase();
 }
-

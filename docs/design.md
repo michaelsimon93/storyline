@@ -258,7 +258,7 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
   - On the first visit of the storyline day while the claim is available, a modal opens over the Stories screen. It shows a gold $10 coin, "Your daily $10", one line of copy, "Collect $10" and "Not now".
   - It shows at most once per day.
   - **Claim strip:** while the claim is available, one slim strip sits under the header on every Stories screen: the card view, and the waiting, running-late and no-games screens. It is a single 44px button: a small gold coin, "Your daily $10 is ready", and a gold "Collect" chip, on `--reward-soft` with a `--reward-border` edge. It is always in the same place, with or without the modal, and the empty states don't carry their own claim box.
-  - Reserve the strip's height, or animate it away, so the screen doesn't jump when the user collects. It disappears once the claim is collected or expires.
+  - Reserve the strip's height, or animate it away, so the screen doesn't jump when the user collects. The Stories page no longer reserves it (STO-171), so STO-22 must make the room itself. It disappears once the claim is collected or expires.
   - "N of 10 picked" stays in the Cards/List row, whether or not the claim is available.
   - Collecting updates the balance in place and shows the toast.
 - **My Picks:**
