@@ -56,8 +56,8 @@ export function PlayerArt({
 }: {
   art: TeamArt;
   hook: string;
-  /** The status badge, rendered by the card. */
-  badge: React.ReactNode;
+  /** The status badge, rendered by the card. Left out before tip-off. */
+  badge?: React.ReactNode;
   className?: string;
 }) {
   // Keyed by URL, so a reused slot with a new headshot gets a fresh try.
@@ -72,7 +72,7 @@ export function PlayerArt({
       className={cn("relative flex h-[184px] flex-col justify-between overflow-hidden", className)}
       style={{ backgroundImage: `linear-gradient(160deg, ${primary.background}, var(--surface))` }}
     >
-      <div className="flex items-start justify-between gap-2 p-3">
+      <div data-testid="art-top-row" className="flex items-start justify-between gap-2 p-3">
         <span className="inline-flex min-h-6 items-center gap-1 rounded-pill bg-scrim px-3 text-xs font-bold tracking-[0.08em] text-text uppercase">
           <BoltIcon />
           {hook}

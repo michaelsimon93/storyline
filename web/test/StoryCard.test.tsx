@@ -16,8 +16,8 @@ describe("StoryCard states (design.md §3)", () => {
   });
 
   it.each([
-    ["open", "7:30 PM", "$5 pick · YES pays $8.62 · NO pays $11.90"],
-    ["picked", "7:30 PM", "✓ YES at 58% · pays $8.62 if it hits"],
+    ["open", null, "$5 pick · YES pays $8.62 · NO pays $11.90"],
+    ["picked", null, "$5 pays $8.62 if it hits"],
     ["ruled-out (picked)", "Ruled out", "Ruled out · $5 back when the game settles"],
     ["ruled-out (no pick)", "Ruled out", "Ruled out"],
     ["paused", "Paused", "Picks paused until trading resumes"],
@@ -32,7 +32,7 @@ describe("StoryCard states (design.md §3)", () => {
     ["live (v1.1)", "●Live · Q3", "Your YES at 58% · now 71%"],
   ])("%s shows badge %s and footer %s", (name, badge, text) => {
     const { container } = render(<StoryCard {...sample(name)} />);
-    expect(container.querySelector("[data-kind]")!.textContent).toBe(badge);
+    expect(container.querySelector("[data-testid=status-badge]")?.textContent ?? null).toBe(badge);
     expect(footer(container)).toBe(text);
   });
 
@@ -103,6 +103,23 @@ describe("StoryCard states (design.md §3)", () => {
     const { container } = render(<StoryCard {...sample("out-of-funds (claimed)")} />);
     expect(footer(container)).toBe("You have $3.20. Your next $10 unlocks tomorrow.");
     screen.getAllByRole("button").forEach((b) => expect(b).toBeDisabled());
+  });
+
+  // STO-174: before tip-off the corner is empty. Checked as text, so a time put back as a plain span still fails.
+  it.each(["open", "picked", "price-delayed", "out-of-funds (claim ready)", "out-of-funds (claimed)"])(
+    "%s: the top row holds only the hook, and the tip-off time shows once (in the line row)",
+    (name) => {
+      const { container } = render(<StoryCard {...sample(name)} />);
+      const top = screen.getByTestId("art-top-row");
+      expect(top.textContent).toBe(STORY.hook);
+      expect(container.querySelector("article")!.textContent!.match(/7:30 PM/g)).toHaveLength(1);
+    },
+  );
+
+  it("picked: the footer shows the stake the pick was placed with, not the current stake", () => {
+    const picked = sample("picked");
+    const { container } = render(<StoryCard {...picked} stakeCents={500} pick={{ side: "yes", priceCents: 58, stakeCents: 1000 }} />);
+    expect(footer(container)).toBe("$10 pays $17.24 if it hits");
   });
 
   it("status beats balance: a locked card ignores a low balance", () => {

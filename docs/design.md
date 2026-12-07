@@ -133,7 +133,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 
 1. **Foil frame:** 7px of team-color gradient, `--radius-card`, `--shadow-card`. Style A, "modern foil" (ADR-025). The `--sheen` overlay covers the whole card.
 2. **Art area (184px):**
-   - Top row: the hook badge (bolt icon plus hook name) on the left; the status badge, or `#n/10` on Open cards, on the right.
+   - Top row: the hook badge (bolt icon plus hook name) on the left; the status badge on the right. Before tip-off (Open, Picked, Price delayed, Out of funds) there is no badge: the time is already in the line row (STO-174).
    - Center: the player's ESPN headshot, inside a 96px ring disc (team secondary fill, a 4px ring in the name band's ink; Michael, Dec 7). The fallback is the same disc with the player's number in team colors, used when the URL is missing or the image fails to load. If the player has no number either (ESPN omits it for some new signings), the disc shows the player's initials. The headshot `<img>` uses `alt=""`, since the name band carries the name. No team logos in v1. *Initials fallback decided in STO-152 (option A).*
    - Bottom: the name band, with the player name (uppercase) on the left and `TEAM · POS` on the right.
 3. **Line row:** the stat and line ("25+ PTS") on the left; opponent and time ("vs BOS · 7:30 PM") on the right.
@@ -158,10 +158,10 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 | State | When | Status badge | Pick buttons | Footer |
 |---|---|---|---|---|
 | **Loading** | Cards haven't loaded yet | — | — | — |
-| **Open** | Published, before tip-off, no pick yet | Tip-off time | Enabled, `*-soft` fills | Payout line |
-| **Picked** | Open, and the user has picked | Tip-off time | Chosen side filled and ✓; other side disabled (`--surface-2`, `--text-disabled`) | "✓ YES at 58% · pays $8.62 if it hits" in `--yes-text` or `--no-text` |
-| **Price delayed** | Open, and the price is older than `max_price_age_seconds` | Tip-off time | Both disabled, prices shown as "—" | "Price delayed", with the last price shown in muted text |
-| **Out of funds** | Open, and the balance is under $5 | Tip-off time | Both disabled | Claim available: "Collect $10 to keep playing" (a `--reward` button replaces the pick buttons). Already claimed: "You have $X. Your next $10 unlocks tomorrow." |
+| **Open** | Published, before tip-off, no pick yet | — | Enabled, `*-soft` fills | Payout line |
+| **Picked** | Open, and the user has picked | — | Chosen side filled and ✓; other side disabled (`--surface-2`, `--text-disabled`) | "$5 pays $8.62 if it hits" in `--yes-text` or `--no-text`, matching the chosen side |
+| **Price delayed** | Open, and the price is older than `max_price_age_seconds` | — | Both disabled, prices shown as "—" | "Price delayed", with the last price shown in muted text |
+| **Out of funds** | Open, and the balance is under $5 | — | Both disabled | Claim available: "Collect $10 to keep playing" (a `--reward` button replaces the pick buttons). Already claimed: "You have $X. Your next $10 unlocks tomorrow." |
 | **Ruled out** | ESPN lists the player Out, before tip-off | "Ruled out" | Both disabled; card in grayscale | User picked: "Ruled out · $5 back when the game settles". No pick: "Ruled out". |
 | **Paused** | The market isn't trading (not an ESPN Out), before tip-off | "Paused" | Both disabled | "Picks paused until trading resumes" |
 | **Locked** | After tip-off, or once ESPN reports the game in progress | "Locked" | Both disabled; the user's pick keeps its ✓ fill | User picked: "Your YES at 58% · now 71%". No pick: "Picks closed at tip-off". |
@@ -209,8 +209,9 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
 - **Buttons are price first:** the price numeral ("58%") is Barlow Condensed 24px/800, with the side label (YES or NO) in Barlow Condensed 15px, uppercase, 0.06em tracking.
 - **Payout = `round(500 × 100 ÷ price_cents)` cents.** One rounding rule, used everywhere. Only use the shared helper; never recompute it in a component.
 - **Payout line, before a pick:** "$5 pick · YES pays $8.62 · NO pays $11.90".
+- **Payout line, after a pick:** "$5 pays $8.62 if it hits". No side or price: the chosen button already shows them.
 - **Money display:**
-  - Payouts, refunds and stakes always use two decimals ("$5.00", "$8.62").
+  - Payouts, refunds and stakes always use two decimals ("$5.00", "$8.62"), except a whole stake inside a short line ("$5 pick", "$5 pays $8.62 if it hits").
   - Balances use no decimals when whole ("$100") and two decimals otherwise ("$3.20").
   - No minus or plus signs. Direction is shown by the word (Won, Lost, Refunded) and its color.
 - **The confirmed price is the server's.** After a pick, show the price `place_pick` returned, not the one that was on screen.

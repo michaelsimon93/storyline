@@ -107,7 +107,7 @@ describe("StoryDeck", () => {
     tapYes(container);
     await waitFor(() => expect(container.querySelector('[data-state="picked"]')).not.toBeNull());
     expect(rt.rpc).toHaveBeenCalledWith("place_pick", { p_card_id: "c1", p_side: "yes" });
-    expect(screen.getByText(/YES at 61% · pays \$8\.20 if it hits/)).toBeInTheDocument();
+    expect(screen.getByText(/\$5 pays \$8\.20 if it hits/)).toBeInTheDocument();
     expect(screen.getByTestId("pick-announcement")).toHaveTextContent("Picked YES at 61%. Pays $8.20 if it hits."); // announced
     expect(container.querySelector("[role=region]")).toHaveFocus(); // focus stays in the deck
     expect(screen.getByTestId("balance")).toHaveTextContent("1500");
