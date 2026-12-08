@@ -46,6 +46,8 @@
   --loss: #ff8a8a;
   --void: #c9cdd6;
   --error: #ff8a8a;
+  /* The Live dot beside the word "Live" on the card's line row (STO-197). Red reads as "on air". */
+  --live: #ff5c5c;
 
   /* Glass, scrim, sheen */
   --glass-bg: rgba(21, 24, 33, 0.72);
@@ -119,6 +121,7 @@
   --color-win: var(--win);
   --color-loss: var(--loss);
   --color-void: var(--void);
+  --color-live: var(--live);
   --color-error: var(--error);
   --color-glass: var(--glass-bg);
   --color-glass-border: var(--glass-border);
