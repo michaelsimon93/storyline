@@ -20,15 +20,15 @@ describe("PickRow (design.md §6)", () => {
     ["won", {}, ["Won", "$8.62"]],
     ["lost", {}, ["Lost", "$5.00"]],
     ["ruled-out", {}, ["Ruled out", "$5 back when the game settles"]],
-    ["ruled-out", { refunded: true }, ["Ruled out", "Refunded"]],
-    ["didnt-play", {}, ["Didn't play", "Refunded"]],
+    ["ruled-out", { refunded: true }, ["Ruled out", "$5.00 refunded"]],
+    ["didnt-play", {}, ["Didn't play", "$5.00 refunded"]],
   ])("%s shows its words, never color alone", (kind, extra, words) => {
     const t = text(kind, extra);
     words.forEach((w) => expect(t).toContain(w));
   });
 
   it("a ruled-out pick doesn't say refunded until the market voids", () => {
-    expect(text("ruled-out")).not.toContain("Refunded");
+    expect(text("ruled-out")).not.toMatch(/refunded/i);
   });
 
   it("shows the pick's line and a chip with its side and price", () => {
