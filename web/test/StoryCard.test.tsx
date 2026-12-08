@@ -68,8 +68,17 @@ describe("StoryCard states (design.md §3)", () => {
     expect(screen.getByText("Locked")).toHaveClass("sr-only");
   });
 
-  it.each(["ruled-out (picked)", "paused", "void (didn't play)"])(
-    "%s: the badge keeps its visible word (only Locked is icon-only)",
+  // Dec 8: Ruled out went icon-only so it clears the centered headshot; the footer and screen readers keep the word.
+  it("ruled out: the badge is an icon, with the word only for screen readers", () => {
+    render(<StoryCard {...sample("ruled-out (picked)")} />);
+    const badge = screen.getByTestId("status-badge");
+    expect(badge.querySelector("svg[data-icon=ruled-out]")).not.toBeNull();
+    expect(badge.querySelector(".sr-only")).toHaveTextContent("Ruled out");
+    expect(screen.getByTestId("art-top-row")).toHaveTextContent("Ruled out");
+  });
+
+  it.each(["paused", "void (didn't play)"])(
+    "%s: the badge keeps its visible word (only Locked and Ruled out are icon-only)",
     (name) => {
       render(<StoryCard {...sample(name)} />);
       const badge = screen.getByTestId("status-badge");
