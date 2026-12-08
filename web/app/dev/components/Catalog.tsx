@@ -158,8 +158,8 @@ function StorylineComponents() {
 
       <Section title="EndCard: some unseen, all seen">
         <div className="-mx-6 flex gap-4 overflow-x-auto px-6 pb-4">
-          <EndCard variant="some-unseen" unseenCount={5} shortcuts={[{ id: "a", label: "Jayson Tatum 25+ PTS" }, { id: "b", label: "Luka Doncic 30+ PTS" }, { id: "c", label: "Nikola Jokic 12+ REB" }]} />
-          <EndCard variant="all-seen" picksToday={4} ifAllHitCents={4120} />
+          <EndCard variant="some-unseen" total={10} unseenCount={5} shortcuts={[{ id: "a", name: "Jayson Tatum", line: "25+ PTS", position: 2 }, { id: "b", name: "Shai Gilgeous-Alexander", line: "30+ PTS", position: 4 }, { id: "c", name: "Nikola Jokic", line: "12+ REB", position: 7 }]} />
+          <EndCard variant="all-seen" total={10} picksToday={4} ifAllHitCents={4120} />
         </div>
       </Section>
 

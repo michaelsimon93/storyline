@@ -52,8 +52,8 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 | `--yes` / `--yes-soft` / `--yes-border` / `--yes-text` | #2F7BF6 / #1B2232 / #2F3A52 / #8DB6FF | YES: selected fill, resting fill, outline, YES-colored text |
 | `--no` / `--no-soft` / `--no-border` / `--no-text` | #C9541F / #2A1E1C / #4A3530 / #F2A27E | NO, same pattern |
 | `--reward` / `--reward-light` / `--reward-ink` / `--reward-soft` | #F5B82E / #FFD873 / #1A1406 / #1F1A0A | The daily claim, the end card, the brand book, the split between YES and NO |
-| `--reward-border` | #5C4E22 | Claim modal, end card, Wrap up chip |
-| `--reward-deep` | #3A3320 | End card foil, Wrap up chip |
+| `--reward-border` | #5C4E22 | Claim modal, Wrap up chip |
+| `--reward-deep` | #3A3320 | End card foil (gradient ends) and icon-tile edge, Wrap up chip |
 | `--divider-idle` | #3A3F4D | The YES/NO divider when idle |
 | `--glass-bg` / `--glass-border` / `--glass-blur` | rgba(21,24,33,.72) / rgba(255,255,255,.10) / 20px | Glass surfaces: tab bar, half sheet, profile sheet |
 | `--scrim` | rgba(4,5,8,.72) (.62 for a sheet over the list) | Behind modals and sheets |
@@ -133,7 +133,7 @@ Glass surfaces (tab bar, half sheet, profile sheet) use `--glass-bg`, `--glass-b
 ### Anatomy (top to bottom)
 
 1. **Foil frame:** 7px of team-color gradient, `--radius-card`, `--shadow-card`. Style A, "modern foil" (ADR-025). The `--sheen` overlay covers the whole card.
-2. **Art area (184px):**
+2. **Art area (184px):** the background is a team-color glow, `radial-gradient(circle at 50% 40%, <primary> 0%, --surface 78%)`, so the light sits behind the disc and fades to the card surface at the edges (the canvas; STO-209). `<primary>` is the name band's color, so the glow and band match.
    - Top row: the status badge on the right; nothing on the left. The Locked badge is a lock icon with no visible word; "Locked" stays as screen-reader text. Before tip-off (Open, Picked, Price delayed, Out of funds) there is no badge: the time is already in the line row (STO-174). Live and Final have no badge either: they take the time's place in the line row (STO-197).
    - Center: the player's ESPN headshot, inside a 112px ring disc (team secondary fill, a 4px ring in the name band's ink; Michael, Dec 7). The fallback is the same disc with the player's number in team colors, used when the URL is missing or the image fails to load. If the player has no number either (ESPN omits it for some new signings), the disc shows the player's initials. The headshot `<img>` uses `alt=""`, since the name band carries the name. No team logos in v1. *Initials fallback decided in STO-152 (option A).*
    - Hook tag: the hook (icon plus hook name) is a pill centered on the disc's bottom edge, overlapping it, in `--bg` with a `--border` edge. The icon is a flame for Hot streak and the bolt for every other hook (STO-190). (Michael, Dec 8, STO-198: it frees the corner so the headshot can grow, and nothing below the name band moves.) The disc and tag are centered as one group in the art above the name band, with equal gaps above and below (Michael, Dec 8). The top-right badge floats over the art. Locked and Ruled out are icon-only badges so they clear the ring (Ruled out: Michael, Dec 8, STO-204, over "Out" or a smaller disc); Paused and Void keep their words and already clear it.
@@ -180,9 +180,9 @@ Glass surfaces (tab bar, half sheet, profile sheet) use `--glass-bg`, `--glass-b
 
 ### Around the card
 
-- **End card:** an 11th slot between #10 and #1. The carousel still loops, so swiping past the end card goes to #1. It has a gold foil (`--reward-deep` fill, `--reward-border` edge) and two variants:
-  - **Some unseen:** "N storylines left," with shortcuts to up to 3 unseen cards, then "+N more".
-  - **All seen:** "All caught up," with stat tiles for picks today and "If all hit", plus a "Track my picks" button.
+- **End card:** an 11th slot between #10 and #1. The carousel still loops, so swiping past the end card goes to #1. Layout follows the canvas EndCard board: the story card's 7px foil frame in gold (`--reward-deep` → `--reward` → `--reward-deep`, 135°) with the sheen on top, a `--surface` inside with a `--reward-soft` glow at the top, and content top-aligned and left-aligned. It opens with a 64px icon tile (20px radius, `--surface-2`, `--reward-deep` edge, gold icon), then the heading (28px) and a 14px `--text-3` line, and ends with "Swipe to start over from #1" (12px, centered, at the bottom). Two variants:
+  - **Some unseen:** stacked-cards icon. "N storylines left" / "You swiped past these. Tap one to jump back." Shortcuts to up to 3 unseen cards (48px rows: player name in Barlow 17/800 caps, "#slot · line" under it, a chevron), then "+N more".
+  - **All seen:** check icon. "All caught up" / "You've seen all N storylines. New ones drop tomorrow morning." Stat tiles "Picks today" ("4 of 10") and "If all hit", then a primary (blue) "Track my picks" button: gold stays on the frame and icon, since a regular CTA is never gold (§2).
   - "Seen" means the card was the active card on this device on this storyline day.
 - **Story ticker** replaces the page dots (STO-147, built after the card carousel in STO-16). It is a row of mini story chips under the carousel: 140 × 48px, `--radius-tile`, 148px step, with the edges fading over 9%.
   - Current chip: bright border.

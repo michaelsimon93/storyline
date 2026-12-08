@@ -225,12 +225,13 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
                     })}
                   />
                 ) : unseen.length === 0 ? (
-                  <EndCard variant="all-seen" picksToday={deck.picksToday} ifAllHitCents={deck.ifAllHitCents} onTrack={() => router.push("/picks")} />
+                  <EndCard variant="all-seen" total={cards.length} picksToday={deck.picksToday} ifAllHitCents={deck.ifAllHitCents} onTrack={() => router.push("/picks")} />
                 ) : (
                   <EndCard
                     variant="some-unseen"
+                    total={cards.length}
                     unseenCount={unseen.length}
-                    shortcuts={unseen.slice(0, MAX_SHORTCUTS).map(({ c }) => ({ id: c.id, label: `${c.story.playerName} · ${c.story.lineLabel}` }))}
+                    shortcuts={unseen.slice(0, MAX_SHORTCUTS).map(({ c, i }) => ({ id: c.id, name: c.story.playerName, line: c.story.lineLabel, position: i + 1 }))}
                     onSelect={(id) => api?.scrollTo(cards.findIndex((c) => c.id === id))}
                   />
                 )}

@@ -223,7 +223,7 @@ describe("StoryDeck", () => {
     embla.selected = 3;
     localStorage.setItem("storyline:seen:2026-12-07", JSON.stringify(["c1", "c2", "c3"]));
     render(<StoryDeck deck={{ ...deck(3), picksToday: 2, ifAllHitCents: 2112 }} />);
-    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByText("2 of 3")).toBeInTheDocument();
     expect(screen.getByText("$21.12")).toBeInTheDocument();
   });
 
