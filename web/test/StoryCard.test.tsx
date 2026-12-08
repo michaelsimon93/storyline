@@ -55,9 +55,9 @@ describe("StoryCard states (design.md §3)", () => {
 
   it("the hook icon: a flame for a hot streak, the bolt when the story names none", () => {
     render(<StoryCard {...sample("open")} />);
-    expect(screen.getByTestId("art-top-row").querySelector("svg")).toHaveAttribute("data-icon", "flame");
+    expect(screen.getByTestId("hook-tag").querySelector("svg")).toHaveAttribute("data-icon", "flame");
     const { container } = render(<StoryCard {...sample("open")} story={{ ...STORY, hookIcon: undefined }} />);
-    expect(container.querySelector("[data-testid=art-top-row] svg")).toHaveAttribute("data-icon", "bolt");
+    expect(container.querySelector("[data-testid=hook-tag] svg")).toHaveAttribute("data-icon", "bolt");
   });
 
   // The pick buttons per state: which are disabled, which side is pressed, whether prices show, and the footer
@@ -139,11 +139,12 @@ describe("StoryCard states (design.md §3)", () => {
 
   // STO-174: before tip-off the corner is empty. Checked as text, so a time put back as a plain span still fails.
   it.each(["open", "picked", "price-delayed", "out-of-funds (claim ready)", "out-of-funds (claimed)"])(
-    "%s: the top row holds only the hook, and the tip-off time shows once (in the line row)",
+    "%s: the top row is empty, the hook sits on the disc, and the tip-off time shows once (in the line row)",
     (name) => {
       const { container } = render(<StoryCard {...sample(name)} />);
-      const top = screen.getByTestId("art-top-row");
-      expect(top.textContent).toBe(STORY.hook);
+      // STO-198: the hook moved out of the corner onto the headshot, so the corner has nothing before tip-off.
+      expect(screen.getByTestId("art-top-row").textContent).toBe("");
+      expect(screen.getByTestId("hook-tag").textContent).toBe(STORY.hook);
       expect(container.querySelector("article")!.textContent!.match(/7:30 PM/g)).toHaveLength(1);
     },
   );
