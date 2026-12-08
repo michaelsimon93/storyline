@@ -84,20 +84,23 @@ export function PlayerArt({
       className={cn("relative flex h-[184px] flex-col justify-between overflow-hidden", className)}
       style={{ backgroundImage: `linear-gradient(160deg, ${primary.background}, var(--surface))` }}
     >
-      <div data-testid="art-top-row" className="flex items-start justify-between gap-2 p-3">
-        <span className="inline-flex min-h-6 items-center gap-1 rounded-pill bg-scrim px-3 text-xs font-bold tracking-[0.08em] text-text uppercase">
-          <HookIconSvg icon={hookIcon} />
-          {hook}
-        </span>
+      {/* The top row holds only the status badge now, on the right; the hook moved onto the disc (STO-198). */}
+      <div data-testid="art-top-row" className="relative z-10 flex min-h-10 items-start justify-end p-2">
         {badge}
       </div>
 
-      <div className="absolute inset-x-0 top-[40px] flex justify-center">
+      {/* Why: the hook tag sits on the disc's bottom edge (Michael, Dec 8, option B): it frees the top-left corner
+          so the headshot can grow from 96px to 112px, and nothing below the name band moves. 112px, not the 124px
+          mocked, because Locked, Ruled out, Paused and Void keep the top-right badge, and "Ruled out" would touch a
+          bigger ring. The tag is placed from the disc's own box (bottom-0, half its height below), so it stays on the
+          edge if the disc size changes. A solid --bg pill with a --border edge reads on any headshot or team color,
+          where the old see-through scrim would not. */}
+      <div className="absolute top-[24px] left-1/2 -translate-x-1/2">
         {/* One ring disc for both states (the canvas, Michael Dec 7): the headshot or the number sits inside it. The ring takes the band's ink, a token, so it reads on any team color. */}
         <span
           data-testid="art-disc"
           data-kind={showImage ? "headshot" : art.jerseyNumber ? "number" : "initials"}
-          className="grid size-[96px] place-items-center overflow-hidden rounded-pill border-4 font-display text-[40px] leading-none font-extrabold"
+          className="grid size-[112px] place-items-center overflow-hidden rounded-pill border-4 font-display text-[44px] leading-none font-extrabold"
           style={{ background: secondary.background, color: secondary.color, borderColor: primary.color }}
         >
           {showImage ? (
@@ -107,6 +110,13 @@ export function PlayerArt({
           ) : (
             discText
           )}
+        </span>
+        <span
+          data-testid="hook-tag"
+          className="absolute bottom-0 left-1/2 z-10 inline-flex h-6 -translate-x-1/2 translate-y-1/2 items-center gap-1 rounded-pill border border-border bg-bg px-3 text-xs font-bold tracking-[0.08em] whitespace-nowrap text-text uppercase"
+        >
+          <HookIconSvg icon={hookIcon} />
+          {hook}
         </span>
       </div>
 
