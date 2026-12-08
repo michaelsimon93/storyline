@@ -41,12 +41,18 @@ describe("PickButtons", () => {
     expect(screen.getAllByText("—")).toHaveLength(2);
   });
 
-  it("never makes a side narrower than its content, so a lopsided price can't cut off the label or push the ✓ out (STO-185)", () => {
+  it("never makes a side narrower than its content, so a lopsided price can't cut off the label (STO-185)", () => {
     render(<PickButtons yesCents={24} noCents={79} picked="yes" />);
     screen.getAllByRole("button").forEach((b) => {
       expect(b.className).toContain("min-w-fit");
       expect(b.className).not.toContain("min-w-0");
     });
+  });
+
+  it("marks the pick with the fill and aria-pressed alone: no ✓", () => {
+    render(<PickButtons yesCents={24} noCents={79} picked="yes" />);
+    expect(screen.queryByText("✓")).toBeNull();
+    expect(screen.getByRole("button", { name: /24%\s*YES/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("doesn't clip its buttons, so the focus ring shows (design.md §7)", () => {
