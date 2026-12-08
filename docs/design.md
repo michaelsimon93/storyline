@@ -245,7 +245,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
 - **Errors are plain and specific,** for example "Use at least 4 characters." Never "Something went wrong" when the cause is known.
 - **Fixed strings:**
   - Claim: "Your daily $10", "Collect $10", "Not now", "$10 added". Strip: "Your daily $10 is ready", "Collect".
-  - My Picks empty state: "No picks yet".
+  - My Picks empty state: "No picks yet", then "Find a storyline you believe in and make the call." and the primary "Open today's stories" button, in the same centered tile layout as the Stories empty states (§3, STO-196).
   - Coming soon: "[Feature] coming soon". On Leaders it splits over two lines: "Leaderboard" / "coming soon" (STO-193).
   - Leaders coming soon, under the headline (STO-193): "Don't worry, {name} will be on it. Keep making picks: your stats count from day one."
   - Failed pick (STO-17): "Couldn't place that pick. Check your connection and try again." / "...Reload the page and try again." (signed out) / "...Try again." (anything else). A refused pick (after tip-off, ruled out, paused, price delayed) is not an error: the card shows that state.

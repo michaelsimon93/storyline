@@ -46,7 +46,8 @@ beforeEach(() => {
 describe("MyPicks (design.md §6)", () => {
   it("empty: 'No picks yet' and a way to today's stories", () => {
     render(<MyPicks data={data([], [])} />);
-    expect(screen.getByText("No picks yet")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No picks yet" })).toBeInTheDocument();
+    expect(screen.getByText("Find a storyline you believe in and make the call.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open today's stories" })).toHaveAttribute("href", "/");
   });
 
