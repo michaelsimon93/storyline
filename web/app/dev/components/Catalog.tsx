@@ -174,12 +174,12 @@ function StorylineComponents() {
         <Wordmark />
       </Section>
 
-      <Section title="WelcomeScreen: try a short name, or 'taken_one' (taken) or 'admin' (not available)">
+      <Section title="WelcomeScreen: try a short name, or 'taken_one' (taken) or 'admin' / 'simo' (not available)">
         <WelcomeScreen
           className="min-h-0"
           suggestion="SwishFan482"
           onSubmit={async (n) =>
-            n === "taken_one" ? { ok: false, status: "taken" } : n === "admin" ? { ok: false, status: "reserved" } : { ok: true }
+            n === "taken_one" ? { ok: false, status: "taken" } : RESERVED_SAMPLES.includes(n) ? { ok: false, status: "reserved" } : { ok: true }
           }
         />
       </Section>
@@ -192,8 +192,17 @@ function StorylineComponents() {
   );
 }
 
+// A few names from the seeded reserved list, so the catalog shows the error you get on submit.
+const RESERVED_SAMPLES = ["admin", "simo"];
+
 const sampleRename = async (n: string): Promise<NameResult> =>
-  n === "taken_one" ? { ok: false, status: "taken" } : n === "down_ok" ? { ok: false, status: "session" } : { ok: true };
+  n === "taken_one"
+    ? { ok: false, status: "taken" }
+    : RESERVED_SAMPLES.includes(n)
+      ? { ok: false, status: "reserved" }
+      : n === "down_ok"
+        ? { ok: false, status: "session" }
+        : { ok: true };
 
 function EditNameSheetDemo() {
   const [open, setOpen] = React.useState(false);

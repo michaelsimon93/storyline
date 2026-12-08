@@ -250,6 +250,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - Unique without regard to case. Reserved: admin, storyline, mod, support.
   - Pre-filled with a suggestion, with a shuffle button.
   - Each failure has its own message: too short, too long, invalid characters, taken, not available.
+  - A valid name shows the muted hint "4–20 letters, numbers or underscores", never "Available". Taken and reserved names are only known when the name is saved (Play now, Save name), so the field can't promise a name is free (STO-182).
 
 ## 6. Screens and flows (v1)
 

@@ -16,9 +16,11 @@ describe("NameField", () => {
     expect(screen.getByLabelText("Display name")).toHaveAccessibleDescription(message);
   });
 
-  it("valid: no error, input not invalid", () => {
+  it("valid: shows the rules as a hint and never claims the name is available", () => {
     render(<NameField value="hoop_dreams" status="valid" />);
     expect(screen.getByLabelText("Display name")).toBeValid();
+    expect(screen.getByLabelText("Display name")).toHaveAccessibleDescription("4–20 letters, numbers or underscores");
+    expect(screen.queryByText(/available/i)).not.toBeInTheDocument();
   });
 
   it("has a labelled shuffle button when the caller offers suggestions, and none otherwise", () => {
