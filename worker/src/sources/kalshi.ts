@@ -1,7 +1,9 @@
 // Kalshi public market data (no API key). Calls are spaced out and retried with
 // backoff, since Kalshi returns 429 after a handful of rapid requests (ADR-003).
 
-import { fetchJson, throttle, type FetchOptions } from "../lib/http.js";
+import { fetchJson, sleep, type FetchOptions } from "../lib/http.js";
+import { loadKalshiConfig } from "../lib/config.js";
+import type { Db } from "../lib/db.js";
 import type { MarketSource } from "./types.js";
 
 const BASE = "https://external-api.kalshi.com/trade-api/v2";
@@ -9,7 +11,30 @@ const BASE = "https://external-api.kalshi.com/trade-api/v2";
 /** This provider's name in external_ids (ADR-021). Its IDs there: market tickers, team abbreviations,
  *  player IDs and game keys. */
 export const SOURCE = "kalshi";
-const pace = throttle(700); // ~1.4 req/s, comfortably under what we've seen trigger 429s
+// Why: the gap between requests is app_config's kalshi_request_interval_ms (ADR-018, STO-212), so it can be raised
+// during a 429 storm without a deploy, and tests can set it to 0. It's module state on purpose: ingest, the poller and
+// settlement can run at the same time, and they must share one spacing, not each keep their own.
+let intervalMs: number | undefined;
+let lastRequestAt = 0;
+
+/** Set the gap between Kalshi requests. Jobs call useKalshiConfig(); unit tests call this directly. */
+export function setRequestIntervalMs(ms: number): void {
+  if (!Number.isInteger(ms) || ms < 0) throw new Error(`Kalshi request interval must be a whole number >= 0, got ${ms}`);
+  intervalMs = ms;
+}
+
+/** Load kalshi_request_interval_ms and apply it. Each job that calls Kalshi runs this first, inside its run. */
+export async function useKalshiConfig(db: Db): Promise<void> {
+  setRequestIntervalMs((await loadKalshiConfig(db)).kalshiRequestIntervalMs);
+}
+
+async function pace(): Promise<void> {
+  // No default (ADR-018): calling Kalshi before the setting is loaded is a bug, so fail loudly.
+  if (intervalMs === undefined) throw new Error("Kalshi request interval not loaded: call useKalshiConfig(db) first");
+  const wait = lastRequestAt + intervalMs - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastRequestAt = Date.now();
+}
 
 export interface KalshiMarket {
   ticker: string;

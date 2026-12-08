@@ -117,6 +117,7 @@ export async function runSettlement(
   return withRun(db, JOB, slateDate, async () => {
     const startedAt = new Date();
     const cfg = await loadSettlementConfig(db);   // inside the run, so a bad row leaves a failed pipeline_runs row
+    await kalshi.useKalshiConfig(db);
 
     // Picked, unsettled markets whose game has tipped off. "Open pick" is the source of truth for what still needs
     // settling, so a market whose result was written but not paid (a crash between the two) is picked up again here.

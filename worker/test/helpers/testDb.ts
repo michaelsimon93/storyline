@@ -37,6 +37,8 @@ export async function freshDb(name: string): Promise<Db | null> {
       await setup.query(`insert into supabase_migrations.schema_migrations (version, name) values ($1, $2)`,
         [version, rest.join("_")]);
     }
+    // Mocked Kalshi calls needn't be spaced out: the 700 ms production gap was most of this suite's runtime (STO-212).
+    await setup.query(`update app_config set value = '0' where key = 'kalshi_request_interval_ms'`);
   } finally {
     // Always close: a failed setup must fail the test, not hang the process.
     await setup.end();
