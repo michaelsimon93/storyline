@@ -252,9 +252,8 @@ describe("StoryCard art area (STO-152)", () => {
   it("the art is a team-color glow centered behind the disc, in the name band's color", () => {
     render(<StoryCard {...open} />);
     const bg = screen.getByTestId("art").style.backgroundImage;
-    expect(bg).toMatch(/^radial-gradient\(circle at 50% 40%/);
-    expect(bg).toContain(teamInk(open.story.primaryColor).background);
-    expect(bg).toContain("var(--surface)");
+    // The full string, so swapped stops (a lit rim around a dark center) also fail.
+    expect(bg).toBe(`radial-gradient(circle at 50% 40%, ${teamInk(open.story.primaryColor).background} 0%, var(--surface) 78%)`);
   });
 
   it("falls back to the number disc when the image fails to load", () => {
