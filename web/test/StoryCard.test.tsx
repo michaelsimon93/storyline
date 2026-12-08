@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CARD_SAMPLES, STORY, TEAM_COLORS } from "@/app/dev/components/sample-data";
+import { teamInk } from "@/components/storyline/PlayerArt";
 import { CARD_STATES, StoryCard, type CardState } from "@/components/storyline/StoryCard";
 import { MIN_CONTRAST, contrastRatio, parseHex, toHex, type Rgb } from "@/lib/team-contrast";
 
@@ -244,6 +245,15 @@ describe("StoryCard art area (STO-152)", () => {
     const disc = screen.getByTestId("art-disc");
     expect(disc).toHaveAttribute("data-kind", "headshot");
     expect(disc).toContainElement(img);
+  });
+
+  // STO-209: a corner-lit linear gradient left the centered disc on the dark half. The art is a radial glow in the
+  // band's color, centered behind the disc (canvas CardArt, design.md §3).
+  it("the art is a team-color glow centered behind the disc, in the name band's color", () => {
+    render(<StoryCard {...open} />);
+    const bg = screen.getByTestId("art").style.backgroundImage;
+    // The full string, so swapped stops (a lit rim around a dark center) also fail.
+    expect(bg).toBe(`radial-gradient(circle at 50% 40%, ${teamInk(open.story.primaryColor).background} 0%, var(--surface) 78%)`);
   });
 
   it("falls back to the number disc when the image fails to load", () => {

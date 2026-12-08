@@ -80,9 +80,13 @@ export function PlayerArt({
   const discText = art.jerseyNumber ?? initialsOf(art.playerName);
 
   return (
+    // Why radial: the art is a team-color glow behind the disc, fading to --surface toward the edges (the canvas,
+    // design.md §3). The old 160deg linear gradient lit only the top-left corner, so once the disc was centered
+    // (STO-204) it sat on the dark half and the art read as unlit. The glow uses the band's color so they match (STO-209).
     <div
+      data-testid="art"
       className={cn("relative flex h-[184px] flex-col overflow-hidden", className)}
-      style={{ backgroundImage: `linear-gradient(160deg, ${primary.background}, var(--surface))` }}
+      style={{ backgroundImage: `radial-gradient(circle at 50% 40%, ${primary.background} 0%, var(--surface) 78%)` }}
     >
       {/* The top row holds only the status badge now, on the right; the hook moved onto the disc (STO-198). It floats
           over the art so the disc centers in the whole space above the name band. */}
