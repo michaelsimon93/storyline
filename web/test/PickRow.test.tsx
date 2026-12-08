@@ -57,24 +57,35 @@ describe("PickRow team glow contrast (STO-213)", () => {
   const css = readFileSync("app/tokens.css", "utf8");
   const token = (n: string) => parseHex(css.match(new RegExp(`--${n}:\\s*(#[0-9a-f]{6})`, "i"))![1]);
   const source = readFileSync("../worker/src/domain/nbaTeams.ts", "utf8");
-  const teams = [...source.matchAll(/abbr: "(\w+)".*?primary: "(#[0-9A-Fa-f]{6})"/g)].map((m) => ({ abbr: m[1], primary: m[2] }));
+  const teams = [...source.matchAll(/abbr: "(\w+)".*?primary: "(#[0-9A-Fa-f]{6})", secondary: "(#[0-9A-Fa-f]{6})"/g)].map((m) => ({ abbr: m[1], primary: m[2], secondary: m[3] }));
 
-  it("every team's glow holds 4.5:1 for muted, primary and status text", () => {
+  it("every team's primary and secondary ends hold 4.5:1 for muted, primary and status text", () => {
     expect(teams).toHaveLength(30);
     const worst: string[] = [];
     for (const t of teams) {
-      const { unmount } = render(<ul><PickRow {...base} teamColor={t.primary} kind="won" /></ul>);
-      const glow = parseHex(screen.getByTestId("pick-cell").dataset.glow!);
-      for (const ink of ["text-muted", "text", "win", "loss", "void"]) {
-        const r = contrastRatio(glow, token(ink));
-        if (r < MIN_CONTRAST) worst.push(`${t.abbr} ${ink} ${r.toFixed(2)}`);
+      const { unmount } = render(<ul><PickRow {...base} teamColor={t.primary} secondaryColor={t.secondary} kind="won" /></ul>);
+      const cell = screen.getByTestId("pick-cell");
+      for (const end of ["glowStart", "glowEnd"] as const) {
+        const glow = parseHex(cell.dataset[end]!);
+        for (const ink of ["text-muted", "text", "win", "loss", "void"]) {
+          const r = contrastRatio(glow, token(ink));
+          if (r < MIN_CONTRAST) worst.push(`${t.abbr} ${end} ${ink} ${r.toFixed(2)}`);
+        }
       }
       unmount();
     }
     expect(worst).toEqual([]);
   });
 
-  it("most teams keep the full glow; a light primary (Spurs silver) gets a fainter one", () => {
+  it("the cell runs from the primary to the secondary, with no plain-surface gap", () => {
+    render(<ul><PickRow {...base} kind="won" teamColor="#007A33" secondaryColor="#BA9653" /></ul>);
+    const cell = screen.getByTestId("pick-cell");
+    expect(cell.dataset.glowStart).not.toBe(cell.dataset.glowEnd);
+    expect(cell.style.backgroundImage).toMatch(/^linear-gradient/);
+    expect(cell.style.backgroundImage).not.toContain("var(--surface)");
+  });
+
+  it("most teams keep the full glow; a light color (Spurs silver) gets a fainter one", () => {
     expect(teamGlow("#007A33", SURFACE_COLOR, TEXT_MUTED_COLOR).mix).toBe(GLOW_MIX);
     expect(teamGlow("#C4CED4", SURFACE_COLOR, TEXT_MUTED_COLOR).mix).toBeLessThan(GLOW_MIX);
   });

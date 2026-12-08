@@ -13,7 +13,7 @@ import { initialsOf, teamInk } from "./PlayerArt";
 // "Refunded", because the market is the source of truth (STO-14, ADR-004). "Didn't play" is a void where
 // ESPN never listed the player Out.
 // STO-213 (Michael, Dec 8): each pick is its own rounded cell instead of a row in one divided list, with a team-color
-// glow, the player's headshot and a YES/NO price chip, so a pick reads like the card it came from. The content is the
+// gradient, the player's headshot and a YES/NO price chip, so a pick reads like the card it came from. The content is the
 // same as before: player, line, side and price, status, detail.
 export type PickRowKind = "live" | "upcoming" | "result-pending" | "won" | "lost" | "ruled-out" | "didnt-play";
 
@@ -85,9 +85,13 @@ function SideChip({ side, priceCents }: { side: Side; priceCents: number }) {
 
 export function PickRow(p: PickRowProps) {
   const pays = formatMoney(payoutCents(p.priceCents, p.stakeCents));
-  // The glow is the team color mixed into --surface, faded out by the middle of the cell. teamGlow measures it
-  // against --text-muted, the dimmest text in the cell, so the Spurs' silver gets a fainter glow (design.md §6).
-  const glow = teamGlow(p.teamColor, SURFACE_COLOR, TEXT_MUTED_COLOR).color;
+  // The cell runs from the team primary (left) to the secondary (right), blended across the middle, so the color
+  // carries through the whole cell (Michael, Dec 8: the first version faded to plain surface by halfway). Each end is
+  // the team color mixed into --surface; teamGlow measures it against --text-muted, the dimmest text in the cell, and
+  // steps it down for light colors (Spurs silver, Lakers gold, Nets white). Every point between two passing ends is
+  // darker than the lighter end, so the blend passes too (design.md §6).
+  const start = teamGlow(p.teamColor, SURFACE_COLOR, TEXT_MUTED_COLOR).color;
+  const end = teamGlow(p.secondaryColor ?? FALLBACK_TEAM_SECONDARY, SURFACE_COLOR, TEXT_MUTED_COLOR).color;
 
   let status: string;
   let detail: string | undefined;
@@ -111,9 +115,10 @@ export function PickRow(p: PickRowProps) {
     <li
       data-kind={p.kind}
       data-testid="pick-cell"
-      data-glow={glow}
+      data-glow-start={start}
+      data-glow-end={end}
       className={cn("flex min-h-[76px] items-center gap-3 rounded-tile border border-border-subtle bg-surface p-3", p.className)}
-      style={{ backgroundImage: `linear-gradient(100deg, ${glow} 0%, var(--surface) 65%)` }}
+      style={{ backgroundImage: `linear-gradient(100deg, ${start} 0%, ${start} 25%, ${end} 75%, ${end} 100%)` }}
     >
       <HeadshotDisc name={p.playerName} url={p.headshotUrl ?? null} primary={p.teamColor} secondary={p.secondaryColor ?? FALLBACK_TEAM_SECONDARY} />
       <div className="min-w-0 flex-1">
