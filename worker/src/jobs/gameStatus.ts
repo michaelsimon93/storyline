@@ -4,8 +4,10 @@
 // - Only games.status (and updated_at). Tip-off times, matchups and markets stay ingest's job.
 // - Only games that have tipped off and aren't over: scheduled or in progress, tip-off in the past. With none, the run
 //   makes no ESPN call, so running it all day costs one cheap query per run.
-// - Never moves a game out of final, canceled or postponed: once over, only ingest (or a person) changes it.
-// - The slate day is storyline_today() (03:00 ET rollover), so a game that ends after midnight still goes final.
+// - Only moves a game forward: never back to scheduled, and never out of final, canceled or postponed. Once a game is
+//   over, only ingest (or a person) changes it.
+// - The slate day is storyline_today() (03:00 ET rollover), so a game that ends after midnight still goes final. A game
+//   still in progress at 03:00 is not polled again (rare; on the Nits list).
 // - Matches ESPN's event to our game by the event id ingest stored in external_ids (ADR-021).
 
 import type { Db } from "../lib/db.js";
@@ -51,7 +53,9 @@ export async function runGameStatus(db: Db, opts: { date?: string; getGames?: Ge
     for (const r of rows) {
       const now = r.espn ? listed.get(r.espn) : undefined;
       if (!now) { summary.missing.push(r.label); continue; }
-      if (now === r.status) continue;
+      // Never back to scheduled: ESPN's delay statuses (and any name we don't know) read as scheduled, and a delayed game
+      // that already started must stay Live, not flip to Locked and back (STO-199 review).
+      if (now === r.status || now === "scheduled") continue;
       updates.push({ id: r.id, status: now });
       summary.changed.push(`${r.label}: ${r.status} → ${now}`);
     }
@@ -60,7 +64,7 @@ export async function runGameStatus(db: Db, opts: { date?: string; getGames?: Ge
       await db.query(
         `update games g set status = u.status::game_status, updated_at = now()
            from jsonb_to_recordset($1) as u(id uuid, status text)
-          where g.id = u.id and g.status in ('scheduled', 'in_progress') and g.status::text <> u.status`,
+          where g.id = u.id and g.status in ('scheduled', 'in_progress') and g.status::text <> u.status and u.status <> 'scheduled'`,
         [JSON.stringify(updates)]);
     }
     return summary;

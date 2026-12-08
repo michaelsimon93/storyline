@@ -77,6 +77,15 @@ test("tipped-off games follow ESPN: halftime is in progress, final is final; a f
   } finally { f.restore(); }
 });
 
+test("a started game never goes back to scheduled, even when ESPN's status reads that way (a delay, or a name we don't know)", { skip }, async () => {
+  const f = useEspn({ ev1: "STATUS_DELAYED", ev2: "STATUS_FINAL", ev5: "STATUS_SCHEDULED" });
+  try {
+    const r = await runGameStatus(db!);
+    assert.equal(await status(1), "in_progress");
+    assert.deepEqual(r.changed, []);
+  } finally { f.restore(); }
+});
+
 test("a re-run with nothing new changes nothing", { skip }, async () => {
   const f = useEspn({ ev1: "STATUS_IN_PROGRESS", ev2: "STATUS_FINAL", ev5: "STATUS_SCHEDULED" });
   try {
