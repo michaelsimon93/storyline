@@ -14,7 +14,7 @@ describe("PickRow (design.md §6)", () => {
     ["live", { nowCents: 71 }, ["Live", "now 71%"]],
     ["upcoming", { timeLabel: "7:30 PM" }, ["7:30 PM", "pays $8.62"]],
     ["result-pending", {}, ["Pending"]],
-    ["won", {}, ["Won", "$8.62 paid"]],
+    ["won", {}, ["Won", "$8.62"]],
     ["lost", {}, ["Lost", "$5.00"]],
     ["ruled-out", {}, ["Ruled out", "$5 back when the game settles"]],
     ["ruled-out", { refunded: true }, ["Ruled out", "Refunded"]],
