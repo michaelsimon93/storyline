@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TabBar } from "@/components/TabBar";
-import { isActiveTab } from "@/lib/tabs";
+import { isActiveTab, screenTitle } from "@/lib/tabs";
 
 const pathname = vi.hoisted(() => ({ value: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
@@ -37,5 +37,15 @@ describe("isActiveTab", () => {
     expect(isActiveTab("/picks", "/")).toBe(false);
     expect(isActiveTab("/listing", "/")).toBe(false);
     expect(isActiveTab("/leaderboard/x", "/leaderboard")).toBe(true);
+  });
+});
+
+describe("screenTitle", () => {
+  it("titles each tab and its sub-routes, and nothing off the tabs", () => {
+    expect(screenTitle("/")).toBe("Storylines");
+    expect(screenTitle("/picks")).toBe("My picks");
+    expect(screenTitle("/picks/x")).toBe("My picks");
+    expect(screenTitle("/leaderboard")).toBe("Leaderboard");
+    expect(screenTitle("/dev/components")).toBeNull();
   });
 });
