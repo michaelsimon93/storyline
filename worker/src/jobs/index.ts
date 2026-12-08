@@ -20,6 +20,7 @@ import { runCuration, JOB as CURATE_JOB } from "./curate.js";
 import { postCuration } from "../lib/curationText.js";
 import { runSettlement, JOB as SETTLE_JOB } from "./settle.js";
 import { runPublish, JOB as PUBLISH_JOB } from "./publish.js";
+import { runGameStatus, JOB as GAME_STATUS_JOB } from "./gameStatus.js";
 import { postPublish } from "../lib/publishText.js";
 import type { CurationRequest } from "../sources/curate.js";
 import type { BlurbRequest } from "../sources/claudeBlurbs.js";
@@ -192,7 +193,7 @@ export function settleJob(alert: Alert, feed: TestFeed, date?: string): Job {
 
 /** Jobs that run only when asked (`npm run job -- <name>`), not on a schedule. */
 export function onDemandJobs(feed: TestFeed, alert: Alert): Job[] {
-  return [ingestWatchJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed)];
+  return [ingestWatchJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed), gameStatusJob()];
 }
 
 export function scheduledJobs(config: Config, feed: TestFeed, alert: Alert): Scheduled[] {
@@ -203,7 +204,12 @@ export function scheduledJobs(config: Config, feed: TestFeed, alert: Alert): Sch
   ];
 }
 
-/** The X search, story, curate, publish and settlement steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
+/** The game-status poll (STO-199): keeps games.status fresh so cards read Live and Final. By hand: `npm run job -- game_status`. */
+export function gameStatusJob(date?: string): Job {
+  return { name: GAME_STATUS_JOB, run: (db) => runGameStatus(db, { date }) };
+}
+
+/** The X search, story, curate, publish, settlement and game-status steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
 export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert): Promise<Scheduled[]> {
   return loadOptionalSchedules(db, alert, [
     { key: "ingest_watch_schedule_et", job: ingestWatchJob(alert) },
@@ -212,5 +218,6 @@ export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert): Pro
     { key: "curate_schedule_et", job: afterStory(curateJob(alert, feed), alert) },
     { key: "publish_schedule_et", job: publishJob(alert, feed) },
     { key: "settlement_schedule_et", job: settleJob(alert, feed) },
+    { key: "game_status_schedule_et", job: gameStatusJob() },
   ]);
 }
