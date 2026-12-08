@@ -180,9 +180,9 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 
 ### Around the card
 
-- **End card:** an 11th slot between #10 and #1. The carousel still loops, so swiping past the end card goes to #1. It has a gold foil (`--reward-deep` fill, `--reward-border` edge) and two variants:
-  - **Some unseen:** "N storylines left," with shortcuts to up to 3 unseen cards, then "+N more".
-  - **All seen:** "All caught up," with stat tiles for picks today and "If all hit", plus a "Track my picks" button.
+- **End card:** an 11th slot between #10 and #1. The carousel still loops, so swiping past the end card goes to #1. Layout follows the canvas EndCard board: the story card's 7px foil frame in gold (`--reward-deep` → `--reward` → `--reward-deep`, 135°) with the sheen on top, a `--surface` inside with a `--reward-soft` glow at the top, and content top-aligned and left-aligned. It opens with a 64px icon tile (`--surface-2`, `--reward-deep` edge, gold icon), then the heading (28px) and a 14px `--text-3` line, and ends with "Swipe to start over from #1" (12px, centered, at the bottom). Two variants:
+  - **Some unseen:** stacked-cards icon. "N storylines left" / "You swiped past these. Tap one to jump back." Shortcuts to up to 3 unseen cards (48px rows: player name in Barlow 17/800 caps, "#slot · line" under it, a chevron), then "+N more".
+  - **All seen:** check icon. "All caught up" / "You've seen all N storylines. New ones drop tomorrow morning." Stat tiles "Picks today" ("4 of 10") and "If all hit", then a primary (blue) "Track my picks" button: gold stays on the frame and icon, since a regular CTA is never gold (§2).
   - "Seen" means the card was the active card on this device on this storyline day.
 - **Story ticker** replaces the page dots (STO-147, built after the card carousel in STO-16). It is a row of mini story chips under the carousel: 140 × 48px, `--radius-tile`, 148px step, with the edges fading over 9%.
   - Current chip: bright border.
