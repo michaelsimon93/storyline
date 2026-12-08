@@ -27,7 +27,9 @@ export function formatPct(priceCents: number): string {
  */
 export function formatSignedMoney(cents: number): string {
   if (cents === 0) return formatMoney(0);
-  return `${cents > 0 ? "+" : "\u2212"}${formatMoney(Math.abs(cents))}`;
+  // Past $1,000 it goes compact like Volume ("+$1.2K"), so it fits a third of the column at 28px (STO-213 reviewer).
+  const abs = Math.abs(cents);
+  return `${cents > 0 ? "+" : "\u2212"}${abs < 100_000 ? formatMoney(abs) : formatCompactMoney(abs)}`;
 }
 
 /** Totals that can grow large (My Picks Volume): a balance under $1,000, then "$1.5K" and "$2.3M", one decimal, ".0" dropped. */

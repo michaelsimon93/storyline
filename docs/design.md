@@ -218,7 +218,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - Payouts, refunds and stakes always use two decimals ("$5.00", "$8.62"), except a whole stake inside a short line ("$5 pick", "$5 pays $8.62 if it hits").
   - Balances use no decimals when whole ("$100") and two decimals otherwise ("$3.20").
   - No minus or plus signs. Direction is shown by the word (Won, Lost, Refunded) and its color.
-  - The one exception is My Picks' **Return** stat (Michael, STO-213): a running total has no word to carry its direction, so it is signed, two decimals, in `--win` or `--loss`: "+$3.62", "−$5.00" (a true minus, U+2212, read as "minus"), and "$0.00" unsigned in `--text`. The sign is the cue that isn't color (§7). `formatSignedMoney` in `web/lib/money.ts`.
+  - The one exception is My Picks' **Return** stat (Michael, STO-213): a running total has no word to carry its direction, so it is signed, two decimals, in `--win` or `--loss`: "+$3.62", "−$5.00" (a true minus, U+2212, read as "minus"), and "$0.00" unsigned in `--text`. Past $1,000 it goes compact like Volume ("+$1.2K"). The sign is the cue that isn't color (§7). `formatSignedMoney` in `web/lib/money.ts`.
   - Totals that can grow large (My Picks **Volume**) use the balance format under $1,000, then one decimal with K or M, rounded down: "$1.5K", "$2.3M" (`formatCompactMoney`).
 - **The confirmed price is the server's.** After a pick, show the price `place_pick` returned, not the one that was on screen.
 - **Live price refresh:** update the number in place, with no animation, flash or announcement on each tick.

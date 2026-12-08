@@ -27,6 +27,8 @@ describe("money formats", () => {
     expect(formatSignedMoney(362)).toBe("+$3.62");
     expect(formatSignedMoney(-500)).toBe("\u2212$5.00");
     expect(formatSignedMoney(0)).toBe("$0.00");
+    expect(formatSignedMoney(99_999)).toBe("+$999.99");
+    expect(formatSignedMoney(-123_456)).toBe("\u2212$1.2K");
   });
   it("Volume goes compact from $1,000, rounding down so it never overstates", () => {
     expect(formatCompactMoney(99_900)).toBe("$999");
