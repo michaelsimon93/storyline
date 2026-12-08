@@ -30,8 +30,15 @@ describe("StoryTicker", () => {
 
   it("says the pick and the skip in words, not only by color", () => {
     render(<StoryTicker stories={[story(1, { pick: "yes" }), story(2, { pick: "no" }), story(3, { skipped: true }), story(4)]} active={3} onSelect={() => {}} />);
-    expect(screen.getByRole("button", { name: "Player1, 1+ PTS, picked YES" })).toHaveTextContent("Y");
-    expect(screen.getByRole("button", { name: "Player2, 2+ PTS, picked NO" })).toHaveTextContent("N");
+    const yes = screen.getByRole("button", { name: "Player1, 1+ PTS, picked YES" });
+    const no = screen.getByRole("button", { name: "Player2, 2+ PTS, picked NO" });
+    expect(yes).toHaveTextContent("Y");
+    expect(no).toHaveTextContent("N");
+    // a swap of the sides' colors must fail too
+    expect(yes).toHaveClass("border-yes-text");
+    expect(no).toHaveClass("border-no-text");
+    expect(yes.lastElementChild).toHaveClass("text-yes-text");
+    expect(no.lastElementChild).toHaveClass("text-no-text");
     expect(screen.getByRole("button", { name: "Player3, 3+ PTS, skipped" }).className).toContain("opacity-55");
     expect(screen.getByRole("button", { name: "Player4, 4+ PTS, open" })).toHaveAttribute("aria-current", "true");
   });
@@ -43,6 +50,25 @@ describe("StoryTicker", () => {
     expect(far).toHaveAttribute("tabindex", "-1");
     expect(far).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByRole("button", { name: /^Player5/ })).toBeNull();
+  });
+
+  it("a picked chip keeps its YES or NO border when it is the current one", () => {
+    render(<StoryTicker stories={[story(1, { pick: "no" }), story(2)]} active={0} onSelect={() => {}} />);
+    const chip = screen.getByRole("button", { name: /picked NO/ });
+    expect(chip).toHaveAttribute("aria-current", "true");
+    expect(chip).toHaveClass("border-no-text");
+  });
+
+  it("on a short day, a chip that wraps round the loop jumps instead of sliding across the strip", () => {
+    const stories = [1, 2, 3, 4].map((n) => story(n)); // 5 slots: every chip is near the center
+    const { rerender } = render(<StoryTicker stories={stories} active={0} onSelect={() => {}} />);
+    rerender(<StoryTicker stories={stories} active={1} onSelect={() => {}} />);
+    const chips = screen.getAllByRole("button", { hidden: true });
+    expect(chips.map((c) => Number(c.dataset.offset))).toEqual([-1, 0, 1, 2, -2]);
+    // Player4 went from −2 to +2 (round the loop): no transition. Everything else moved one step and slides.
+    expect(chips.filter((c) => c.hasAttribute("data-wrapped")).map((c) => c.getAttribute("aria-label"))).toEqual(["Player4, 4+ PTS, open"]);
+    expect(chips[3]).toHaveClass("transition-none");
+    expect(chips[1]).not.toHaveClass("transition-none");
   });
 
   it("a tap reports the chip's slot", () => {

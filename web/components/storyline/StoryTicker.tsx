@@ -11,13 +11,14 @@ import { lastNameOf, teamInk } from "./PlayerArt";
 // second carousel: every chip's position comes from the active card's index, so the strip can't drift out of sync
 // with the cards, including across the loop (last story → Wrap up → #1). The chip at distance d from the active
 // slot sits d × STEP from the center, measured the short way round the loop. Only chips that slide between two
-// on-screen spots animate; a chip that wraps from one end to the other jumps while it is off screen.
+// on-screen spots animate. A chip that wraps from one end of the loop to the other jumps instead of sliding across
+// the strip; that matters on a short day (5 slots or fewer), where every chip is near the center.
 // Compact for v1 (Michael, Dec 8: "sneak it in"): the card has to keep fitting above the tab bar (STO-185), so the
 // chips are 32px tall, not the canvas's 48px, and a ::before stretches each button's tap area to 44px. Below 684px
 // of viewport height there is no room at all, so the strip hides and the cards alone remain (design.md §3).
 const CHIP_W = 120;
 const STEP = 128;
-/** Chips further than this from the center are off screen on every phone, so they don't animate or take focus. */
+/** Chips further than this from the center are off screen on every phone, so they don't take focus. */
 const VISIBLE = 2;
 
 export interface TickerStory {
@@ -44,6 +45,11 @@ function label(s: TickerStory): string {
 
 export function StoryTicker({ stories, active, onSelect }: { stories: TickerStory[]; active: number; onSelect: (slot: number) => void }) {
   const n = stories.length + 1; // the Wrap up chip is the last slot, like the end card
+  // The active slot as of the last render, to tell a chip that slid one way from one that wrapped round the loop.
+  const prev = React.useRef(active);
+  React.useEffect(() => {
+    prev.current = active;
+  }, [active]);
   return (
     <nav
       aria-label="Storylines"
@@ -53,6 +59,7 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
       {Array.from({ length: n }, (_, slot) => {
         const d = loopOffset(slot, active, n);
         const near = Math.abs(d) <= VISIBLE;
+        const wrapped = Math.abs(d - loopOffset(slot, prev.current, n)) > n / 2;
         const current = slot === active;
         const story = stories[slot];
         const common = {
@@ -62,18 +69,19 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
           "aria-hidden": near ? undefined : true,
           "aria-current": current ? ("true" as const) : undefined,
           "data-offset": d,
+          "data-wrapped": wrapped || undefined,
           style: { transform: `translateX(${d * STEP}px)`, width: CHIP_W, left: `calc(50% - ${CHIP_W / 2}px)` },
           className: cn(
             "absolute top-1.5 flex h-8 items-center gap-1.5 rounded-control border px-2 text-left",
             // the tap area: 44px tall, reaching 6px into the gaps above and below the chip
             "before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']",
-            near ? "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none" : "transition-none",
-            current && "border-text shadow-card",
+            wrapped ? "transition-none" : "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
+            current && "shadow-card",
           ),
         };
         if (!story) {
           return (
-            <button key="wrap-up" {...common} aria-label="Wrap up" className={cn(common.className, "justify-center border-reward-border bg-reward-deep", current && "border-reward")}>
+            <button key="wrap-up" {...common} aria-label="Wrap up" className={cn(common.className, "justify-center bg-reward-deep", current ? "border-reward" : "border-reward-border")}>
               {/* the end card's stacked-cards icon, so the chip reads as that slot (the open book is the brand mark) */}
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-reward">
                 <rect x="4" y="3" width="13" height="18" rx="2" />
@@ -95,7 +103,8 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
             className={cn(
               common.className,
               "bg-surface",
-              !current && (story.pick === "yes" ? "border-yes-text" : story.pick === "no" ? "border-no-text" : "border-border"),
+              // A pick keeps its color when current too; the current chip is marked by its place in the center and the shadow.
+              story.pick === "yes" ? "border-yes-text" : story.pick === "no" ? "border-no-text" : current ? "border-text" : "border-border",
               story.skipped && !current && "opacity-55",
             )}
             style={{ ...common.style, backgroundImage: `linear-gradient(110deg, ${glow} 0%, var(--surface) 60%, ${glowEnd} 100%)` }}
@@ -115,8 +124,9 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
               <span
                 aria-hidden="true"
                 className={cn(
-                  "absolute -top-1 -right-1 grid size-4 place-items-center rounded-pill border-2 border-bg font-display text-[11px] leading-none font-extrabold text-white",
-                  story.pick === "yes" ? "bg-yes" : "bg-no",
+                  // outlined, not filled: small text on a filled --yes/--no is under 4.5:1 (design.md §7)
+                  "absolute -top-1 -right-1 grid size-4 place-items-center rounded-pill border bg-bg font-display text-[11px] leading-none font-extrabold",
+                  story.pick === "yes" ? "border-yes-text text-yes-text" : "border-no-text text-no-text",
                 )}
               >
                 {story.pick === "yes" ? "Y" : "N"}
