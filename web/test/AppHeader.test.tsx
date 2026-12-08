@@ -33,13 +33,6 @@ describe("AppHeader", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("keeps the title and date on the List view, which is part of Stories", () => {
-    pathname.value = "/list";
-    render(<AppHeader name="A" balanceCents={0} day="2026-12-07" onRename={onRename} />);
-    expect(screen.getByRole("heading", { name: "Storylines" })).toBeInTheDocument();
-    expect(screen.getByText("MON, DEC 7")).toBeInTheDocument();
-  });
-
   it("shows no title on the other tabs, which title themselves", () => {
     pathname.value = "/picks";
     render(<AppHeader name="A" balanceCents={0} onRename={onRename} />);

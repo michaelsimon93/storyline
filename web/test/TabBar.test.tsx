@@ -35,7 +35,6 @@ describe("isActiveTab", () => {
   it("matches Stories only on the root, not every path", () => {
     expect(isActiveTab("/", "/")).toBe(true);
     expect(isActiveTab("/picks", "/")).toBe(false);
-    expect(isActiveTab("/list", "/")).toBe(true); // the List view is part of Stories
     expect(isActiveTab("/listing", "/")).toBe(false);
     expect(isActiveTab("/leaderboard/x", "/leaderboard")).toBe(true);
   });

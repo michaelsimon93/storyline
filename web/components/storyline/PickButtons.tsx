@@ -56,9 +56,10 @@ export function PickButtons({ yesCents, noCents, picked = null, mode = "open", s
             aria-pressed={isPicked}
             onClick={() => onPick?.(side)}
             // flex-grow is the price, so a 70% side is wider than a 30% one (equal when a price is missing).
+            // min-w-fit: never narrower than its own content, so a picked 24% side keeps its ✓ and label inside (STO-185).
             style={{ flexGrow: price ?? 50, flexBasis: 0 }}
             className={cn(
-              "h-full min-w-0 gap-2 px-3 py-0",
+              "h-full min-w-fit gap-2 px-3 py-0",
               // Rounded here, not clipped by the wrapper, so the focus ring (design.md §7) isn't cut off.
               side === "yes" ? "rounded-l-control rounded-r-[6px]" : "rounded-r-control rounded-l-[6px]",
               SIDE_CLASS[side],
