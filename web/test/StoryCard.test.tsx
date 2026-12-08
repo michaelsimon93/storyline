@@ -77,6 +77,15 @@ describe("StoryCard states (design.md §3)", () => {
     expect(screen.getByTestId("art-top-row")).toHaveTextContent("Ruled out");
   });
 
+  // STO-204: the disc and tag center as one group above the name band. jsdom can't measure layout, so pin the
+  // classes that make it: the badge row floats (out of flow), and the stage reserves the tag's lower half.
+  it("the headshot and its tag center in the art, under a floating badge row", () => {
+    render(<StoryCard {...sample("ruled-out (picked)")} />);
+    expect(screen.getByTestId("art-top-row")).toHaveClass("absolute");
+    expect(screen.getByTestId("art-stage")).toHaveClass("flex-1", "place-items-center", "pb-3");
+    expect(screen.getByTestId("art-stage")).toContainElement(screen.getByTestId("hook-tag"));
+  });
+
   it.each(["paused", "void (didn't play)"])(
     "%s: the badge keeps its visible word (only Locked and Ruled out are icon-only)",
     (name) => {

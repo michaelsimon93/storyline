@@ -92,8 +92,8 @@ export function PlayerArt({
 
       {/* Why: the hook tag sits on the disc's bottom edge (Michael, Dec 8, option B): it frees the top-left corner
           so the headshot can grow from 96px to 112px, and nothing below the name band moves. 112px, not the 124px
-          mocked, because Locked, Ruled out, Paused and Void keep the top-right badge, and "Ruled out" would touch a
-          bigger ring. The tag is placed from the disc's own box (bottom-0, half its height below), so it stays on the
+          mocked, because the top-right badge must clear the ring: once the disc is centered, Paused clears it by
+          11px, and Locked and Ruled out are icon-only so they clear it too (STO-204). The tag is placed from the disc's own box (bottom-0, half its height below), so it stays on the
           edge if the disc size changes. A solid --bg pill with a --border edge reads on any headshot or team color,
           where the old see-through scrim would not.
           The disc and tag are centered as one group in the space above the name band (Michael, Dec 8), so the tag

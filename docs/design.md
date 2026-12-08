@@ -310,6 +310,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
 - **Claim day = storyline day.** The claim opens at the `storyline_day()` rollover (03:00 ET by default, configurable via STO-48) and expires at the next one. Because the hour can change, UI copy says "today" or "tomorrow," never a clock time.
 
 **Still open**
+- **Ruled out badge (STO-204):** centering the headshot puts the "Ruled out" word over the ring. Built: icon-only, like Locked (the footer keeps the word). Alternatives: shorten it to "Out", or shrink the disc back to ~96px. Michael to pick.
 - **Picked pick-button label size:** §4 asks for a 15px side label, §7 forbids small text on filled `--yes`/`--no`. STO-43 shows the label at 19px bold (large text) on the picked side only. Confirm, or change §4.
 - **"Paused" state:** spec §4 shows a paused market as "Ruled out." This file splits it into its own "Paused" state. Confirm.
 - **Headshot hosting:** ESPN URL on the player row (default) or a mirror in Supabase Storage. Michael hasn't confirmed (ADR-025).
