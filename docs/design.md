@@ -51,7 +51,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 | `--text-disabled` | #8A90A0 | Text on disabled buttons |
 | `--yes` / `--yes-soft` / `--yes-border` / `--yes-text` | #2F7BF6 / #1B2232 / #2F3A52 / #8DB6FF | YES: selected fill, resting fill, outline, YES-colored text |
 | `--no` / `--no-soft` / `--no-border` / `--no-text` | #C9541F / #2A1E1C / #4A3530 / #F2A27E | NO, same pattern |
-| `--reward` / `--reward-light` / `--reward-ink` / `--reward-soft` | #F5B82E / #FFD873 / #1A1406 / #1F1A0A | The daily claim, the end card, the brand bolt, the split between YES and NO |
+| `--reward` / `--reward-light` / `--reward-ink` / `--reward-soft` | #F5B82E / #FFD873 / #1A1406 / #1F1A0A | The daily claim, the end card, the brand book, the split between YES and NO |
 | `--reward-border` | #5C4E22 | Claim modal, end card, Wrap up chip |
 | `--reward-deep` | #3A3320 | End card foil, Wrap up chip |
 | `--divider-idle` | #3A3F4D | The YES/NO divider when idle |
@@ -62,12 +62,13 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 | `--loss` | #FF8A8A | Lost |
 | `--void` | #C9CDD6 | Void, ruled out, result pending |
 | `--error` | #FF8A8A | Form errors |
+| `--live` | #FF5C5C | The Live dot on the line row, always beside the word "Live" (STO-197) |
 
 - **Team colors** (card foil, number disc, name band) come from card data, not tokens. They're the only colors allowed outside the tokens file, and only inside `StoryCard`, list rows and `PickRow` avatars.
   - They are `teams.primary_color` and `teams.secondary_color` (#RRGGBB), written by ingest from the static 30-team table in `worker/src/domain/nbaTeams.ts`. ESPN is not a color source in v1.
   - **Text on a team color** comes from `textOnTeamColor(teamHex, lightInk, darkInk)` in `web/lib/team-contrast.ts`. The rule: use whichever of the light (`--text`) or dark (`--bg`) ink contrasts more with the team color. If neither reaches 5.6:1 (`TEAM_TEXT_TARGET`: the margin that keeps every team at 4.5:1 or better under the peak `--sheen`, STO-151; about 10 of the 60 colors), darken the team color in 4% steps until one does. Light colors never darken: the Lakers' gold (#FDB927) and the Jazz's yellow take dark text. The function returns the color to paint, the `tone` (`light` = `--text`, `dark` = `--bg`) and the ratio. Apply it to both primary and secondary wherever text sits on them, initials on the number disc included. It checks the flat team color under the text; the 5.6:1 margin covers the `--sheen`, and `web/test/StoryCard.test.tsx` measures the name band, number disc and initials disc with the sheen at full over the real 30-team table.
   - Tests check Lakers gold, Jazz yellow, Spurs silver, dark teams and a 216-color grid.
-- **Gold (`--reward`) is reserved** for the claim, the end card, the Wrap up chip, the brand bolt (and the hook icon on cards), the Leaders coming-soon trophy (STO-193), the YES/NO divider (`--divider-idle` when idle) and the current tab's icon in the tab bar. Never use it for a regular CTA.
+- **Gold (`--reward`) is reserved** for the claim, the end card, the Wrap up chip, the brand book (STO-195), the hook icon on cards, the Leaders coming-soon trophy (STO-193), the YES/NO divider (`--divider-idle` when idle) and the current tab's icon in the tab bar. Never use it for a regular CTA.
 - **Picked emphasis uses `--yes-text` and `--no-text`.** No one-off blues or oranges (the canvas used #5E8CFF and #E0763A before the review).
 - **Regular primary buttons use `--yes`** (blue) with white text.
 
@@ -133,10 +134,10 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 
 1. **Foil frame:** 7px of team-color gradient, `--radius-card`, `--shadow-card`. Style A, "modern foil" (ADR-025). The `--sheen` overlay covers the whole card.
 2. **Art area (184px):**
-   - Top row: the hook badge (icon plus hook name) on the left; the status badge on the right. The icon is a flame for Hot streak and the bolt for every other hook (STO-190). The Locked badge is a lock icon with no visible word; "Locked" stays as screen-reader text. Before tip-off (Open, Picked, Price delayed, Out of funds) there is no badge: the time is already in the line row (STO-174).
+   - Top row: the hook badge (icon plus hook name) on the left; the status badge on the right. The icon is a flame for Hot streak and the bolt for every other hook (STO-190). The Locked badge is a lock icon with no visible word; "Locked" stays as screen-reader text. Before tip-off (Open, Picked, Price delayed, Out of funds) there is no badge: the time is already in the line row (STO-174). Live and Final have no badge either: they take the time's place in the line row (STO-197).
    - Center: the player's ESPN headshot, inside a 96px ring disc (team secondary fill, a 4px ring in the name band's ink; Michael, Dec 7). The fallback is the same disc with the player's number in team colors, used when the URL is missing or the image fails to load. If the player has no number either (ESPN omits it for some new signings), the disc shows the player's initials. The headshot `<img>` uses `alt=""`, since the name band carries the name. No team logos in v1. *Initials fallback decided in STO-152 (option A).*
    - Bottom: the name band, with the player name (uppercase) on the left and `TEAM · POS` on the right.
-3. **Line row:** the stat and line ("25+ PTS") on the left; opponent and time on the right: "vs BOS · 7:30 PM" at home, "at BOS · 7:30 PM" on the road.
+3. **Line row:** the stat and line ("25+ PTS") on the left; opponent and time on the right: "vs BOS · 7:30 PM ET" at home, "at BOS · 7:30 PM ET" on the road. Once ESPN says the game is on, the time becomes "● Live" (dot in `--live`, word in bold `--text`); once the game is over, "Final" in bold `--text`: "vs BOS · ● Live", "vs BOS · Final" (Michael, STO-197). The score joins Live later (STO-23).
 4. **Stat row (optional):** in Live (v1.1) and Settled cards, for example "Finished with 31 PTS · needed 25".
 5. **Blurb:** `--text-2`, 14px, about 3 lines at most. The style guide limits blurb length; the card never scrolls.
 6. **Pick buttons:** YES on the left and NO on the right. Each button's width is proportional to its price, but never narrower than its own content (price and label), so a lopsided price can't clip it (STO-185). A 4px divider sits between them (`--reward`, or `--divider-idle` when idle). 50px tall. Price first: see §4.
@@ -164,13 +165,13 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 | **Out of funds** | Open, and the balance is under $5 | — | Both disabled | Claim available: "Collect $10 to keep playing" (a `--reward` button replaces the pick buttons). Already claimed: "You have $X. Your next $10 unlocks tomorrow." |
 | **Ruled out** | ESPN lists the player Out, before tip-off | "Ruled out" | Both disabled; card in grayscale | User picked: "Ruled out · $5 back when the game settles". No pick: "Ruled out". |
 | **Paused** | The market isn't trading (not an ESPN Out), before tip-off | "Paused" | Both disabled | "Picks paused until trading resumes" |
-| **Locked** | After tip-off, or once ESPN reports the game in progress | Lock icon (read as "Locked") | Both disabled; the user's pick keeps its fill | User picked: "Your YES at 58% · now 71%". No pick: "Picks closed at tip-off". |
-| **Final, result pending** | ESPN says the game is final, and the market has no result yet | "Final" | As in Locked | "Result pending" |
-| **Won** | Settled, and the pick won | "Final" | As in Locked, without prices | "WON · $8.62" (no "paid", Michael Dec 7) in `--win`, 16px |
-| **Lost** | Settled, and the pick lost | "Final" | As in Locked, without prices | "LOST · $5.00" in `--loss`, 16px |
+| **Locked** | After tip-off, until ESPN reports the game in progress (or for a canceled game) | Lock icon (read as "Locked") | Both disabled; the user's pick keeps its fill | User picked: "Your YES at 58% · now 71%". No pick: "Picks closed at tip-off". |
+| **Final, result pending** | ESPN says the game is final, and the market has no result yet | — (line row: "Final") | As in Locked, without prices (after the game Kalshi's asks read 100% on both sides) | "Result pending" |
+| **Won** | Settled, and the pick won | — (line row: "Final") | As in Locked, without prices | "WON · $8.62" (no "paid", Michael Dec 7) in `--win`, 16px |
+| **Lost** | Settled, and the pick lost | — (line row: "Final") | As in Locked, without prices | "LOST · $5.00" in `--loss`, 16px |
 | **Void** | Settled void (Kalshi `scalar`) | "Void", or "Ruled out" if ESPN listed him Out before tip-off | Disabled; card in grayscale | "Didn't play · $5.00 refunded" or "Ruled out · refunded" |
-| **Final, no pick** | Settled, and the user didn't pick | "Final" | Disabled, without prices | "Final · YES hit. You didn't pick this one." (or NO), in `--void` |
-| **Live** *(v1.1)* | Game in progress | "● Live · Q3" | As in Locked | As in Locked, plus the stat row "18 PTS so far · needs 7 more" |
+| **Final, no pick** | Settled, and the user didn't pick | — (line row: "Final") | Disabled, without prices | "Final · YES hit. You didn't pick this one." (or NO), in `--void` |
+| **Live** | ESPN says the game is in progress | — (line row: "● Live", "● Live · Q3" once we have the period) | As in Locked | As in Locked; v1.1 adds the stat row "18 PTS so far · needs 7 more" |
 
 - **Loading:** a card-shaped skeleton (same frame and size) in `--surface` and `--surface-2` blocks. No spinner. Static under reduced motion.
 - **Grayscale** applies only to Ruled out and Void.
@@ -232,7 +233,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - Headline: "The best stories in sports, one pick at a time".
   - Three steps: read why it matters, pick YES or NO, picks lock when the game starts.
   - CTA: "Play now".
-  - Layout (the canvas's first-open artboard, STO-183): the wordmark (gold bolt plus "STORYLINE", Barlow 22/800, 0.08em) at the top, then the headline as a 34px hero (800, -0.03em; the one title above 26px), the steps in 28px numbered circles (neutral numerals, since gold is reserved), the name field (52px input and shuffle), and Play now pinned to the bottom at 54px.
+  - Layout (the canvas's first-open artboard, STO-183): the wordmark (gold open book plus "STORYLINE", Barlow 22/800, 0.08em) at the top, then the headline as a 34px hero (800, -0.03em; the one title above 26px), the steps in 28px numbered circles (neutral numerals, since gold is reserved), the name field (52px input and shuffle), and Play now pinned to the bottom at 54px.
 - **Blurb voice** (written into the curation prompt, STO-149):
   - Sound like a group chat with betting buddies: casual, informative, a little shit-talking, hype for players. Not AI-sounding.
   - Hook first, at most 2 stats, about 220 characters (200 until STO-169).

@@ -19,7 +19,7 @@ You'll be given a PR number or a base..head range. Get the diff with `git diff <
    - Is there a component test per state (CLAUDE.md), and would it *fail* if two states were swapped? Name a concrete mutation that would slip through.
 2. **Tokens, no hardcoding** (design.md §2):
    - No raw colors (hex, `rgb()`, `hsl()`, named colors) outside the tokens file. Team colors come from card data and appear only inside `StoryCard` and `PickRow` avatars.
-   - Tokens are used by meaning, not hue (a win is `--win`, not a green that happens to match). `--reward` is used only for the claim, end card, brand bolt and YES/NO divider; regular primary buttons are `--yes`.
+   - Tokens are used by meaning, not hue (a win is `--win`, not a green that happens to match). `--reward` is used only for the claim, end card, brand book and YES/NO divider; regular primary buttons are `--yes`.
    - Type sizes, weights, spacing, radius, shadow and motion come from the scales and tokens. Nothing under 11px. No arbitrary Tailwind values (`text-[13.5px]`, `p-[18px]`, `bg-[#...]`).
    - Under `prefers-reduced-motion`, transitions are opacity only. Nothing loops except the Live dot (v1.1).
 3. **Structure** (design.md §1): screens only compose components (no colors, sizes or one-off styles in screen files); components get data through props and never fetch; every new variant appears on `/dev/components`; non-obvious components open with a `// Why:` comment citing an issue or ADR.
