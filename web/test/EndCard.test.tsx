@@ -58,10 +58,10 @@ describe("EndCard", () => {
     expect(container.querySelector("[data-icon=stack]")).not.toBeNull();
   });
 
-  it("both variants tell you the loop restarts at #1", () => {
+  it("neither variant shows a start-over hint (the loop is implied by swiping)", () => {
     const { rerender } = render(<EndCard variant="all-seen" total={10} picksToday={0} ifAllHitCents={0} />);
-    expect(screen.getByText("Swipe to start over from #1")).toBeInTheDocument();
+    expect(screen.queryByText(/start over/i)).toBeNull();
     rerender(<EndCard variant="some-unseen" total={10} unseenCount={2} shortcuts={shortcuts.slice(0, 2)} />);
-    expect(screen.getByText("Swipe to start over from #1")).toBeInTheDocument();
+    expect(screen.queryByText(/start over/i)).toBeNull();
   });
 });
