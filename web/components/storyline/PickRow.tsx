@@ -43,7 +43,7 @@ export function PickRow(p: PickRowProps) {
   switch (p.kind) {
     case "live": status = p.timeLabel ? `Live · ${p.timeLabel}` : "Live"; detail = p.liveStat ?? (p.nowCents !== undefined ? `now ${formatPct(p.nowCents)}` : undefined); break;
     case "upcoming": status = p.timeLabel ?? "Upcoming"; detail = `pays ${pays}`; break;
-    case "result-pending": status = "Result pending"; tone = "text-void"; break;
+    case "result-pending": status = "Pending"; tone = "text-void"; break;
     case "won": status = "Won"; detail = `${pays} paid`; tone = "text-win"; break;
     case "lost": status = "Lost"; detail = formatMoney(p.stakeCents); tone = "text-loss"; break;
     case "ruled-out":
