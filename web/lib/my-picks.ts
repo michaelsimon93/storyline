@@ -1,6 +1,6 @@
 import type { PickRowKind } from "@/components/storyline/PickRow";
 import type { Side } from "@/components/storyline/PickButtons";
-import { FALLBACK_TEAM_PRIMARY } from "@/lib/brand-colors";
+import { FALLBACK_TEAM_PRIMARY, FALLBACK_TEAM_SECONDARY } from "@/lib/brand-colors";
 import { lineLabel, tipoffLabel, type FeedRow } from "@/lib/deck";
 
 // Why: one pure function turns the user's pick rows into what My Picks shows (design.md §6, spec §7), so the row
@@ -27,8 +27,8 @@ export interface MyPickRow {
 
 /** The card_feed columns a pick row needs: its line, its state and who it's about. */
 export type MyPickCard = Pick<FeedRow, "id" | "market_id" | "player_id" | "team_id" | "is_out" | "state" | "lock_at" | "market_title" | "stat" | "strike" | "result" | "market_status" | "yes_ask_cents" | "no_ask_cents">;
-export interface MyPickPlayer { id: string; full_name: string }
-export interface MyPickTeam { id: number; primary_color: string | null }
+export interface MyPickPlayer { id: string; full_name: string; headshot_url: string | null }
+export interface MyPickTeam { id: number; primary_color: string | null; secondary_color: string | null }
 
 export interface MyPickItem {
   id: string;
@@ -40,6 +40,10 @@ export interface MyPickItem {
   priceCents: number;
   stakeCents: number;
   teamColor: string;
+  /** The headshot disc's fill behind the image, and the initials' color when there's no image. */
+  secondaryColor: string;
+  /** ESPN headshot; null shows the initials disc. */
+  headshotUrl: string | null;
   /** Upcoming: the lock time in ET ("7:30 PM"). */
   timeLabel?: string;
   /** Ruled out: the market voided and the stake is back. */
@@ -55,6 +59,8 @@ export interface MyPicks {
   lost: number;
   /** Settled picks only: what came back minus the cash staked. Voids net to zero. Open stakes are not counted. */
   netCents: number;
+  /** Every pick's stake, open and settled, voids and free credits included: how much the user has put into picks. */
+  volumeCents: number;
   /** Tonight: picks not settled yet, soonest lock first. */
   open: MyPickItem[];
   /** Settled: newest first. */
@@ -122,6 +128,8 @@ export function buildMyPicks(
       priceCents: p.price_cents,
       stakeCents: p.stake_cents,
       teamColor: team?.primary_color ?? FALLBACK_TEAM_PRIMARY,
+      secondaryColor: team?.secondary_color ?? FALLBACK_TEAM_SECONDARY,
+      headshotUrl: player?.headshot_url ?? null,
       ...(kind === "upcoming" && card ? { timeLabel: tipoffLabel(card.lock_at) } : {}),
       ...(kind === "live" && card ? nowOf(p.side, card) : {}),
       ...(kind === "ruled-out" ? { refunded: p.status === "void" } : {}),
@@ -136,6 +144,7 @@ export function buildMyPicks(
     won: settledRows.filter((p) => p.status === "won").length,
     lost: settledRows.filter((p) => p.status === "lost").length,
     netCents: settledRows.reduce((sum, p) => sum + netOf(p), 0),
+    volumeCents: picks.reduce((sum, p) => sum + p.stake_cents, 0),
     open: [...openRows].sort((a, b) => lockOf(a) - lockOf(b)).map(item),
     settled: [...settledRows].sort((a, b) => Date.parse(b.settled_at ?? b.created_at) - Date.parse(a.settled_at ?? a.created_at)).map(item),
   };

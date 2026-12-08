@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BG_COLOR, TEXT_COLOR } from "@/lib/brand-colors";
+import { BG_COLOR, SURFACE_COLOR, TEXT_COLOR, TEXT_MUTED_COLOR } from "@/lib/brand-colors";
 // @ts-expect-error plain .mjs script, shared with CI
 import { findRawColors } from "../scripts/check-raw-colors.mjs";
 
@@ -45,6 +45,11 @@ describe("tokens file", () => {
 
   it("TEXT_COLOR (the ink textOnTeamColor measures against) matches --text", () => {
     expect(TEXT_COLOR.toLowerCase()).toBe(token("text").toLowerCase());
+  });
+
+  it("SURFACE_COLOR and TEXT_MUTED_COLOR (what teamGlow mixes into and measures) match --surface and --text-muted", () => {
+    expect(SURFACE_COLOR.toLowerCase()).toBe(token("surface").toLowerCase());
+    expect(TEXT_MUTED_COLOR.toLowerCase()).toBe(token("text-muted").toLowerCase());
   });
 });
 

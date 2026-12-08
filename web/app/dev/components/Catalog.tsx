@@ -27,7 +27,7 @@ import { MyPicks } from "@/components/storyline/MyPicks";
 import { StatTile } from "@/components/storyline/StatTile";
 import { StatusBadge } from "@/components/storyline/StatusBadge";
 import { StoryCard } from "@/components/storyline/StoryCard";
-import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, SAMPLE_MY_PICKS, TEAM_COLORS } from "./sample-data";
+import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, GRAY_HEADSHOT, SAMPLE_MY_PICKS, TEAM_COLORS } from "./sample-data";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -67,7 +67,7 @@ function Labeled({ label, children }: { label: string; children: React.ReactNode
 function StorylineComponents() {
   const [claimOpen, setClaimOpen] = React.useState(false);
   const [name, setName] = React.useState("hoop_dreams");
-  const row = { playerName: "Jayson Tatum", lineLabel: "25+ PTS", side: "yes", priceCents: 58, stakeCents: 500, teamColor: TEAM_COLORS.BOS.primaryColor } as const;
+  const row = { playerName: "Jayson Tatum", lineLabel: "25+ PTS", side: "yes", priceCents: 58, stakeCents: 500, teamColor: TEAM_COLORS.BOS.primaryColor, secondaryColor: TEAM_COLORS.BOS.secondaryColor } as const;
   return (
     <>
       <Section title="StoryCard: all 14 states (loading + the 13 in design.md §3, with variants)">
@@ -114,8 +114,10 @@ function StorylineComponents() {
         </div>
       </Section>
 
-      <Section title="PickRow: live, upcoming, result pending, won, lost, ruled out (pending, refunded), didn't play">
-        <ul>
+      <Section title="PickRow: live, upcoming, result pending, won, lost, ruled out (pending, refunded), didn't play; NO side, headshot, Spurs' fainter glow (STO-213)">
+        <ul className="flex flex-col gap-2">
+          <PickRow {...row} kind="upcoming" timeLabel="7:30 PM" side="no" priceCents={44} headshotUrl={GRAY_HEADSHOT} />
+          <PickRow {...row} kind="won" playerName="Victor Wembanyama" teamColor={TEAM_COLORS.SAS.primaryColor} secondaryColor={TEAM_COLORS.SAS.secondaryColor} />
           <PickRow {...row} kind="live" timeLabel="Q3" liveStat="18 PTS so far" />
           <PickRow {...row} kind="upcoming" timeLabel="7:30 PM" />
           <PickRow {...row} kind="result-pending" />
@@ -140,9 +142,9 @@ function StorylineComponents() {
         </div>
       </Section>
 
-      <Section title="MyPicks: every row status, and empty (STO-19)">
-        <MyPicks data={SAMPLE_MY_PICKS} />
-        <MyPicks data={{ ...SAMPLE_MY_PICKS, picks: [], cards: [] }} />
+      <Section title="MyPicks: profile stats, every pick cell status, and empty (STO-19, STO-213)">
+        <MyPicks name="hoop_dreams" data={SAMPLE_MY_PICKS} />
+        <MyPicks name="hoop_dreams" data={{ ...SAMPLE_MY_PICKS, picks: [], cards: [] }} />
       </Section>
 
       <Section title="EmptyState: waiting, running late, no games">

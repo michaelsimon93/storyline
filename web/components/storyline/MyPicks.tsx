@@ -7,9 +7,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { buildMyPicks, type MyPickCard, type MyPickItem } from "@/lib/my-picks";
 import { useLivePrices, type MarketPatch } from "@/lib/live-prices";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
-import { formatMoney } from "@/lib/money";
 import { PickRow } from "./PickRow";
-import { StatTile } from "./StatTile";
+import { PicksProfile } from "./PicksProfile";
 
 // Why (STO-19, design.md §6): the server loads the rows and this screen decides each row's status with the same pure
 // rule (lib/my-picks.ts), so it can re-decide as things change without a reload:
@@ -27,7 +26,7 @@ function Section({ title, items }: { title: string; items: MyPickItem[] }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
       <h2 id={id} className="text-xs font-bold tracking-[0.12em] text-text-muted uppercase">{title}</h2>
-      <ul className="overflow-hidden rounded-tile border border-border-subtle bg-surface-2 px-4 [&>li:last-child]:border-b-0">
+      <ul className="flex flex-col gap-2">
         {items.map((p) => (
           <PickRow
             key={p.id}
@@ -38,6 +37,8 @@ function Section({ title, items }: { title: string; items: MyPickItem[] }) {
             priceCents={p.priceCents}
             stakeCents={p.stakeCents}
             teamColor={p.teamColor}
+            secondaryColor={p.secondaryColor}
+            headshotUrl={p.headshotUrl}
             timeLabel={p.timeLabel}
             nowCents={p.nowCents}
             refunded={p.refunded}
@@ -48,7 +49,7 @@ function Section({ title, items }: { title: string; items: MyPickItem[] }) {
   );
 }
 
-export function MyPicks({ data }: { data: LoadedMyPicks }) {
+export function MyPicks({ data, name }: { data: LoadedMyPicks; name: string }) {
   const router = useRouter();
   const [nowMs, setNowMs] = React.useState(data.loadedAt);
   const [patches, setPatches] = React.useState<Record<string, MarketPatch>>({});
@@ -114,19 +115,9 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
     );
   }
 
-  // No plus or minus sign (design.md §4) and never color alone (§7): the word goes in the label ("Net won"), because
-  // "Lost $0.91" doesn't fit a third of the column at the tile's 28px and wrapped onto two lines.
-  const net = view.netCents;
-  const netLabel = net > 0 ? "Net won" : net < 0 ? "Net lost" : "Net total";
-  const netTone = net > 0 ? "win" : net < 0 ? "loss" : "default";
-
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-2">
-        <StatTile label="Record" value={`${view.won}–${view.lost}`} className="px-3.5" />
-        <StatTile label={netLabel} value={formatMoney(Math.abs(net))} tone={netTone} className="px-3.5" />
-        <StatTile label="Open" value={String(view.open.length)} className="px-3.5" />
-      </div>
+    <div className="flex flex-col gap-6">
+      <PicksProfile name={name} won={view.won} lost={view.lost} returnCents={view.netCents} volumeCents={view.volumeCents} />
       <Section title="Tonight" items={view.open} />
       <Section title="Settled" items={view.settled} />
     </div>

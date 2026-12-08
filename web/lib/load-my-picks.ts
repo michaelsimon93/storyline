@@ -15,8 +15,8 @@ export interface LoadedMyPicks {
 export const MY_PICKS_COLUMNS = {
   picks: "id, card_id, market_id, side, price_cents, stake_cents, status, payout_cents, credit_id, created_at, settled_at",
   card_feed: "id, market_id, player_id, team_id, is_out, state, lock_at, market_title, stat, strike, result, market_status, yes_ask_cents, no_ask_cents",
-  players: "id, full_name",
-  teams: "id, primary_color",
+  players: "id, full_name, headshot_url",
+  teams: "id, primary_color, secondary_color",
 } as const;
 
 // Why: every pick the user has made, all days (spec §7: today's first, then past). No cap in v1: one $5 pick per card

@@ -11,8 +11,8 @@ const pick = (over: Partial<MyPickRow> = {}): MyPickRow => ({
   id: "k1", card_id: "c1", market_id: "m1", side: "yes", price_cents: 58, stake_cents: 500, status: "open", payout_cents: null, credit_id: null,
   created_at: "2026-12-07T22:00:00Z", settled_at: null, ...over,
 });
-const players = [{ id: "p1", full_name: "Jayson Tatum" }];
-const teams = [{ id: 1, primary_color: "#007A33" }];
+const players = [{ id: "p1", full_name: "Jayson Tatum", headshot_url: "https://a.espncdn.com/tatum.png" }];
+const teams = [{ id: 1, primary_color: "#007A33", secondary_color: "#BA9653" }];
 
 describe("pickKind (design.md §6 row statuses)", () => {
   it.each<[string, Partial<MyPickRow>, Partial<MyPickCard>, number, string]>([
@@ -70,6 +70,10 @@ describe("buildMyPicks", () => {
     expect(view.netCents).toBe(362 - 500);
   });
 
+  it("Volume is every stake, open and settled, voids included", () => {
+    expect(view.volumeCents).toBe(5 * 500);
+  });
+
   it("Tonight is open picks, soonest lock first; Settled is newest first", () => {
     expect(view.open.map((p) => p.id)).toEqual(["open-soon", "open-late"]);
     expect(view.settled.map((p) => p.id)).toEqual(["void", "won", "lost"]);
@@ -77,6 +81,10 @@ describe("buildMyPicks", () => {
 
   it("a row carries the player, line, team color and the upcoming time in ET", () => {
     expect(view.open[1]).toMatchObject({ playerName: "Jayson Tatum", lineLabel: "25+ PTS", teamColor: "#007A33", timeLabel: "7:30 PM", kind: "upcoming" });
+  });
+
+  it("a row carries the headshot and the team secondary for its disc", () => {
+    expect(view.open[1]).toMatchObject({ headshotUrl: "https://a.espncdn.com/tatum.png", secondaryColor: "#BA9653" });
   });
 
   it("a live row shows its own side's price now", () => {
