@@ -60,6 +60,17 @@ describe("StoryCard states (design.md §3)", () => {
     expect(container.querySelector("[data-testid=hook-tag] svg")).toHaveAttribute("data-icon", "bolt");
   });
 
+  // STO-198: the hook moved onto the disc, so a card with a top-right badge shows both, not one in place of the other.
+  it.each(["ruled-out (picked)", "locked (no pick)", "paused", "void (didn't play)"])(
+    "%s: the status badge stays top right and the hook tag sits on the disc",
+    (name) => {
+      render(<StoryCard {...sample(name)} />);
+      expect(screen.getByTestId("art-top-row")).toContainElement(screen.getByTestId("status-badge"));
+      expect(screen.getByTestId("hook-tag")).toHaveTextContent(STORY.hook);
+      expect(screen.getByTestId("art-top-row")).not.toHaveTextContent(STORY.hook);
+    },
+  );
+
   // The pick buttons per state: which are disabled, which side is pressed, whether prices show, and the footer
   // color. A swapped state (live buttons on a ruled-out card, prices on a result) would ship silently otherwise.
   it.each([
