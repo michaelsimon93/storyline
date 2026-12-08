@@ -41,7 +41,8 @@ Get the diff once with `git diff <base>...<head>` and work from it. Read `CLAUDE
    - **Structure** (§1): screens only compose components; components take props and never fetch; new variants appear on `/dev/components`.
    - **Prices and money** (§4): whole percentages; payout from the shared helper; after a pick, show the price `place_pick` returned.
    - **Copy** (§5): sport-agnostic outside cards ("game", not "tip-off"/"NBA"); fixed strings match exactly; errors are specific.
-   - **Accessibility** (§7): real buttons/links/inputs, touch targets ≥ 44px, `aria-pressed` and real `disabled` on pick buttons, focus trap and Escape on modals and sheets, polite live region for toasts and form errors (never price ticks), icon-only buttons labelled.
+   - **CLAUDE.md rules in the UI**: user-visible features behind a flag that logs `flag_exposure`; card events carry `card_id`; day logic asks `storyline_day()`, never the browser clock; team colors only inside `StoryCard` and `PickRow` avatars; price ticks update in place with no animation.
+   - **Accessibility** (§7): contrast computed from token values (small text never on filled `--yes`/`--no`), never color alone, visible focus ring, peeking cards `inert` and `aria-hidden`, real buttons/links/inputs, touch targets ≥ 44px, `aria-pressed` and real `disabled` on pick buttons, focus trap and Escape on modals and sheets, polite live region for toasts and form errors (never price ticks), icon-only buttons labelled.
    - **Open decisions** (§8): doesn't build past a "Still open" item; if it needs something design.md doesn't allow, design.md changes in this PR.
    Run `cd web && npm test` if `web/` changed. List visual checks you couldn't do under "couldn't check".
 
