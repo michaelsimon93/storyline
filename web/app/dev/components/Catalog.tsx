@@ -16,7 +16,7 @@ import { EmptyState } from "@/components/storyline/EmptyState";
 import { EndCard } from "@/components/storyline/EndCard";
 import { AppHeader } from "@/components/AppHeader";
 import { ComingSoon } from "@/components/ComingSoon";
-import { EditNameSheet } from "@/components/storyline/EditNameSheet";
+import { ProfileSheet } from "@/components/storyline/ProfileSheet";
 import { WelcomeScreen } from "@/components/storyline/WelcomeScreen";
 import { Wordmark } from "@/components/storyline/Wordmark";
 import { NameField, type NameStatus } from "@/components/storyline/NameField";
@@ -27,7 +27,6 @@ import { MyPicks } from "@/components/storyline/MyPicks";
 import { StatTile } from "@/components/storyline/StatTile";
 import { StatusBadge } from "@/components/storyline/StatusBadge";
 import { StoryCard } from "@/components/storyline/StoryCard";
-import type { NameResult } from "@/lib/profile";
 import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, SAMPLE_MY_PICKS, TEAM_COLORS } from "./sample-data";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -190,9 +189,9 @@ function StorylineComponents() {
         />
       </Section>
 
-      <Section title="AppHeader and EditNameSheet: tap the chip (try 'taken_one', or 'down_ok' for a session failure)">
-        <AppHeader name="SwishFan482" balanceCents={10000} onRename={sampleRename} />
-        <EditNameSheetDemo />
+      <Section title="AppHeader and ProfileSheet: tap the avatar">
+        <AppHeader name="SwishFan482" balanceCents={10000} record={{ won: 7, lost: 4 }} since="2026-11-14T20:00:00Z" />
+        <ProfileSheetDemo />
       </Section>
     </>
   );
@@ -201,21 +200,12 @@ function StorylineComponents() {
 // A few names from the seeded reserved list, so the catalog shows the error you get on submit.
 const RESERVED_SAMPLES = ["admin", "simo"];
 
-const sampleRename = async (n: string): Promise<NameResult> =>
-  n === "taken_one"
-    ? { ok: false, status: "taken" }
-    : RESERVED_SAMPLES.includes(n)
-      ? { ok: false, status: "reserved" }
-      : n === "down_ok"
-        ? { ok: false, status: "session" }
-        : { ok: true };
-
-function EditNameSheetDemo() {
+function ProfileSheetDemo() {
   const [open, setOpen] = React.useState(false);
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>Open the edit-name sheet</Button>
-      <EditNameSheet open={open} onOpenChange={setOpen} currentName="SwishFan482" balanceCents={10000} since="2026-11-14T20:00:00Z" onSubmit={sampleRename} />
+      <Button variant="secondary" onClick={() => setOpen(true)}>Open the profile sheet</Button>
+      <ProfileSheet open={open} onOpenChange={setOpen} name="SwishFan482" balanceCents={10000} since="2026-11-14T20:00:00Z" record={{ won: 12, lost: 9 }} />
     </>
   );
 }

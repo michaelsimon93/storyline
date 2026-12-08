@@ -6,16 +6,15 @@ import { initials } from "@/components/storyline/AvatarButton";
 
 const pathname = vi.hoisted(() => ({ value: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
-const onRename = vi.fn();
 
 describe("AppHeader", () => {
   beforeEach(() => { pathname.value = "/"; });
 
   it("puts the title, a balance pill and an avatar in one row", () => {
-    render(<AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} />);
+    render(<AppHeader name="GlassRockets" balanceCents={1250} />);
     const header = screen.getByRole("banner");
     expect(header).toContainElement(screen.getByRole("heading", { name: "Storylines" }));
-    const avatar = screen.getByRole("button", { name: "GlassRockets. Edit name" });
+    const avatar = screen.getByRole("button", { name: "GlassRockets. Your profile" });
     const balance = screen.getByText("$12.50").closest("div")!;
     expect(header).toContainElement(avatar);
     expect(header).toContainElement(balance);
@@ -24,12 +23,12 @@ describe("AppHeader", () => {
     expect(avatar).toHaveTextContent("GL"); // initials, not the name: the full name is in the label and the sheet
   });
 
-  it("opens the edit-name sheet from the avatar, not the balance", () => {
-    render(<AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} />);
+  it("opens the profile sheet from the avatar, not the balance", () => {
+    render(<AppHeader name="GlassRockets" balanceCents={1250} />);
     expect(screen.queryByRole("dialog")).toBeNull();
     act(() => screen.getByText(/^Balance/).click());
     expect(screen.queryByRole("dialog")).toBeNull();
-    act(() => screen.getByRole("button", { name: /Edit name/ }).click());
+    act(() => screen.getByRole("button", { name: /Your profile/ }).click());
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
@@ -38,7 +37,7 @@ describe("AppHeader", () => {
     ["/leaderboard", "Leaderboard"],
   ])("titles %s in the same row, with no date line", (path, title) => {
     pathname.value = path;
-    render(<AppHeader name="A" balanceCents={0} day="2026-12-07" onRename={onRename} />);
+    render(<AppHeader name="A" balanceCents={0} day="2026-12-07" />);
     const header = screen.getByRole("banner");
     expect(header).toContainElement(screen.getByRole("heading", { level: 1, name: title }));
     expect(screen.queryByRole("heading", { name: "Storylines" })).toBeNull();
@@ -49,9 +48,9 @@ describe("AppHeader", () => {
 describe("AppHeader date line", () => {
   it("shows the storyline day above the title on Stories, and nothing when it couldn't load", () => {
     pathname.value = "/";
-    const { rerender } = render(<AppHeader name="A" balanceCents={0} day="2026-12-07" onRename={onRename} />);
+    const { rerender } = render(<AppHeader name="A" balanceCents={0} day="2026-12-07" />);
     expect(screen.getByText("MON, DEC 7")).toBeInTheDocument();
-    rerender(<AppHeader name="A" balanceCents={0} day={null} onRename={onRename} />);
+    rerender(<AppHeader name="A" balanceCents={0} day={null} />);
     expect(screen.queryByText(/DEC/)).toBeNull();
   });
 });
@@ -60,7 +59,7 @@ describe("AppHeader balance after a pick (STO-17)", () => {
   it("shows the provider's live balance, not the server value it was rendered with", () => {
     let live: ReturnType<typeof useBalance> = null;
     const Grab = () => { live = useBalance(); return null; };
-    render(<BalanceProvider serverCents={1250}><Grab /><AppHeader name="GlassRockets" balanceCents={1250} onRename={onRename} /></BalanceProvider>);
+    render(<BalanceProvider serverCents={1250}><Grab /><AppHeader name="GlassRockets" balanceCents={1250} /></BalanceProvider>);
     expect(screen.getByText("$12.50")).toBeInTheDocument();
     act(() => live!.adjust(-500));
     expect(screen.getByText("$7.50")).toBeInTheDocument();
