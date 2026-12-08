@@ -31,6 +31,10 @@ The tier follows what the code does, not the file it lives in. A job's write pat
 - Keep fixtures small: trimmed real responses, not synthetic guesses.
 
 ## Running tests
+**Which suites run locally depends on the change.** CI runs every suite on the PR, and a red required check blocks merge.
+- **Tier 1 change** (see the testing table: picks, settlement, claims, ledger, locks, RLS and grants, job idempotency, Postgres money functions): run the **full suite**, worker integration included, before opening the PR. A failure here is the costly kind.
+- **Everything else** (UI, copy, config, tier 2–4 worker code): run only the **fast suites** for the areas you touched: `web/` (`npm run typecheck && npm run check:colors && npm test`), SQL scenarios (`run.sh`), worker `npm run typecheck && npm test`. Skip `test:integration`; CI runs it on any PR touching `worker/` or `supabase/`. Name the skip in the PR under **Risks & where to look**.
+
 ```bash
 PGHOST=localhost PGUSER=postgres ./supabase/tests/run.sh          # schema
 cd worker && npm test                                             # unit
@@ -52,7 +56,7 @@ CI runs Postgres 17 and is the source of truth.
 - **Product calls go to Michael as `needs-decision`**: label the issue, state the question and options, and don't build past it.
 - Labels: one area (`db`, `worker`, `curation`, `web`, `infra`) per issue. No cycles, no estimates.
 - **One PR = one concern**, ~10 minutes to review (<400 changed lines excluding tests). Refactors go in their own PR first. Every commit passes tests on its own. Stack only true dependencies (2–3 max, merge commits, not squash).
-- **When the work is done, run `/ship` without asking.** It opens the PR and runs the reviews. Done means: the full suite for the tiers you touched ran *after your last edit* (re-run if you edited since), and every test that didn't pass is accounted for. A skip must be an expected one (e.g. needs a network or service CI has), named in the PR under **Risks & where to look**. Count the results: if passed + skipped ≠ total, find the odd one out and explain it.
+- **When the work is done, run `/ship` without asking.** It opens the PR and runs the reviews. Done means: the suites "Running tests" requires for your change ran *after your last edit* (re-run if you edited since), and every test that didn't pass is accounted for. A skip must be an expected one (e.g. needs a network or service CI has), named in the PR under **Risks & where to look**. Count the results: if passed + skipped ≠ total, find the odd one out and explain it.
 - **Never end a turn with a status report and "say the word".** Either close the gap (re-run the suite, check the odd test) and run `/ship`, or name one specific blocker that needs Michael: a product call, something you can't access, or a merge.
 
 ### Review depth (ADR-022)
