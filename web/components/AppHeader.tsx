@@ -37,12 +37,13 @@ export function AppHeader({
   return (
     <header className="flex items-center justify-between gap-3 pt-3">
       {title && (
-        <div>
+        // min-w-0 + truncate: on a 320px phone with a 6-digit balance, "Leaderboard" would push the avatar off screen.
+        <div className="min-w-0">
           {onStories && day && <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">{formatDay(day)}</p>}
-          <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">{title}</h1>
+          <h1 className="truncate text-[26px] leading-tight font-extrabold tracking-[-0.02em]">{title}</h1>
         </div>
       )}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         <BalanceChip balanceCents={live} />
         <AvatarButton name={name} onClick={() => setOpen(true)} />
       </div>
