@@ -82,9 +82,9 @@ describe("MyPicks (design.md §6)", () => {
 
   it("a live row's price ticks in place without a reload", () => {
     render(<MyPicks name="hoop_dreams" data={data([pick()])} />);
-    expect(screen.getByText("now 58%")).toBeInTheDocument();
+    expect(screen.getByText("Live · 58%")).toBeInTheDocument();
     update({ yes_ask_cents: 71 });
-    expect(screen.getByText("now 71%")).toBeInTheDocument();
+    expect(screen.getByText("Live · 71%")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -98,9 +98,9 @@ describe("MyPicks (design.md §6)", () => {
   it("an upcoming pick turns live at its lock time without a reload", () => {
     vi.useFakeTimers({ now: NOW });
     render(<MyPicks name="hoop_dreams" data={data([pick()], [card({ lock_at: "2026-12-07T23:00:10Z" })])} />);
-    expect(screen.getByText("pays $8.62")).toBeInTheDocument();
+    expect(screen.getByText("$5 pays $8.62")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(15_000); });
-    expect(screen.getByText("Live")).toBeInTheDocument();
+    expect(screen.getByText("Live · 58%")).toBeInTheDocument();
     vi.useRealTimers();
   });
 });

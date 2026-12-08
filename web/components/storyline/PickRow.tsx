@@ -9,12 +9,11 @@ import type { Side } from "./PickButtons";
 import { initialsOf, teamInk } from "./PlayerArt";
 
 // Why: one My Picks row, statuses match the card states (design.md §3, §6). Every result carries a word as
-// well as a color (§7). Ruled out stays "$5 back when the game settles" until the market voids, then it reads
-// "$5.00 refunded", because the market is the source of truth (STO-14, ADR-004). "Didn't play" is a void where
+// well as a color (§7). Ruled out says "$5.00 refund pending" until the market voids, then "$5.00 refunded", because the market is the source of truth (STO-14, ADR-004). "Didn't play" is a void where
 // ESPN never listed the player Out.
 // STO-213 (Michael, Dec 8): each pick is its own rounded cell instead of a row in one divided list, with a team-color
-// gradient, the player's headshot and a YES/NO price chip, so a pick reads like the card it came from. The content is the
-// same as before: player, line, side and price, status, detail.
+// gradient and the player's headshot, so a pick reads like the card it came from. The content is the same as before:
+// player, the market line ("25+ PTS · YES at 58%"), status, detail.
 export type PickRowKind = "live" | "upcoming" | "result-pending" | "won" | "lost" | "ruled-out" | "didnt-play";
 
 export interface PickRowProps {
@@ -34,9 +33,9 @@ export interface PickRowProps {
   headshotUrl?: string | null;
   /** Upcoming: the tip-off time. Live: the period ("Q3"). */
   timeLabel?: string;
-  /** Live: what he has so far, "18 PTS so far". */
+  /** Live: what he has so far, "18 PTS so far", under the market line (STO-23 supplies it). */
   liveStat?: string;
-  /** Live: the picked side's price now, cents ("now 71%"), shown when there's no live stat yet (STO-23 adds that). */
+  /** Live: the picked side's price now, cents, beside the word: "Live · 71%". */
   nowCents?: number;
   /** Ruled out: true once the market voided and the stake is back. */
   refunded?: boolean;
@@ -67,22 +66,6 @@ function HeadshotDisc({ name, url, primary, secondary }: { name: string; url: st
   );
 }
 
-/** The side and price the pick was placed at, styled like a resting pick button so it reads as the pick, not a label. */
-function SideChip({ side, priceCents }: { side: Side; priceCents: number }) {
-  return (
-    <span
-      data-side={side}
-      className={cn(
-        "inline-flex shrink-0 items-baseline gap-1 rounded-pill border px-2 py-0.5 font-display leading-none",
-        side === "yes" ? "border-yes-border bg-yes-soft text-yes-text" : "border-no-border bg-no-soft text-no-text",
-      )}
-    >
-      <span className="text-[13px] font-bold tracking-[0.06em] uppercase">{side}</span>
-      <span className="text-[15px] font-extrabold">{formatPct(priceCents)}</span>
-    </span>
-  );
-}
-
 export function PickRow(p: PickRowProps) {
   const pays = formatMoney(payoutCents(p.priceCents, p.stakeCents));
   // The cell runs from the team primary (left) to the secondary (right), blended across the middle, so the color
@@ -96,21 +79,28 @@ export function PickRow(p: PickRowProps) {
   let status: string;
   let detail: string | undefined;
   let tone = "text-text";
-  let note: string | undefined;
+  // Tonight's picks say what they pay, with the whole stake as in the card's payout line (design.md §4): "$5 pays $8.62".
+  const stakePays = `${formatBalance(p.stakeCents)} pays ${pays}`;
   switch (p.kind) {
-    case "live": status = p.timeLabel ? `Live · ${p.timeLabel}` : "Live"; detail = p.liveStat ?? (p.nowCents !== undefined ? `now ${formatPct(p.nowCents)}` : undefined); break;
-    case "upcoming": status = p.timeLabel ?? "Upcoming"; detail = `pays ${pays}`; break;
+    // Live carries the picked side's price now beside the word (Michael, Dec 8), so the detail line can say what it pays.
+    // Before the first price arrives it falls back to the period ("Q3"), else the word alone.
+    case "live":
+      status = p.nowCents !== undefined ? `Live · ${formatPct(p.nowCents)}` : p.timeLabel ? `Live · ${p.timeLabel}` : "Live";
+      detail = stakePays;
+      break;
+    case "upcoming": status = p.timeLabel ?? "Upcoming"; detail = stakePays; break;
     case "result-pending": status = "Pending"; tone = "text-void"; break;
     case "won": status = "Won"; detail = pays; tone = "text-win"; break;
     case "lost": status = "Lost"; detail = formatMoney(p.stakeCents); tone = "text-loss"; break;
+    // The amount on both sides of the void, so it reads like Won and Lost beside it (Michael, Dec 8): "$5.00 refund
+    // pending" until the market voids, then "$5.00 refunded". We never void picks ourselves (spec §5).
     case "ruled-out":
       status = "Ruled out"; tone = "text-void";
-      // The amount, so it reads like Won and Lost beside it (Michael, Dec 8): "$5.00 refunded".
-      if (p.refunded) detail = `${formatMoney(p.stakeCents)} refunded`;
-      else note = `${formatBalance(p.stakeCents)} back when the game settles`;
+      detail = `${formatMoney(p.stakeCents)} ${p.refunded ? "refunded" : "refund pending"}`;
       break;
     case "didnt-play": status = "Didn't play"; detail = `${formatMoney(p.stakeCents)} refunded`; tone = "text-void"; break;
   }
+  const sub = `${p.lineLabel} · ${p.side.toUpperCase()} at ${formatPct(p.priceCents)}`;
 
   return (
     <li
@@ -124,15 +114,16 @@ export function PickRow(p: PickRowProps) {
       <HeadshotDisc name={p.playerName} url={p.headshotUrl ?? null} primary={p.teamColor} secondary={p.secondaryColor ?? FALLBACK_TEAM_SECONDARY} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-semibold text-text">{p.playerName}</p>
-        <div className="mt-1 flex min-w-0 items-center gap-2">
-          <span className="truncate text-[13px] text-text-muted">{p.lineLabel}</span>
-          <SideChip side={p.side} priceCents={p.priceCents} />
-        </div>
-        {/* Wraps rather than cut off "$5 back when the game settles" (STO-19 ui-reviewer). */}
-        {note && <p className="mt-1 text-[13px] text-text-muted">{note}</p>}
+        {/* The market line, as before the cells (Michael, Dec 8: the side chip read as a button). */}
+        <p className="mt-0.5 truncate text-[13px] text-text-muted">{sub}</p>
+        {p.liveStat && <p className="text-[13px] text-text-muted">{p.liveStat}</p>}
       </div>
       <div className="shrink-0 text-right">
-        <p className={cn("text-[13px] font-bold tracking-[0.04em] uppercase", tone)}>{status}</p>
+        <p className={cn("inline-flex items-center gap-1.5 text-[13px] font-bold tracking-[0.04em] uppercase", tone)}>
+          {/* The Live dot, always beside the word, as on the card's line row (design.md §3, STO-197). */}
+          {p.kind === "live" && <span aria-hidden="true" className="size-1.5 rounded-pill bg-live" />}
+          {status}
+        </p>
         {detail && <p className="text-[13px] text-text-muted">{detail}</p>}
       </div>
     </li>

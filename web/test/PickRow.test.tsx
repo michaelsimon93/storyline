@@ -13,13 +13,14 @@ const text = (k: PickRowKind, extra = {}) => {
 
 describe("PickRow (design.md §6)", () => {
   it.each<[PickRowKind, object, string[]]>([
-    ["live", { timeLabel: "Q3", liveStat: "18 PTS so far" }, ["Live · Q3", "18 PTS so far"]],
-    ["live", { nowCents: 71 }, ["Live", "now 71%"]],
-    ["upcoming", { timeLabel: "7:30 PM" }, ["7:30 PM", "pays $8.62"]],
+    ["live", { nowCents: 71 }, ["Live · 71%", "$5 pays $8.62"]],
+    ["live", { timeLabel: "Q3" }, ["Live · Q3", "$5 pays $8.62"]],
+    ["live", { nowCents: 71, liveStat: "18 PTS so far" }, ["Live · 71%", "18 PTS so far"]],
+    ["upcoming", { timeLabel: "7:30 PM" }, ["7:30 PM", "$5 pays $8.62"]],
     ["result-pending", {}, ["Pending"]],
     ["won", {}, ["Won", "$8.62"]],
     ["lost", {}, ["Lost", "$5.00"]],
-    ["ruled-out", {}, ["Ruled out", "$5 back when the game settles"]],
+    ["ruled-out", {}, ["Ruled out", "$5.00 refund pending"]],
     ["ruled-out", { refunded: true }, ["Ruled out", "$5.00 refunded"]],
     ["didnt-play", {}, ["Didn't play", "$5.00 refunded"]],
   ])("%s shows its words, never color alone", (kind, extra, words) => {
@@ -28,15 +29,19 @@ describe("PickRow (design.md §6)", () => {
   });
 
   it("a ruled-out pick doesn't say refunded until the market voids", () => {
-    expect(text("ruled-out")).not.toMatch(/refunded/i);
+    expect(text("ruled-out")).not.toContain("refunded");
   });
 
-  it("shows the pick's line and a chip with its side and price", () => {
+  it("shows the market line: line, side and price", () => {
     render(<ul><PickRow {...base} kind="won" /></ul>);
-    expect(screen.getByText("25+ PTS")).toBeInTheDocument();
-    const chip = screen.getByText("yes").parentElement!;
-    expect(chip).toHaveAttribute("data-side", "yes");
-    expect(chip).toHaveTextContent("yes58%");
+    expect(screen.getByText("25+ PTS · YES at 58%")).toBeInTheDocument();
+  });
+
+  it("only a live pick shows the Live dot", () => {
+    const { container, rerender } = render(<ul><PickRow {...base} kind="live" nowCents={71} /></ul>);
+    expect(container.querySelector(".bg-live")).not.toBeNull();
+    rerender(<ul><PickRow {...base} kind="upcoming" timeLabel="7:30 PM" /></ul>);
+    expect(container.querySelector(".bg-live")).toBeNull();
   });
 
   it("shows the headshot, and the initials when there is none or it fails to load", () => {
