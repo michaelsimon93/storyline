@@ -37,6 +37,13 @@ describe("buildDeck", () => {
     expect(away.story.matchup).toBe("at NYK · 7:30 PM ET");
   });
 
+  it("shows the time only when the opponent is unknown", () => {
+    const [noTeam] = buildDeck([row({ team_id: null })], players, teams, games, ctx());
+    expect(noTeam.story.matchup).toBe("7:30 PM ET");
+    const [noGame] = buildDeck([row({ game_id: "unknown" })], players, teams, games, ctx());
+    expect(noGame.story.matchup).toBe("7:30 PM ET");
+  });
+
   it("falls back, and never throws, when art data is missing", () => {
     const [card] = buildDeck([row({ player_id: null, team_id: 2, subject: "team", storyline_type: "weird", yes_ask_cents: null })], players, teams, games, ctx());
     expect(card.story.playerName).toBe("Jayson Tatum: 25+ points");
