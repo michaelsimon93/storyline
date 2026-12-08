@@ -20,7 +20,7 @@ describe("PickRow (design.md §6)", () => {
     ["result-pending", {}, ["Pending"]],
     ["won", {}, ["Won", "$8.62"]],
     ["lost", {}, ["Lost", "$5.00"]],
-    ["ruled-out", {}, ["Ruled out", "$5.00 refund pending"]],
+    ["ruled-out", {}, ["Ruled out", "$5 refund pending"]],
     ["ruled-out", { refunded: true }, ["Ruled out", "$5.00 refunded"]],
     ["didnt-play", {}, ["Didn't play", "$5.00 refunded"]],
   ])("%s shows its words, never color alone", (kind, extra, words) => {

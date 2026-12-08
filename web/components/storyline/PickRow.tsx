@@ -9,7 +9,7 @@ import type { Side } from "./PickButtons";
 import { initialsOf, teamInk } from "./PlayerArt";
 
 // Why: one My Picks row, statuses match the card states (design.md §3, §6). Every result carries a word as
-// well as a color (§7). Ruled out says "$5.00 refund pending" until the market voids, then "$5.00 refunded", because the market is the source of truth (STO-14, ADR-004). "Didn't play" is a void where
+// well as a color (§7). Ruled out says "$5 refund pending" until the market voids, then "$5.00 refunded", because the market is the source of truth (STO-14, ADR-004). "Didn't play" is a void where
 // ESPN never listed the player Out.
 // STO-213 (Michael, Dec 8): each pick is its own rounded cell instead of a row in one divided list, with a team-color
 // gradient and the player's headshot, so a pick reads like the card it came from. The content is the same as before:
@@ -96,7 +96,9 @@ export function PickRow(p: PickRowProps) {
     // pending" until the market voids, then "$5.00 refunded". We never void picks ourselves (spec §5).
     case "ruled-out":
       status = "Ruled out"; tone = "text-void";
-      detail = `${formatMoney(p.stakeCents)} ${p.refunded ? "refunded" : "refund pending"}`;
+      // Pending drops the cents ("$5 refund pending", a whole stake in a short line, §4) so it clears the market line
+      // on a phone (Michael, Dec 8); the settled refund keeps them like the other settled amounts.
+      detail = p.refunded ? `${formatMoney(p.stakeCents)} refunded` : `${formatBalance(p.stakeCents)} refund pending`;
       break;
     case "didnt-play": status = "Didn't play"; detail = `${formatMoney(p.stakeCents)} refunded`; tone = "text-void"; break;
   }
