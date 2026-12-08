@@ -10,7 +10,7 @@ select t_eq('settlement cfg: the two numeric settings are int rows with explicit
      and value_type = 'int' and min_value is not null and max_value is not null and not is_public), 2);
 select t_eq('settlement cfg: seeded to hourly re-alerts and an 8 hour stuck limit, readable through config_int()',
   (select array[config_int('settlement_alert_repeat_minutes'), config_int('settlement_stuck_after_minutes')]), array[60, 480]);
-select t_eq('settlement cfg: it runs every five minutes', (select value #>> '{}' from app_config where key = 'settlement_schedule_et'), '*/5 * * * *');
+select t_eq('settlement cfg: it runs every minute (STO-19)', (select value #>> '{}' from app_config where key = 'settlement_schedule_et'), '* * * * *');
 
 select t_err('settlement cfg: re-alerting every minute is rejected (it would flood the channel)', $q$update app_config set value = '1' where key = 'settlement_alert_repeat_minutes'$q$, '%invalid config%');
 select t_err('settlement cfg: re-alerting less than daily is rejected (a stuck market must not go quiet)', $q$update app_config set value = '1441' where key = 'settlement_alert_repeat_minutes'$q$, '%invalid config%');

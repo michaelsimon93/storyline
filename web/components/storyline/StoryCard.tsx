@@ -66,7 +66,7 @@ export interface CardDetails {
 }
 
 // Why: states that can't render without a pick (or a result) require it in the type, so a settled card can never
-// be built with live buttons or a made-up "$0.00 paid" (STO-43 review).
+// be built with live buttons or a made-up "WON · $0.00" (STO-43 review).
 type StateProps =
   | { state: "picked" | "won" | "lost"; pick: CardPick }
   | { state: "final-no-pick"; settlement: { hit: Side; ruledOut?: boolean } }
@@ -131,7 +131,7 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
     case "final-pending":
       return <p className={cn(muted, "text-void")}>Result pending</p>;
     case "won":
-      return <p className={cn(big, "text-win")}>WON · {formatMoney(pick ? payoutCents(pick.priceCents, stakeCents) : 0)} paid</p>;
+      return <p className={cn(big, "text-win")}>WON · {formatMoney(pick ? payoutCents(pick.priceCents, stakeCents) : 0)}</p>;
     case "lost":
       return <p className={cn(big, "text-loss")}>LOST · {formatMoney(stakeCents)}</p>;
     case "void":

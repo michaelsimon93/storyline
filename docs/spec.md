@@ -204,7 +204,7 @@ Runs once each morning (default **10:00 ET**; Kalshi lists the day's props aroun
 ## 6. Resulting
 
 - **Kalshi's `result` is the source of truth.** We do not grade results from box scores ourselves.
-- A settlement job runs every ~5 minutes from first tip-off until every picked market is finalized. It checks only markets that have picks.
+- A settlement job runs every minute (STO-19; an `app_config` row) from first tip-off until every picked market is finalized. It checks only markets that have picks.
 - Yes-markets can **settle mid-game** when the line is reached. The UI should show that win immediately.
 
 **Pick states:** `Open` → `Locked` (tip-off) → `Won` / `Lost` / `Void`
