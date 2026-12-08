@@ -5,7 +5,7 @@ import { tipoffLabel } from "@/lib/deck";
 import { cn } from "@/lib/utils";
 import { PayoutLine } from "./PayoutLine";
 import { PickButtons, type Side } from "./PickButtons";
-import { PlayerArt, type TeamArt } from "./PlayerArt";
+import { PlayerArt, type HookIcon, type TeamArt } from "./PlayerArt";
 import { StatusBadge, type StatusKind } from "./StatusBadge";
 
 // Why: ONE card with a `state` prop, and no state outside design.md §3's table (STO-43, Michael's call: all 14
@@ -25,6 +25,8 @@ export type CardState = (typeof CARD_STATES)[number];
 export interface CardStory extends TeamArt {
   /** Hook name on the art area's top left ("Revenge game"). */
   hook: string;
+  /** The icon beside the hook. Defaults to the bolt. */
+  hookIcon?: HookIcon;
   /** The stat and line ("25+ PTS"). */
   lineLabel: string;
   /** Opponent and time ("vs BOS · 7:30 PM"). */
@@ -221,7 +223,7 @@ export function StoryCard(props: StoryCardProps) {
       style={{ backgroundImage: `linear-gradient(135deg, ${story.primaryColor}, ${story.secondaryColor})`, padding: 7 }}
     >
       <div className="flex h-full flex-col overflow-hidden rounded-card-inner bg-surface">
-        <PlayerArt art={story} hook={story.hook} badge={badge && <StatusBadge {...badge} />} />
+        <PlayerArt art={story} hook={story.hook} hookIcon={story.hookIcon} badge={badge && <StatusBadge {...badge} />} />
         <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-3 pb-3">
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-display text-[28px] leading-none font-extrabold text-text uppercase">{story.lineLabel}</span>

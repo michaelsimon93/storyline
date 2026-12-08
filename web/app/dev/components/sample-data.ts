@@ -20,6 +20,7 @@ const BLURB = "He's cleared 25 in five of his last six, and Boston has given up 
 
 export const STORY: CardStory = {
   hook: "Hot streak",
+  hookIcon: "flame",
   playerName: "Jayson Tatum",
   teamAbbr: "BOS",
   position: "F",

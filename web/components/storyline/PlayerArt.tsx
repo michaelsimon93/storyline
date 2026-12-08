@@ -40,10 +40,20 @@ export function teamInk(teamHex: string): { background: string; color: string } 
   return { background: r.background, color: r.tone === "light" ? "var(--text)" : "var(--bg)" };
 }
 
-function BoltIcon() {
+/** The icon beside the hook name. Hot streak gets a flame (Michael, STO-190); every other hook keeps the bolt. */
+export type HookIcon = "bolt" | "flame";
+
+const HOOK_ICON_PATHS: Record<HookIcon, string> = {
+  bolt: "M7 0 0 9h4.5L3.5 16 12 6H7.5z",
+  // A two-lobed flame in the bolt's 12×16 box, so the badge doesn't shift when the icon changes.
+  flame:
+    "M6.4 0C6.9 3 9 4.4 10.5 6.6c1 1.5 1.5 3 1.5 4.4C12 14 9.4 16 6 16s-6-2-6-5c0-2.4 1.3-4 2.6-5.3-.1 1.5.4 2.8 1.6 3.4C4 6 4.6 2.6 6.4 0Zm-.2 9.3C5 10.4 4.2 11.4 4.2 12.6c0 1.2.8 2 1.8 2s1.8-.8 1.8-2c0-1.2-.6-2.2-1.6-3.3Z",
+};
+
+function HookIconSvg({ icon }: { icon: HookIcon }) {
   return (
-    <svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 16" fill="currentColor" className="text-reward">
-      <path d="M7 0 0 9h4.5L3.5 16 12 6H7.5z" />
+    <svg data-icon={icon} aria-hidden="true" width="12" height="14" viewBox="0 0 12 16" fill="currentColor" fillRule="evenodd" className="text-reward">
+      <path d={HOOK_ICON_PATHS[icon]} />
     </svg>
   );
 }
@@ -51,11 +61,13 @@ function BoltIcon() {
 export function PlayerArt({
   art,
   hook,
+  hookIcon = "bolt",
   badge,
   className,
 }: {
   art: TeamArt;
   hook: string;
+  hookIcon?: HookIcon;
   /** The status badge, rendered by the card. Left out before tip-off. */
   badge?: React.ReactNode;
   className?: string;
@@ -74,7 +86,7 @@ export function PlayerArt({
     >
       <div data-testid="art-top-row" className="flex items-start justify-between gap-2 p-3">
         <span className="inline-flex min-h-6 items-center gap-1 rounded-pill bg-scrim px-3 text-xs font-bold tracking-[0.08em] text-text uppercase">
-          <BoltIcon />
+          <HookIconSvg icon={hookIcon} />
           {hook}
         </span>
         {badge}
