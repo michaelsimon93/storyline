@@ -109,13 +109,13 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
             </span>
             <span aria-hidden="true" className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate font-display text-[13px] leading-none font-extrabold tracking-[0.02em] text-text uppercase">{lastNameOf(story.playerName)}</span>
-              <span className="truncate text-[10px] leading-none font-medium text-text-muted">{story.lineLabel}</span>
+              <span className="truncate text-[11px] leading-none font-medium text-text-muted">{story.lineLabel}</span>
             </span>
             {story.pick && (
               <span
                 aria-hidden="true"
                 className={cn(
-                  "absolute -top-1 -right-1 grid size-4 place-items-center rounded-pill border-2 border-bg font-display text-[10px] leading-none font-extrabold text-white",
+                  "absolute -top-1 -right-1 grid size-4 place-items-center rounded-pill border-2 border-bg font-display text-[11px] leading-none font-extrabold text-white",
                   story.pick === "yes" ? "bg-yes" : "bg-no",
                 )}
               >
