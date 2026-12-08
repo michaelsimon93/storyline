@@ -6,11 +6,12 @@ import { loadProfile } from "@/lib/load-profile";
 // tab opens; that's how a pick placed on Stories shows up here without a manual refresh (STO-19).
 export default async function PicksPage() {
   // The layout shows the name screen when there is no profile; the page must not load anything for that user (STO-161).
-  if (!(await loadProfile())) return null;
+  const profile = await loadProfile();
+  if (!profile) return null;
   const data = await loadMyPicks();
   return (
     <section className="flex flex-col gap-4 pt-4">
-      <MyPicks data={data} />
+      <MyPicks data={data} name={profile.displayName} />
     </section>
   );
 }

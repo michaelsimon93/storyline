@@ -1,6 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PickRow, type PickRowKind } from "@/components/storyline/PickRow";
+import { SURFACE_COLOR, TEXT_MUTED_COLOR } from "@/lib/brand-colors";
+import { GLOW_MIX, MIN_CONTRAST, contrastRatio, parseHex, teamGlow } from "@/lib/team-contrast";
 
 const base = { playerName: "Jayson Tatum", lineLabel: "25+ PTS", side: "yes", priceCents: 58, stakeCents: 500, teamColor: "#007A33" } as const;
 const text = (k: PickRowKind, extra = {}) => {
@@ -28,8 +31,51 @@ describe("PickRow (design.md §6)", () => {
     expect(text("ruled-out")).not.toContain("Refunded");
   });
 
-  it("shows the pick's line, side and price", () => {
+  it("shows the pick's line and a chip with its side and price", () => {
     render(<ul><PickRow {...base} kind="won" /></ul>);
-    expect(screen.getByText("25+ PTS · YES at 58%")).toBeInTheDocument();
+    expect(screen.getByText("25+ PTS")).toBeInTheDocument();
+    const chip = screen.getByText("yes").parentElement!;
+    expect(chip).toHaveAttribute("data-side", "yes");
+    expect(chip).toHaveTextContent("yes58%");
+  });
+
+  it("shows the headshot, and the initials when there is none or it fails to load", () => {
+    const { rerender } = render(<ul><PickRow {...base} kind="won" headshotUrl="https://a.espncdn.com/x.png" /></ul>);
+    const disc = screen.getByTestId("pick-disc");
+    expect(disc).toHaveAttribute("data-kind", "headshot");
+    fireEvent.error(disc.querySelector("img")!);
+    expect(disc).toHaveAttribute("data-kind", "initials");
+    expect(disc).toHaveTextContent("JT");
+    rerender(<ul><PickRow {...base} kind="won" headshotUrl={null} /></ul>);
+    expect(screen.getByTestId("pick-disc")).toHaveTextContent("JT");
+  });
+});
+
+// STO-213: the cell's team glow sits under text, so the dimmest ink (--text-muted) must hold 4.5:1 at the glow's
+// strongest point (the left edge; it fades to --surface) for every team in the real table, and the status words too.
+describe("PickRow team glow contrast (STO-213)", () => {
+  const css = readFileSync("app/tokens.css", "utf8");
+  const token = (n: string) => parseHex(css.match(new RegExp(`--${n}:\\s*(#[0-9a-f]{6})`, "i"))![1]);
+  const source = readFileSync("../worker/src/domain/nbaTeams.ts", "utf8");
+  const teams = [...source.matchAll(/abbr: "(\w+)".*?primary: "(#[0-9A-Fa-f]{6})"/g)].map((m) => ({ abbr: m[1], primary: m[2] }));
+
+  it("every team's glow holds 4.5:1 for muted, primary and status text", () => {
+    expect(teams).toHaveLength(30);
+    const worst: string[] = [];
+    for (const t of teams) {
+      const { unmount } = render(<ul><PickRow {...base} teamColor={t.primary} kind="won" /></ul>);
+      const glow = parseHex(screen.getByTestId("pick-cell").dataset.glow!);
+      for (const ink of ["text-muted", "text", "win", "loss", "void"]) {
+        const r = contrastRatio(glow, token(ink));
+        if (r < MIN_CONTRAST) worst.push(`${t.abbr} ${ink} ${r.toFixed(2)}`);
+      }
+      unmount();
+    }
+    expect(worst).toEqual([]);
+  });
+
+  it("most teams keep the full glow; a light primary (Spurs silver) gets a fainter one", () => {
+    expect(teamGlow("#007A33", SURFACE_COLOR, TEXT_MUTED_COLOR).mix).toBe(GLOW_MIX);
+    expect(teamGlow("#C4CED4", SURFACE_COLOR, TEXT_MUTED_COLOR).mix).toBeLessThan(GLOW_MIX);
   });
 });

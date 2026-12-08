@@ -4,7 +4,7 @@ import type { CardStory, StoryCardProps } from "@/components/storyline/StoryCard
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import type { MyPickCard, MyPickRow } from "@/lib/my-picks";
 
-const GRAY_HEADSHOT =
+export const GRAY_HEADSHOT =
   "data:image/svg+xml;utf8," +
   encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><circle cx='60' cy='44' r='26' fill='gray'/><rect x='18' y='74' width='84' height='46' rx='22' fill='gray'/></svg>");
 
@@ -109,14 +109,14 @@ export const SAMPLE_MY_PICKS: LoadedMyPicks = {
     pickCard("voidout", "p7", 7, { is_out: true, state: "settled", result: "scalar", stat: "assists", strike: 8 }),
     pickCard("dnp", "p1", 1, { state: "settled", result: "scalar", stat: "threes", strike: 3 }),
   ],
+  // A few headshots and a few initials discs, so the catalog shows both (STO-213).
   players: [
-    { id: "p1", full_name: "Jayson Tatum" }, { id: "p2", full_name: "Victor Wembanyama" }, { id: "p3", full_name: "Stephen Curry" },
-    { id: "p4", full_name: "LeBron James" }, { id: "p5", full_name: "Shai Gilgeous-Alexander" }, { id: "p6", full_name: "Domantas Sabonis" },
-    { id: "p7", full_name: "Lauri Markkanen" },
+    { id: "p1", full_name: "Jayson Tatum", headshot_url: GRAY_HEADSHOT }, { id: "p2", full_name: "Victor Wembanyama", headshot_url: null },
+    { id: "p3", full_name: "Stephen Curry", headshot_url: GRAY_HEADSHOT }, { id: "p4", full_name: "LeBron James", headshot_url: null },
+    { id: "p5", full_name: "Shai Gilgeous-Alexander", headshot_url: GRAY_HEADSHOT }, { id: "p6", full_name: "Domantas Sabonis", headshot_url: null },
+    { id: "p7", full_name: "Lauri Markkanen", headshot_url: null },
   ],
-  teams: [
-    { id: 1, primary_color: TEAM_COLORS.BOS.primaryColor }, { id: 2, primary_color: TEAM_COLORS.SAS.primaryColor }, { id: 3, primary_color: TEAM_COLORS.GSW.primaryColor },
-    { id: 4, primary_color: TEAM_COLORS.LAL.primaryColor }, { id: 5, primary_color: TEAM_COLORS.OKC.primaryColor }, { id: 6, primary_color: TEAM_COLORS.SAC.primaryColor },
-    { id: 7, primary_color: TEAM_COLORS.UTA.primaryColor },
-  ],
+  teams: (["BOS", "SAS", "GSW", "LAL", "OKC", "SAC", "UTA"] as const).map((abbr, i) => ({
+    id: i + 1, primary_color: TEAM_COLORS[abbr].primaryColor, secondary_color: TEAM_COLORS[abbr].secondaryColor,
+  })),
 };

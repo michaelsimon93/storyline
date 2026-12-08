@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-// Why: shared by My Picks (Record, Net total, Open) and the end card (design.md §3, §6). Direction is a word
+// Why: shared by the profile sheet and the end card (My Picks moved to inline stats in STO-213) (design.md §3, §6). Direction is a word
 // and a color together, never a sign or color alone, so the caller puts the word in the label or the value
 // ("Net won" over "$3.62" on My Picks, where a word in the value wraps) and picks the tone.
 export function StatTile({

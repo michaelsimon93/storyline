@@ -66,3 +66,25 @@ export function textOnTeamColor(teamHex: string, light: string, dark: string): T
   if (pick.ratio < TEAM_TEXT_TARGET) throw new Error(`Neither text color reaches ${TEAM_TEXT_TARGET}:1 on ${teamHex}`);
   return { background: toHex(bg), ...pick };
 }
+
+/** How much team color the pick cell's glow starts with, before any step down (STO-213). */
+export const GLOW_MIX = 0.4;
+
+/**
+ * The color a My Picks cell's team glow starts from (design.md §6, STO-213): the team color mixed into the surface,
+ * so the cell reads as that team without becoming a team-color block. Text sits on it, so the mix steps down by 5%
+ * until the dimmest ink (`dimmest`, --text-muted) holds 4.5:1. Most teams keep the full mix; a light primary
+ * (the Spurs' silver) gets a fainter glow rather than dark text, so every cell uses the same inks.
+ */
+export function teamGlow(teamHex: string, surface: string, dimmest: string): { color: string; mix: number; ratio: number } {
+  const team = parseHex(teamHex);
+  const base = parseHex(surface);
+  const ink = parseHex(dimmest);
+  let mix = GLOW_MIX;
+  for (;;) {
+    const c = team.map((v, i) => Math.round(v * mix + base[i] * (1 - mix))) as unknown as Rgb;
+    const ratio = contrastRatio(c, ink);
+    if (ratio >= MIN_CONTRAST || mix <= 0) return { color: toHex(c), mix, ratio };
+    mix = Math.max(0, Math.round((mix - 0.05) * 100) / 100);
+  }
+}

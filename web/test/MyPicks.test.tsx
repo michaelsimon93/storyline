@@ -33,7 +33,7 @@ const pick = (over: Partial<MyPickRow> = {}): MyPickRow => ({
   created_at: "2026-12-07T22:00:00Z", settled_at: null, ...over,
 });
 const data = (picks: MyPickRow[], cards: MyPickCard[] = [card()]): LoadedMyPicks => ({
-  loadedAt: NOW, picks, cards, players: [{ id: "p1", full_name: "Jayson Tatum" }], teams: [{ id: 1, primary_color: "#007A33" }],
+  loadedAt: NOW, picks, cards, players: [{ id: "p1", full_name: "Jayson Tatum", headshot_url: null }], teams: [{ id: 1, primary_color: "#007A33", secondary_color: "#BA9653" }],
 });
 const update = (over: Record<string, unknown>) =>
   act(() => rt.onUpdate!({ new: { id: "m1", yes_ask_cents: 58, no_ask_cents: 44, prices_updated_at: "2026-12-07T23:00:00Z", status: "open", result: null, ...over } }));
@@ -45,36 +45,43 @@ beforeEach(() => {
 
 describe("MyPicks (design.md §6)", () => {
   it("empty: 'No picks yet' and a way to today's stories", () => {
-    render(<MyPicks data={data([], [])} />);
+    render(<MyPicks name="hoop_dreams" data={data([], [])} />);
     expect(screen.getByRole("heading", { name: "No picks yet" })).toBeInTheDocument();
     expect(screen.getByText("Find a storyline you believe in and make the call.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open today's stories" })).toHaveAttribute("href", "/");
   });
 
-  it("shows Record, the net with its direction in words, and Open, then Tonight and Settled", () => {
-    render(<MyPicks data={data([pick(), pick({ id: "k2", card_id: "c2", market_id: "m2", status: "won", payout_cents: 862, settled_at: "2026-12-07T22:50:00Z" })], [card(), card({ id: "c2", market_id: "m2", state: "settled", result: "yes" })])} />);
-    expect(screen.getByText("Record").parentElement).toHaveTextContent("1–0");
-    expect(screen.getByText("Net won").parentElement).toHaveTextContent("$3.62");
-    expect(screen.getByText("$3.62")).toHaveClass("text-win");
-    expect(screen.getByText("Open").parentElement).toHaveTextContent("1");
+  it("opens with the name and Record, Return and Volume, then Tonight and Settled, each pick its own cell", () => {
+    render(<MyPicks name="hoop_dreams" data={data([pick(), pick({ id: "k2", card_id: "c2", market_id: "m2", status: "won", payout_cents: 862, settled_at: "2026-12-07T22:50:00Z" })], [card(), card({ id: "c2", market_id: "m2", state: "settled", result: "yes" })])} />);
+    expect(screen.getByRole("heading", { name: "hoop_dreams" })).toBeInTheDocument();
+    expect(screen.getByText("Record").nextElementSibling).toHaveTextContent("1–0");
+    // Return is settled only (the open $5 isn't counted); Volume counts every stake.
+    expect(screen.getByText("Return").nextElementSibling).toHaveTextContent("+$3.62");
+    expect(screen.getByText("+$3.62")).toHaveClass("text-win");
+    expect(screen.getByText("Volume").nextElementSibling).toHaveTextContent("$10");
+    expect(screen.queryByText("Open")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Tonight" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Settled" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("pick-cell")).toHaveLength(2);
   });
 
-  it("a net loss says so in the label and in the loss color", () => {
-    render(<MyPicks data={data([pick({ status: "lost", payout_cents: 0, settled_at: "2026-12-07T22:50:00Z" })], [card({ state: "settled", result: "no" })])} />);
-    expect(screen.getByText("Net lost").parentElement).toHaveTextContent("$5.00");
-    expect(screen.getByText("$5.00", { selector: ".text-loss.font-display" })).toBeInTheDocument();
+  it("a net loss carries a minus sign and the loss color; even is unsigned and neutral", () => {
+    const { unmount } = render(<MyPicks name="hoop_dreams" data={data([pick({ status: "lost", payout_cents: 0, settled_at: "2026-12-07T22:50:00Z" })], [card({ state: "settled", result: "no" })])} />);
+    expect(screen.getByText("\u2212$5.00")).toHaveClass("text-loss");
+    unmount();
+    render(<MyPicks name="hoop_dreams" data={data([pick({ status: "void", payout_cents: 500, settled_at: "2026-12-07T22:50:00Z" })], [card({ state: "settled", result: "scalar" })])} />);
+    expect(screen.getByText("Return").nextElementSibling).toHaveTextContent(/^\$0\.00$/);
+    expect(screen.getByText("Return").nextElementSibling).toHaveClass("text-text");
   });
 
   it("listens only to the markets behind open picks", () => {
-    render(<MyPicks data={data([pick(), pick({ id: "k2", card_id: "c2", market_id: "m2", status: "lost", payout_cents: 0 })], [card(), card({ id: "c2", market_id: "m2" })])} />);
+    render(<MyPicks name="hoop_dreams" data={data([pick(), pick({ id: "k2", card_id: "c2", market_id: "m2", status: "lost", payout_cents: 0 })], [card(), card({ id: "c2", market_id: "m2" })])} />);
     expect(rt.channels).toBe(1);
     expect(rt.filter!.filter).toBe("id=in.(m1)");
   });
 
   it("a live row's price ticks in place without a reload", () => {
-    render(<MyPicks data={data([pick()])} />);
+    render(<MyPicks name="hoop_dreams" data={data([pick()])} />);
     expect(screen.getByText("now 58%")).toBeInTheDocument();
     update({ yes_ask_cents: 71 });
     expect(screen.getByText("now 71%")).toBeInTheDocument();
@@ -82,7 +89,7 @@ describe("MyPicks (design.md §6)", () => {
   });
 
   it("a result arriving reloads once, so the paid pick and the balance come back together", () => {
-    render(<MyPicks data={data([pick()])} />);
+    render(<MyPicks name="hoop_dreams" data={data([pick()])} />);
     update({ status: "settled", result: "yes" });
     update({ status: "settled", result: "yes", yes_ask_cents: 99 });
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -90,7 +97,7 @@ describe("MyPicks (design.md §6)", () => {
 
   it("an upcoming pick turns live at its lock time without a reload", () => {
     vi.useFakeTimers({ now: NOW });
-    render(<MyPicks data={data([pick()], [card({ lock_at: "2026-12-07T23:00:10Z" })])} />);
+    render(<MyPicks name="hoop_dreams" data={data([pick()], [card({ lock_at: "2026-12-07T23:00:10Z" })])} />);
     expect(screen.getByText("pays $8.62")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(15_000); });
     expect(screen.getByText("Live")).toBeInTheDocument();

@@ -8,3 +8,7 @@ export const TEXT_COLOR = "#f4f5f7";
 // Neutral grays that sit near --surface-2 / --border, so a missing color reads as plain, not broken.
 export const FALLBACK_TEAM_PRIMARY = "#3a3f4b";
 export const FALLBACK_TEAM_SECONDARY = "#9aa0ad";
+// Why: teamGlow (lib/team-contrast.ts) mixes a team color into the pick cell's surface and measures the dimmest text on it
+// (STO-213). A test keeps these equal to --surface and --text-muted.
+export const SURFACE_COLOR = "#10121a";
+export const TEXT_MUTED_COLOR = "#9aa0ae";
