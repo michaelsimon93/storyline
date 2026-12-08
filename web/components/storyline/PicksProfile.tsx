@@ -1,9 +1,10 @@
 import { formatCompactMoney, formatSignedMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { initials } from "./AvatarButton";
+import { StatTile } from "./StatTile";
 
-// Why (STO-213, Michael Dec 8): My Picks opens like a profile, the user's name and their three numbers, instead of
-// three boxed tiles. Inline stats (label over value) read as "you", where tiles read as a dashboard.
+// Why (STO-213, Michael Dec 8): My Picks opens like a profile, the user's name over their three numbers. The numbers
+// stay in StatTiles (Michael kept the tiles; only the stats changed), the same tile as the profile sheet and end card.
 // - Record: settled won–lost, voids left out (the same count as the profile sheet).
 // - Return: the settled net, signed and colored (+ in --win, − in --loss). The only signed amount in the app (design.md §4):
 //   a running total has no word like Won or Lost to carry its direction, and the sign is the cue that isn't color (§7).
@@ -24,10 +25,10 @@ export function PicksProfile({
   volumeCents: number;
   className?: string;
 }) {
-  const tone = returnCents > 0 ? "text-win" : returnCents < 0 ? "text-loss" : "text-text";
-  const stats: { label: string; value: string; className?: string }[] = [
+  const tone = returnCents > 0 ? "win" : returnCents < 0 ? "loss" : "default";
+  const stats: { label: string; value: string; tone?: "default" | "win" | "loss" }[] = [
     { label: "Record", value: `${won}–${lost}` },
-    { label: "Return", value: formatSignedMoney(returnCents), className: tone },
+    { label: "Return", value: formatSignedMoney(returnCents), tone },
     { label: "Volume", value: formatCompactMoney(volumeCents) },
   ];
   return (
@@ -41,14 +42,11 @@ export function PicksProfile({
         </span>
         <h2 className="min-w-0 truncate text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-text">{name}</h2>
       </div>
-      <dl className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2">
         {stats.map((s) => (
-          <div key={s.label} className="flex min-w-0 flex-col gap-1">
-            <dt className="text-[11px] font-semibold tracking-[0.1em] text-text-muted uppercase">{s.label}</dt>
-            <dd className={cn("font-display text-[28px] leading-none font-extrabold text-text", s.className)}>{s.value}</dd>
-          </div>
+          <StatTile key={s.label} label={s.label} value={s.value} tone={s.tone} className="min-w-0 px-3.5" />
         ))}
-      </dl>
+      </div>
     </section>
   );
 }

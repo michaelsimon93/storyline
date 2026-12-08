@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-// Why: shared by the profile sheet and the end card (design.md §3, §6). Direction is a word and a color together,
+// Why: shared by My Picks, the profile sheet and the end card (design.md §3, §6). Direction is a word and a color together,
 // never color alone, so the caller puts the word in the label or the value and picks the tone.
 export function StatTile({
   label,
