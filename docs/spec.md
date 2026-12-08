@@ -206,6 +206,7 @@ Runs once each morning (default **10:00 ET**; Kalshi lists the day's props aroun
 - **Kalshi's `result` is the source of truth.** We do not grade results from box scores ourselves.
 - A settlement job runs every minute (STO-19; an `app_config` row) from first tip-off until every picked market is finalized. It checks only markets that have picks.
 - Yes-markets can **settle mid-game** when the line is reached. The UI should show that win immediately.
+- A game-status poll runs every 2 minutes (STO-199; an `app_config` row). While a game on the slate has tipped off and isn't over, it reads ESPN's scoreboard and updates `games.status`, so cards read Live and then Final within minutes. It only moves a game forward: it never reopens a final, canceled or postponed game.
 
 **Pick states:** `Open` → `Locked` (tip-off) → `Won` / `Lost` / `Void`
 
