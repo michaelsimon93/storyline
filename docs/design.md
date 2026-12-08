@@ -192,9 +192,11 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 
 | Situation | Headline | Supporting line | Also shows |
 |---|---|---|---|
-| Waiting for today's storylines | "Today's storylines drop around 11 AM ET" | Today's slate, e.g. "9 games tonight · first game 7:00 PM" | The claim strip, if the claim is available (§6) |
-| Running late (not published by 12:00 ET, or the pipeline failed) | "Today's storylines are running late" | "We're still picking tonight's best stories. Check back soon. It'll show up here on its own." | The claim strip, if the claim is available (§6); "See my open picks" button |
+| Waiting for today's storylines | "Today's storylines are on the way" | Today's slate, e.g. "9 games tonight · first game 7:00 PM"; until the slate is built (STO-18), "Fresh stories drop every morning. Check back soon." | The claim strip, if the claim is available (§6) |
+| Running late (not published by 12:00 ET, or the pipeline failed) | "Today's storylines are running late" | "We're still picking tonight's best stories. Check back soon. They'll show up here on their own." | The claim strip, if the claim is available (§6); "See my open picks" button |
 | No games today | "No games today" | "Back tomorrow." | The claim strip, if the claim is available (§6) |
+
+  - Layout (canvas board "Storylines running late", STO-196): centered between the header and the tab bar, an 88px tile (`--radius-card`, `--surface-2`, `--border`) with a neutral 40px icon (clock; calendar for no games; the canvas's gold clock stays neutral, since gold is reserved, §2), the headline (26px, 800), the line (14px, `--text-3`) and, on running-late, the secondary "See my open picks" button. No copy names a publish time, so it stays true when the schedule moves.
 
 ### Half sheet and list view
 
