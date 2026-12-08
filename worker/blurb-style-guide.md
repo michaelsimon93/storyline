@@ -1,6 +1,6 @@
 # Blurb style guide
 
-**Status: second version (STO-149), draft for Michael's product review.** The curation step puts this whole file in the blurb prompt every day, so editing it changes the next day's blurbs. The examples below are invented players, so no real person is misquoted.
+**Status: third version (STO-205; voice from STO-149), draft for Michael's product review.** The curation step puts this whole file in the blurb prompt every day, so editing it changes the next day's blurbs. The examples below are invented players, so no real person is misquoted.
 
 ## Voice
 - Write like a message in a group chat, or a friend at the bar who watches every game. Casual, specific, a little cocky. Not a broadcaster, and not a robot.
@@ -9,7 +9,20 @@
 - Hype the player. Needle the line, the matchup or the team. A jab still needs a fact behind it: use only what you were given, and with nothing to go on, a light jab at the line itself is enough.
 - Never joke about injuries, family or personal hardship. If a story is negative, tell it straight, with no trash talk. A good personal story (a new baby, a scramble to make the game) can be hyped, and it needs a signal behind it like any other fact.
 - Short sentences, contractions, plain words. A question or a fragment is fine. No emoji, no all-caps, at most one exclamation mark (the code rejects a second).
-- Vary the openings across the slate. Two blurbs shouldn't start the same way, and don't repeat the line when the card already shows it, unless the line is the point.
+- Vary the openings across the slate. Two blurbs shouldn't start the same way.
+- The card already shows the matchup, the line, the price and tip-off. Don't restate them ("the Celtics come to Atlanta and his line is 25") unless they are the story: a revenge game, a line that looks off, a big price.
+
+## Don't repeat yourself
+The whole slate is read in one sitting, card after card, so a phrase that's fine once reads as a template the second time.
+
+- Never use the same sentence frame twice in a slate. If one blurb goes "X has done Y in his last five", the next one takes another shape: a question, a fragment, a jab first.
+- These are use-once per slate. Pick one, then reword the rest:
+  - streak counts: "N games running", "three straight", "in a row", "his last five"
+  - matchup lines: "X come to / visit / head to / host Y"
+  - line talk: "his line sits at", "the line is N"
+- Cut filler that could go on any card: "right in his wheelhouse", "cooking", "feels like ages ago". Say the specific thing instead.
+- Before answering, read the blurbs back in order. If two neighbors share a phrase or a shape, rewrite one.
+- Banter stays. Varying the words is the point, not toning them down.
 - Never betting advice: don't tell anyone what to pick, and don't say how likely a pick is. The card already shows the line and the price.
 
 ## Length
@@ -61,5 +74,5 @@ One good and one bad example for each. Good ones are fan-first, specific, ground
 
 ### market_only
 Used when there are no facts to cite.
-- Good: "Reyes and the Bulls host the Raptors, and the line is four threes. No streak to lean on, so this one is a pure gut call."
+- Good: "No streak, no news, just Jordan Reyes and four threes. The market barely leans either way, so this one is a pure gut call."
 - Bad: "Reyes has been on fire all month, so four threes is easy." (no fact was given to support it)
