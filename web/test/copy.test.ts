@@ -46,6 +46,25 @@ describe("check-copy", () => {
     expect(findBannedCopy(root)).toEqual([]);
   });
 
+  it("still flags one-word copy with capitals, slashes or punctuation", () => {
+    const root = project({
+      "components/A.tsx": [
+        'const a = "Cash-out";',
+        'const b = "over/under";',
+        'const c = "Odds:";',
+        "export const A = () => <p>Bet.</p>;",
+        'const d = "Just play money";',
+      ].join("\n"),
+    });
+    expect(findBannedCopy(root)).toEqual([
+      'components/A.tsx:1: "Cash"',
+      'components/A.tsx:2: "over/under"',
+      'components/A.tsx:3: "Odds"',
+      'components/A.tsx:4: "Bet"',
+      'components/A.tsx:5: "play money"',
+    ]);
+  });
+
   it("skips the dev catalog", () => {
     const root = project({ "app/dev/components/Catalog.tsx": "export const C = () => <p>deck</p>;" });
     expect(findBannedCopy(root)).toEqual([]);

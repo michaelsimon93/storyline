@@ -12,10 +12,11 @@ const SCAN_DIRS = ["app", "components", "lib"];
 const EXTENSIONS = /\.tsx?$/;
 // design.md §5: storylines/stories, never deck/pack; prediction-market words, never betting words.
 export const BANNED =
-  /\b(decks?|packs?|bet|bets|betting|wagers?|odds|over\/under|parlays?|cash|something went wrong)\b/i;
+  /\b(decks?|packs?|bet|bets|betting|wagers?|odds|over\/under|parlays?|cash|play money|something went wrong)\b/i;
 
-// Ids, keys, channel names and paths ("deck-markets", "load_deck") aren't shown to users.
-const TOKEN_LIKE = /^[\w$]*[-_.:/][\w$\-_.:/]*$/;
+// Lowercase ids, keys and channel names ("deck-markets", "load_deck", "deck.cards") aren't shown to users.
+// Capitals, a slash or trailing punctuation mean it could be copy ("Cash-out", "over/under", "Odds:").
+const TOKEN_LIKE = /^[a-z0-9$]+(?:[-_.:][a-z0-9$]+)+$/;
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {
