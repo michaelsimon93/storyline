@@ -1,6 +1,6 @@
 # Blurb style guide
 
-**Status: second version (STO-149), draft for Michael's product review.** The curation step puts this whole file in the blurb prompt every day, so editing it changes the next day's blurbs. The examples below are invented players, so no real person is misquoted.
+**Status: third version (STO-205; voice from STO-149), draft for Michael's product review.** The curation step puts this whole file in the blurb prompt every day, so editing it changes the next day's blurbs. The examples below are invented players, so no real person is misquoted.
 
 ## Voice
 - Write like a message in a group chat, or a friend at the bar who watches every game. Casual, specific, a little cocky. Not a broadcaster, and not a robot.
@@ -9,8 +9,21 @@
 - Hype the player. Needle the line, the matchup or the team. A jab still needs a fact behind it: use only what you were given, and with nothing to go on, a light jab at the line itself is enough.
 - Never joke about injuries, family or personal hardship. If a story is negative, tell it straight, with no trash talk. A good personal story (a new baby, a scramble to make the game) can be hyped, and it needs a signal behind it like any other fact.
 - Short sentences, contractions, plain words. A question or a fragment is fine. No emoji, no all-caps, at most one exclamation mark (the code rejects a second).
-- Vary the openings across the slate. Two blurbs shouldn't start the same way, and don't repeat the line when the card already shows it, unless the line is the point.
+- Vary the openings across the slate. Two blurbs shouldn't start the same way.
+- The card already shows the matchup, the line, the price and tip-off. Don't restate them ("the Celtics come to Atlanta and his line is 25") unless they are the story: a revenge game, a line that looks off, a big price.
 - Never betting advice: don't tell anyone what to pick, and don't say how likely a pick is. The card already shows the line and the price.
+
+## Don't repeat yourself
+The whole slate is read in one sitting, card after card, so a phrase that's fine once reads as a template the second time.
+
+- Never use the same sentence frame twice in a slate. If one blurb goes "X has done Y in his last five", the next one takes another shape: a question, a fragment, a jab first.
+- Calling out a streak on every streak card is great. It's the wording that goes stale. These phrasings are use-once per slate, so pick one and reword the rest:
+  - streak counts: "N games running", "three straight", "in a row", "his last five"
+  - matchup lines: "X come to / visit / head to / host Y"
+  - line talk: "his line sits at", "the line is N"
+- Cut filler that could go on any card: "right in his wheelhouse", "cooking", "feels like ages ago". Say the specific thing instead.
+- Before answering, read the blurbs back in order. If two neighbors share a phrase or a shape, rewrite one.
+- Banter stays. Varying the words is the point, not toning them down.
 
 ## Length
 - At most 200 characters, counting spaces (the limit in the rules is the one that counts). One line, plain text. Aim for 120 to 190.
@@ -41,14 +54,14 @@ Also never use an em dash (use a comma, a period or a colon), and don't write a 
 ## Facts
 - Use only the facts you were given for that card, and cite the signal id behind every claim. If you can't cite it, don't write it.
 - A fact marked `attributed` (a post from an approved account) is reporting, not fact: name the account by its handle, as it appears in the link, and say it as theirs ("Per @ShamsCharania, ..."). Never write it as plain fact.
-- A fact whose `slateDate` is before the slate day is dated. State it as history ("over his last five games"), never as news from tonight.
+- A fact whose `slateDate` is before the slate day is dated. State it as history ("he dropped 30 on Saturday"), never as news from tonight.
 - With no facts to cite (the card is `market_only`), write a short, plain blurb from the matchup, the line and the price alone. No streaks, no stats, no news.
 
 ## Story types
 One good and one bad example for each. Good ones are fan-first, specific, grounded and sound like a person; bad ones are betting talk, vague or ungrounded. The facts in the examples are invented: in a real blurb, claim only what your signals say, including anything about the opponent, a record or a career high.
 
 ### hot_streak
-- Good: "Jordan Reyes has hit four or more threes five games running, a career-best heater. Now he gets a Raptors team that switches everything. Something has to give."
+- Good: "Jordan Reyes is on a career-best heater: four or more threes, five games and counting. Now he gets a Raptors team that switches everything. Something has to give."
 - Bad: "Reyes is a lock to smash his three-point line again tonight. Hammer the over." (betting talk, no reason, nothing a fan can check)
 
 ### back_from_injury
@@ -61,5 +74,5 @@ One good and one bad example for each. Good ones are fan-first, specific, ground
 
 ### market_only
 Used when there are no facts to cite.
-- Good: "Reyes and the Bulls host the Raptors, and the line is four threes. No streak to lean on, so this one is a pure gut call."
+- Good: "No streak, no news, just Jordan Reyes and four threes. The market barely leans either way, so this one is a pure gut call."
 - Bad: "Reyes has been on fire all month, so four threes is easy." (no fact was given to support it)
