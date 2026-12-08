@@ -4,8 +4,8 @@ import { loadDeck } from "@/lib/load-deck";
 import { loadProfile } from "@/lib/load-profile";
 
 // Why: a server component, so today's cards arrive in the HTML and the first card paints without waiting for
-// JavaScript (STO-16, spec §8). The designed waiting, running-late and no-games screens are STO-18; until then an
-// empty slate shows one plain line instead of a blank screen or a crash.
+// JavaScript (STO-16, spec §8). Choosing between the waiting, running-late and no-games screens is STO-18; until then
+// an empty slate shows the waiting screen instead of a blank screen or a crash.
 export default async function CardsPage() {
   // The layout shows the name screen when there is no profile. The page runs alongside it, so it must not load
   // cards for that user: a failure here would replace the name screen and lock new users out (STO-161).
