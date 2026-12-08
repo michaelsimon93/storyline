@@ -24,7 +24,7 @@ describe("StoryCard states (design.md §3)", () => {
     ["locked (picked)", "Locked", "Your YES at 58% · now 71%"],
     ["locked (no pick)", "Locked", "Picks closed at tip-off"],
     ["final-pending", "Final", "Result pending"],
-    ["won", "Final", "WON · $8.62 paid"],
+    ["won", "Final", "WON · $8.62"],
     ["lost", "Final", "LOST · $5.00"],
     ["void (didn't play)", "Void", "Didn't play · $5.00 refunded"],
     ["void (ruled out)", "Ruled out", "Ruled out · refunded"],

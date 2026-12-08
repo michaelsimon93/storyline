@@ -166,7 +166,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 | **Paused** | The market isn't trading (not an ESPN Out), before tip-off | "Paused" | Both disabled | "Picks paused until trading resumes" |
 | **Locked** | After tip-off, or once ESPN reports the game in progress | "Locked" | Both disabled; the user's pick keeps its ✓ fill | User picked: "Your YES at 58% · now 71%". No pick: "Picks closed at tip-off". |
 | **Final, result pending** | ESPN says the game is final, and the market has no result yet | "Final" | As in Locked | "Result pending" |
-| **Won** | Settled, and the pick won | "Final" | As in Locked, without prices | "WON · $8.62 paid" in `--win`, 16px |
+| **Won** | Settled, and the pick won | "Final" | As in Locked, without prices | "WON · $8.62" (no "paid", Michael Dec 7) in `--win`, 16px |
 | **Lost** | Settled, and the pick lost | "Final" | As in Locked, without prices | "LOST · $5.00" in `--loss`, 16px |
 | **Void** | Settled void (Kalshi `scalar`) | "Void", or "Ruled out" if ESPN listed him Out before tip-off | Disabled; card in grayscale | "Didn't play · $5.00 refunded" or "Ruled out · refunded" |
 | **Final, no pick** | Settled, and the user didn't pick | "Final" | Disabled, without prices | "Final · YES hit. You didn't pick this one." (or NO), in `--void` |
