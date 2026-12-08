@@ -5,6 +5,13 @@ on:
   push:
     branches: [main]
   pull_request:
+    # `labeled` lets the run-integration label start worker integration tests on demand (STO-211).
+    types: [opened, synchronize, reopened, labeled]
+
+# A new push to a PR cancels that PR's older run. Pushes to main group by commit, so they never cancel (STO-211).
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Works out which test jobs a PR can affect. Must stay a required check:
@@ -18,6 +25,7 @@ jobs:
     outputs:
       db: ${{ steps.filter.outputs.db }}
       worker: ${{ steps.filter.outputs.worker }}
+      integration: ${{ steps.filter.outputs.integration }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -32,6 +40,20 @@ jobs:
               - 'worker/**'
               # Worker integration tests apply the migrations and Supabase stubs.
               - 'supabase/**'
+              - '.github/workflows/tests.yml'
+            # Worker integration tests (~9 min) on PRs only when the database path changes (STO-211, ADR-022).
+            # Domain rules, parsers, prompts and text are covered by unit tests; main always runs everything.
+            integration:
+              - 'supabase/**'
+              - 'worker/src/jobs/**'
+              - 'worker/src/lib/db.ts'
+              - 'worker/src/lib/schema.ts'
+              - 'worker/src/lib/config.ts'
+              - 'worker/src/scheduler.ts'
+              - 'worker/test/**/*.integration.test.ts'
+              - 'worker/test/helpers/**'
+              - 'worker/package.json'
+              - 'worker/package-lock.json'
               - '.github/workflows/tests.yml'
 
   schema:
@@ -112,7 +134,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run test:integration
+      - name: npm run test:integration
+        if: ${{ github.event_name == 'push' || needs.changes.outputs.integration == 'true' || contains(github.event.pull_request.labels.*.name, 'run-integration') }}
+        run: npm run test:integration
 
   web:
     runs-on: ubuntu-latest
@@ -129,6 +153,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:colors
+      - run: npm run check:copy
       - run: npm test
       - run: npm run build
 
