@@ -15,7 +15,7 @@ export const SOURCE = "kalshi";
 // during a 429 storm without a deploy, and tests can set it to 0. It's module state on purpose: ingest, the poller and
 // settlement can run at the same time, and they must share one spacing, not each keep their own.
 let intervalMs: number | undefined;
-let lastRequestAt = 0;
+let nextSlotAt = 0;
 
 /** Set the gap between Kalshi requests. Jobs call useKalshiConfig(); unit tests call this directly. */
 export function setRequestIntervalMs(ms: number): void {
@@ -31,9 +31,11 @@ export async function useKalshiConfig(db: Db): Promise<void> {
 async function pace(): Promise<void> {
   // No default (ADR-018): calling Kalshi before the setting is loaded is a bug, so fail loudly.
   if (intervalMs === undefined) throw new Error("Kalshi request interval not loaded: call useKalshiConfig(db) first");
-  const wait = lastRequestAt + intervalMs - Date.now();
-  if (wait > 0) await sleep(wait);
-  lastRequestAt = Date.now();
+  // Reserve the next slot before waiting, so callers that arrive together are spaced out too, not released at once.
+  const now = Date.now();
+  const at = Math.max(now, nextSlotAt);
+  nextSlotAt = at + intervalMs;
+  if (at > now) await sleep(at - now);
 }
 
 export interface KalshiMarket {

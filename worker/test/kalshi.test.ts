@@ -32,3 +32,14 @@ test("requests are spaced by the configured interval, across listMarkets and get
   assert.ok(Date.now() - start >= 300, `expected >= 300 ms, took ${Date.now() - start} ms`);
   assert.equal(m.calls.length, 3);
 });
+
+test("calls that arrive together (two jobs at once) are still spaced, not released together", async () => {
+  const m = installFetch(() => json({ markets: [], cursor: "" }));
+  restore = m.restore;
+  kalshi.setRequestIntervalMs(150);
+  await new Promise((r) => setTimeout(r, 200));   // let the previous test's last slot pass
+  const start = Date.now();
+  await Promise.all([kalshi.listMarkets("A"), kalshi.listMarkets("B"), kalshi.getMarkets(["T1"])]);
+  assert.ok(Date.now() - start >= 300, `expected >= 300 ms, took ${Date.now() - start} ms`);
+  assert.equal(m.calls.length, 3);
+});
