@@ -60,7 +60,7 @@ function Frame({ variant, className, icon, title, sub, children }: {
       )}
     >
       <div className="flex h-full flex-col gap-4 overflow-hidden rounded-card-inner bg-surface bg-[radial-gradient(circle_at_50%_0%,var(--reward-soft)_0%,var(--surface)_60%)] px-5 pt-7 pb-5">
-        <div aria-hidden="true" className="flex size-16 items-center justify-center rounded-[20px] border border-reward-deep bg-surface-2 text-reward">
+        <div aria-hidden="true" data-icon={variant === "all-seen" ? "check" : "stack"} className="flex size-16 items-center justify-center rounded-[20px] border border-reward-deep bg-surface-2 text-reward">
           {icon}
         </div>
         <div className="flex flex-col gap-2">
@@ -83,7 +83,7 @@ export function EndCard(props: EndCardProps) {
         className={props.className}
         icon={<CheckIcon />}
         title="All caught up"
-        sub={`You've seen all ${props.total} storylines. New ones drop tomorrow morning.`}
+        sub={`You've seen ${props.total === 1 ? "today's storyline" : `all ${props.total} storylines`}. New ones drop tomorrow morning.`}
       >
         <div className="grid grid-cols-2 gap-2">
           <StatTile label="Picks today" value={`${props.picksToday} of ${props.total}`} className="px-3" />
@@ -113,7 +113,6 @@ export function EndCard(props: EndCardProps) {
               <Button
                 variant="secondary"
                 shape="control"
-                aria-label={`${s.name} · ${s.line}`}
                 className="min-h-12 w-full min-w-0 justify-between px-3.5 py-0"
                 onClick={() => props.onSelect?.(s.id)}
               >
