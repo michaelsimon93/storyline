@@ -63,6 +63,7 @@ export const CARD_SAMPLES: { name: string; props: Exclude<StoryCardProps, { stat
 export const ART_SAMPLES: { name: string; story: CardStory }[] = [
   { name: "headshot", story: { ...STORY, headshotUrl: GRAY_HEADSHOT } },
   { name: "number disc", story: STORY },
+  { name: "bolt hook (any hook but Hot streak)", story: { ...STORY, hook: "Revenge game", hookIcon: "bolt" } },
   { name: "initials disc (no number), Lakers gold", story: { ...STORY, playerName: "Dalton Knecht", teamAbbr: "LAL", position: "G", jerseyNumber: null, ...TEAM_COLORS.LAL } },
   { name: "number disc, Jazz yellow", story: { ...STORY, playerName: "Lauri Markkanen", teamAbbr: "UTA", position: "F", jerseyNumber: "23", ...TEAM_COLORS.UTA } },
   { name: "initials disc, Spurs silver", story: { ...STORY, playerName: "Victor Wembanyama", teamAbbr: "SAS", position: "C", jerseyNumber: null, ...TEAM_COLORS.SAS } },

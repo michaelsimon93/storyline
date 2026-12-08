@@ -44,6 +44,15 @@ describe("StoryCard states (design.md §3)", () => {
     expect(screen.getByText("Locked")).toHaveClass("sr-only");
   });
 
+  it.each(["final-pending", "ruled-out (picked)", "paused", "void (didn't play)"])(
+    "%s: the badge keeps its visible word (only Locked is icon-only)",
+    (name) => {
+      render(<StoryCard {...sample(name)} />);
+      const badge = screen.getByTestId("status-badge");
+      expect(badge.querySelector("svg, .sr-only")).toBeNull();
+    },
+  );
+
   it("the hook icon: a flame for a hot streak, the bolt when the story names none", () => {
     render(<StoryCard {...sample("open")} />);
     expect(screen.getByTestId("art-top-row").querySelector("svg")).toHaveAttribute("data-icon", "flame");
