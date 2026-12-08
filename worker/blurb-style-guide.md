@@ -16,7 +16,7 @@
 The whole slate is read in one sitting, card after card, so a phrase that's fine once reads as a template the second time.
 
 - Never use the same sentence frame twice in a slate. If one blurb goes "X has done Y in his last five", the next one takes another shape: a question, a fragment, a jab first.
-- These are use-once per slate. Pick one, then reword the rest:
+- Calling out a streak on every streak card is great. It's the wording that goes stale. These phrasings are use-once per slate, so pick one and reword the rest:
   - streak counts: "N games running", "three straight", "in a row", "his last five"
   - matchup lines: "X come to / visit / head to / host Y"
   - line talk: "his line sits at", "the line is N"
