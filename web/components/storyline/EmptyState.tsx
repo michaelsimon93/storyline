@@ -1,4 +1,3 @@
-import * as React from "react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -7,15 +6,15 @@ import { cn } from "@/lib/utils";
 // situations, each with its own words. Layout follows the canvas board "Storylines running late" (STO-196): an icon
 // tile, headline and line centered between the header and the tab bar, like the Leaders coming-soon screen.
 // The canvas draws a gold clock; gold is reserved (§2), so the icon is neutral. No copy names a publish time: the
-// schedule moves (STO-194), and the waiting state shows until STO-18 picks a state by time. `children` holds the
-// claim box when the claim is available.
+// schedule moves (STO-194), and the waiting state shows until STO-18 picks a state by time. No claim box here: the
+// claim lives in the header (§6, STO-22). min-h centers it between header and tab bar; see ComingSoon for the 12rem.
 export type EmptyStateVariant = "waiting" | "running-late" | "no-games";
 
 const COPY: Record<EmptyStateVariant, { headline: string; line: string; openPicks?: boolean }> = {
   waiting: { headline: "Today's storylines are on the way", line: "Fresh stories drop every morning. Check back soon." },
   "running-late": {
     headline: "Today's storylines are running late",
-    line: "We're still picking tonight's best stories. Check back soon. It'll show up here on its own.",
+    line: "We're still picking tonight's best stories. Check back soon. They'll show up here on their own.",
     openPicks: true,
   },
   "no-games": { headline: "No games today", line: "Back tomorrow." },
@@ -44,13 +43,11 @@ function Icon({ variant }: { variant: EmptyStateVariant }) {
 export function EmptyState({
   variant,
   slateLine,
-  children,
   className,
 }: {
   variant: EmptyStateVariant;
   /** Waiting only: today's slate, e.g. "9 games tonight · first game 7:00 PM". Replaces the line when given. */
   slateLine?: string;
-  children?: React.ReactNode;
   className?: string;
 }) {
   const { headline, line, openPicks } = COPY[variant];
@@ -69,7 +66,6 @@ export function EmptyState({
           See my open picks
         </Link>
       )}
-      {children}
     </section>
   );
 }

@@ -147,6 +147,7 @@ function StorylineComponents() {
       </Section>
 
       <Section title="EmptyState: waiting, running late, no games">
+        <EmptyState variant="waiting" slateLine="9 games tonight · first game 7:00 PM" />
         <EmptyState variant="waiting" />
         <EmptyState variant="running-late" />
         <EmptyState variant="no-games" />
