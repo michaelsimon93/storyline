@@ -16,7 +16,6 @@ export default async function CardsPage() {
       {deck.cards.length === 0 ? (
         <EmptyState variant="waiting" />
       ) : (
-        // No Cards | List row: on a phone it pushed the card under the tab bar (STO-185).
         <StoryDeck deck={deck} />
       )}
     </section>

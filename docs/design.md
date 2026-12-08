@@ -221,7 +221,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
 
 - **Say "storylines" or "stories," never "deck" or "pack."**
   - Screen header: "Storylines".
-  - Tabs: Stories · Picks · Leaders (STO-15, changed in STO-171: List is the second view of Stories, not a tab; Leaders is "coming soon" in v1, §6).
+  - Tabs: Stories · Picks · Leaders (STO-15, STO-171; Leaders is "coming soon" in v1, §6; the list view returns after v1, STO-185).
   - CTAs: "Open today's stories".
 - **Keep the app sport-agnostic outside cards.** Say "game," "when the game starts" and "first game," not "tip-off," "NBA" or "court." Sport terms are fine inside a card (line, stat, blurb, status).
 - **Use prediction-market words, not betting words.** Say "pick," "YES/NO," "pays," "price." Never "bet," "wager," "odds," "over/under," "parlay," "cash."
@@ -262,6 +262,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - On the first visit of the storyline day while the claim is available, a modal opens over the Stories screen. It shows a gold $10 coin, "Your daily $10", one line of copy, "Collect $10" and "Not now".
   - It shows at most once per day.
   - **Claim strip:** while the claim is available, one slim strip sits under the header on every Stories screen: the card view, and the waiting, running-late and no-games screens. It is a single 44px button: a small gold coin, "Your daily $10 is ready", and a gold "Collect" chip, on `--reward-soft` with a `--reward-border` edge. It is always in the same place, with or without the modal, and the empty states don't carry their own claim box.
+  - **Room on a phone (STO-185):** at 402×683 (iPhone Safari with toolbars) the card ends about 49px above the tab bar. The strip and any gap around it must fit in that space: take it from the deck's top padding, not the card, so the payout line never ends up under the tab bar.
   - Reserve the strip's height, or animate it away, so the screen doesn't jump when the user collects. The Stories page no longer reserves it (STO-171), so STO-22 must make the room itself. It disappears once the claim is collected or expires.
   - Collecting updates the balance in place and shows the toast.
 - **My Picks:**
