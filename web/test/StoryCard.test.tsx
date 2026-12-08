@@ -36,6 +36,30 @@ describe("StoryCard states (design.md §3)", () => {
     expect(footer(container)).toBe(text);
   });
 
+  // STO-190: Locked shows a lock, not the word, but a screen reader still hears "Locked".
+  it("locked: the badge is a lock icon, with the word only for screen readers", () => {
+    render(<StoryCard {...sample("locked (no pick)")} />);
+    const badge = screen.getByTestId("status-badge");
+    expect(badge.querySelector("svg[data-icon=lock]")).not.toBeNull();
+    expect(screen.getByText("Locked")).toHaveClass("sr-only");
+  });
+
+  it.each(["final-pending", "ruled-out (picked)", "paused", "void (didn't play)"])(
+    "%s: the badge keeps its visible word (only Locked is icon-only)",
+    (name) => {
+      render(<StoryCard {...sample(name)} />);
+      const badge = screen.getByTestId("status-badge");
+      expect(badge.querySelector("svg, .sr-only")).toBeNull();
+    },
+  );
+
+  it("the hook icon: a flame for a hot streak, the bolt when the story names none", () => {
+    render(<StoryCard {...sample("open")} />);
+    expect(screen.getByTestId("art-top-row").querySelector("svg")).toHaveAttribute("data-icon", "flame");
+    const { container } = render(<StoryCard {...sample("open")} story={{ ...STORY, hookIcon: undefined }} />);
+    expect(container.querySelector("[data-testid=art-top-row] svg")).toHaveAttribute("data-icon", "bolt");
+  });
+
   // The pick buttons per state: which are disabled, which side is pressed, whether prices show, and the footer
   // color. A swapped state (live buttons on a ruled-out card, prices on a result) would ship silently otherwise.
   it.each([

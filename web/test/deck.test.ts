@@ -26,6 +26,7 @@ describe("buildDeck", () => {
     expect(card.story.lineLabel).toBe("25+ PTS");
     expect(card.story.matchup).toBe("vs NYK · 7:30 PM ET"); // 00:30Z is 7:30 PM EST the evening before
     expect(card.story.hook).toBe("Hot streak");
+    expect(card.story.hookIcon).toBe("flame");
     expect(card.prices).toEqual({ yesCents: 58, noCents: 42 });
   });
 
@@ -37,6 +38,7 @@ describe("buildDeck", () => {
   it("falls back, and never throws, when art data is missing", () => {
     const [card] = buildDeck([row({ player_id: null, team_id: 2, subject: "team", storyline_type: "weird", yes_ask_cents: null })], players, teams, games, ctx());
     expect(card.story.playerName).toBe("Jayson Tatum: 25+ points");
+    expect(card.story.hookIcon).toBeUndefined(); // PlayerArt defaults to the bolt
     expect(card.story.hook).toBe("Storyline");
     expect(card.story.primaryColor).toMatch(/^#[0-9a-f]{6}$/i);
     expect(card.story.jerseyNumber).toBeNull();

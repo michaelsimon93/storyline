@@ -1,5 +1,6 @@
 import type { CardPick, CardStory } from "@/components/storyline/StoryCard";
 import type { Side } from "@/components/storyline/PickButtons";
+import type { HookIcon } from "@/components/storyline/PlayerArt";
 import { FALLBACK_TEAM_PRIMARY, FALLBACK_TEAM_SECONDARY } from "@/lib/brand-colors";
 
 // Why: one pure function turns database rows into what the cards show, so the rules (stat labels, opponent,
@@ -82,6 +83,9 @@ const HOOK: Record<string, string> = {
   news: "In the news",
   other: "Storyline",
 };
+
+/** Hooks with their own icon. The rest leave it unset and PlayerArt shows the bolt (STO-190). */
+const HOOK_ICON: Partial<Record<string, HookIcon>> = { hot_streak: "flame" };
 
 /** "25+ PTS". A stat we don't know shows the market's own title rather than a wrong label. */
 export function lineLabel(stat: string | null, strike: number | null, fallbackTitle: string): string {
@@ -197,6 +201,7 @@ export function buildDeck(
 
       const story: CardStory = {
         hook: HOOK[row.storyline_type] ?? HOOK.other,
+        hookIcon: HOOK_ICON[row.storyline_type],
         playerName: player?.full_name ?? row.market_title,
         teamAbbr: team?.abbr ?? "",
         position: null,
