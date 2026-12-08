@@ -20,20 +20,20 @@ Each reviewer runs in a fresh context and is never the agent that wrote the code
 - the Linear issue's acceptance criteria **word for word**, plus any open `needs-decision` (reviewers can't read Linear);
 - the spec sections and ADRs the issue links.
 
-Order: `qa` (high-risk only) → `ui-reviewer` (`web/` only) → `eng-lead`. Tell `eng-lead` which row you picked and pass it the other reports.
+Order: `qa` (high-risk only) → `reviewer`. Tell `reviewer` which row you picked, whether the diff touches `web/`, and pass it `qa`'s report.
 
-**Post every report as a PR comment**, headed `**qa (agent) report**`, `**ui-reviewer (agent) report**` or `**eng-lead (agent) verdict: …** (round n)`.
+**Post every report as a PR comment**, headed `**qa (agent) report**` or `**reviewer (agent) verdict: …** (round n)`.
 
 ## 3. Keep rounds short
-- Only a **blocker** sends the PR back through `eng-lead`. **Fix every should-fix in this PR** without another round; none are left open. Fix nits that take a few minutes.
+- Only a **blocker** sends the PR back through `reviewer`. **Fix every should-fix in this PR** without another round; none are left open. Fix nits that take a few minutes.
 - On a high-risk PR, re-run `qa` only if the fix touched money, security or concurrency code.
 
 ## 4. Record follow-ups, then hand off
-After the last fix commit, go through every non-blocker finding (`eng-lead`'s numbered follow-ups, plus `qa`/`ui-reviewer` items it didn't cover):
+After the last fix commit, go through every non-blocker finding (`reviewer`'s numbered follow-ups, plus `qa` items it didn't cover):
 - **Fixed** → name the commit. Every should-fix must land here.
 - **Nit, not fixed** → one checklist line on the milestone's rolling `Nits` Linear issue (e.g. STO-131, "Nits: v1"): `- [ ] PR #NN · path:line · what to change`. No issue per nit.
 - **Out of scope** (a bug or work outside this PR) → its own Linear issue: title says what to change; labels `follow-up` + one area; description links the PR comment and names `path:line`, the finding and the suggested fix; related to the PR's issue.
 
-Post a PR comment headed `**Follow-ups**` listing every finding → commit, `Nits` line, or `STO-NN`. Then hand off to Michael with `eng-lead`'s handoff. Michael merges only once the follow-ups comment is posted.
+Post a PR comment headed `**Follow-ups**` listing every finding → commit, `Nits` line, or `STO-NN`. Then hand off to Michael with `reviewer`'s handoff. Michael merges only once the follow-ups comment is posted.
 
-**Your final message to Michael always ends with** the verify checklist and the approval comment in a code block, copied in full, never summarized. The approval comment is plain English (see `eng-lead.md`, handoff item 5).
+**Your final message to Michael always ends with** the verify checklist and the approval comment in a code block, copied in full, never summarized. The approval comment is plain English (see `reviewer.md`, handoff item 5).

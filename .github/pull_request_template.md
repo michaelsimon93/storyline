@@ -23,7 +23,6 @@ Fixes STO-<!-- issue number -->
 - [ ] ADR/spec updated if a decision changed
 - [ ] Review row (CLAUDE.md): docs-only / code / high-risk code
 - [ ] `qa` run and findings answered (high-risk only)
-- [ ] `ui-reviewer` run (`web/` only)
-- [ ] `eng-lead` verdict: APPROVED (not needed for docs-only)
+- [ ] `reviewer` verdict: APPROVED (not needed for docs-only)
 - [ ] Every should-fix fixed in this PR
 - [ ] **Follow-ups** comment posted: unfixed nits on the milestone's `Nits` issue, out-of-scope findings as their own issues (not needed for docs-only)
