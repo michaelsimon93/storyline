@@ -194,7 +194,8 @@ export function buildDeck(
       const game = gameById.get(row.game_id);
       const player = row.player_id ? playerById.get(row.player_id) : undefined;
       const team = teamById.get(row.team_id ?? game?.home_team_id ?? -1);
-      const opponentId = game && row.team_id !== null ? (game.home_team_id === row.team_id ? game.away_team_id : game.home_team_id) : null;
+      const isHome = game && row.team_id !== null ? game.home_team_id === row.team_id : null;
+      const opponentId = game && isHome !== null ? (isHome ? game.away_team_id : game.home_team_id) : null;
       const opponent = opponentId !== null ? teamById.get(opponentId) : undefined;
       const tip = tipoffLabel(row.tip_off_at);
       const line = lineLabel(row.stat, row.strike, row.market_title);
@@ -210,7 +211,8 @@ export function buildDeck(
         primaryColor: team?.primary_color ?? FALLBACK_TEAM_PRIMARY,
         secondaryColor: team?.secondary_color ?? FALLBACK_TEAM_SECONDARY,
         lineLabel: line,
-        matchup: opponent ? `vs ${opponent.abbr} · ${tip} ET` : `${tip} ET`,
+        // "vs" at home, "at" on the road: the standard box-score convention.
+        matchup: opponent ? `${isHome ? "vs" : "at"} ${opponent.abbr} · ${tip} ET` : `${tip} ET`,
         blurb: row.blurb,
       };
       const pickRow = pickByCard.get(row.id) ?? null;

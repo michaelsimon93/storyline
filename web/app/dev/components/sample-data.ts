@@ -30,7 +30,7 @@ export const STORY: CardStory = {
   headshotUrl: null,
   ...TEAM_COLORS.BOS,
   lineLabel: "25+ PTS",
-  matchup: "vs NYK · 7:30 PM",
+  matchup: "at NYK · 7:30 PM",
   blurb: BLURB,
 };
 
