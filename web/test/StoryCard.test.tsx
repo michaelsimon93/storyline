@@ -29,7 +29,7 @@ describe("StoryCard states (design.md §3)", () => {
     ["void (didn't play)", "Void", "Didn't play · $5.00 refunded"],
     ["void (ruled out)", "Ruled out", "Ruled out · refunded"],
     ["final-no-pick", null, "Final · YES hit. You didn't pick this one."],
-    ["live (v1.1)", null, "Your YES at 58% · now 71%"],
+    ["live", null, "Your YES at 58% · now 71%"],
   ])("%s shows badge %s and footer %s", (name, badge, text) => {
     const { container } = render(<StoryCard {...sample(name)} />);
     expect(container.querySelector("[data-testid=status-badge]")?.textContent ?? null).toBe(badge);
@@ -40,7 +40,7 @@ describe("StoryCard states (design.md §3)", () => {
   it.each([
     ["open", "at NYK · 7:30 PM ET"],
     ["locked (no pick)", "at NYK · 7:30 PM ET"],
-    ["live (v1.1)", "at NYK · ● Live · Q3"],
+    ["live", "at NYK · ● Live · Q3"],
     ["final-pending", "at NYK · Final"],
     ["won", "at NYK · Final"],
     ["lost", "at NYK · Final"],
@@ -48,6 +48,11 @@ describe("StoryCard states (design.md §3)", () => {
   ])("%s: the line row reads %s", (name, text) => {
     render(<StoryCard {...sample(name)} />);
     expect(screen.getByTestId("game-status").textContent).toBe(text);
+  });
+
+  it("live with no period (what the deck sends today) reads just Live", () => {
+    render(<StoryCard {...sample("live")} period={undefined} />);
+    expect(screen.getByTestId("game-status").textContent).toBe("at NYK · ● Live");
   });
 
   it("the line row drops the separator when the opponent is unknown", () => {
@@ -95,7 +100,7 @@ describe("StoryCard states (design.md §3)", () => {
     ["lost", true, "yes", false, "text-loss"],
     ["void (didn't play)", true, "yes", false, "text-void"],
     ["final-no-pick", true, null, false, "text-void"],
-    ["live (v1.1)", true, "yes", true, "text-text-muted"],
+    ["live", true, "yes", true, "text-text-muted"],
   ] as const)("%s: buttons disabled=%s, pressed=%s, prices=%s, footer %s", (name, disabled, pressed, prices, cls) => {
     const { container } = render(<StoryCard {...sample(name)} />);
     const buttons = [...container.querySelectorAll<HTMLButtonElement>("[data-mode] button")];

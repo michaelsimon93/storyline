@@ -58,7 +58,7 @@ export const CARD_SAMPLES: { name: string; props: Exclude<StoryCardProps, { stat
   { name: "void (didn't play)", props: { ...base, state: "void", pick: PICK } },
   { name: "void (ruled out)", props: { ...base, state: "void", pick: PICK, settlement: { ruledOut: true } } },
   { name: "final-no-pick", props: { ...base, state: "final-no-pick", settlement: { hit: "yes" }, statRow: "Finished with 31 PTS · needed 25" } },
-  { name: "live (v1.1)", props: { ...base, state: "live", prices: { yesCents: 71, noCents: 29 }, pick: PICK, period: "Q3", statRow: "18 PTS so far · needs 7 more" } },
+  { name: "live", props: { ...base, state: "live", prices: { yesCents: 71, noCents: 29 }, pick: PICK, period: "Q3", statRow: "18 PTS so far · needs 7 more" } },
 ];
 
 // The art area's variants (design.md §3, STO-152): headshot, number disc, initials disc (no number), plus the
