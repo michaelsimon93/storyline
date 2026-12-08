@@ -1,6 +1,8 @@
 // Sample data for /dev/components (STO-43): no backend calls. Team colors are copied from the real 30-team table
 // (worker/src/domain/nbaTeams.ts), so this file is allowlisted for raw colors in scripts/check-raw-colors.mjs.
 import type { CardStory, StoryCardProps } from "@/components/storyline/StoryCard";
+import type { LoadedMyPicks } from "@/lib/load-my-picks";
+import type { MyPickCard, MyPickRow } from "@/lib/my-picks";
 
 const GRAY_HEADSHOT =
   "data:image/svg+xml;utf8," +
@@ -71,3 +73,49 @@ export const ART_SAMPLES: { name: string; story: CardStory }[] = [
   { name: "initials disc, worst case (Kings)", story: { ...STORY, playerName: "Domantas Sabonis", teamAbbr: "SAC", position: "C", jerseyNumber: null, ...TEAM_COLORS.SAC } },
 ];
 export const ART_CARD = { stakeCents: 500, state: "open" as const, prices: PRICES };
+
+// My Picks (STO-19): one row of each status, timed against a fixed clock so the catalog always shows the same rows.
+
+const PICKS_NOW = Date.parse("2026-12-07T23:00:00Z");
+const pickCard = (id: string, player: string, team: number, over: Partial<MyPickCard> = {}): MyPickCard => ({
+  id, market_id: `m-${id}`, player_id: player, team_id: team, is_out: false, state: "open", lock_at: "2026-12-08T00:30:00Z", market_title: player,
+  stat: "points", strike: 25, result: null, market_status: "open", yes_ask_cents: 58, no_ask_cents: 44, ...over,
+});
+const myPick = (id: string, over: Partial<MyPickRow> = {}): MyPickRow => ({
+  id: `k-${id}`, card_id: id, market_id: `m-${id}`, side: "yes", price_cents: 55, stake_cents: 500, status: "open", payout_cents: null, credit_id: null,
+  created_at: "2026-12-07T21:00:00Z", settled_at: null, ...over,
+});
+
+export const SAMPLE_MY_PICKS: LoadedMyPicks = {
+  loadedAt: PICKS_NOW,
+  picks: [
+    myPick("live", { price_cents: 58 }),
+    myPick("pending", { price_cents: 47 }),
+    myPick("upcoming", { price_cents: 52 }),
+    myPick("out", { price_cents: 50 }),
+    myPick("won", { status: "won", payout_cents: 909, settled_at: "2026-12-07T05:00:00Z" }),
+    myPick("lost", { price_cents: 49, status: "lost", payout_cents: 0, settled_at: "2026-12-07T04:00:00Z" }),
+    myPick("voidout", { side: "no", price_cents: 46, status: "void", payout_cents: 500, settled_at: "2026-12-06T05:00:00Z" }),
+    myPick("dnp", { price_cents: 61, status: "void", payout_cents: 500, settled_at: "2026-12-06T04:00:00Z" }),
+  ],
+  cards: [
+    pickCard("live", "p1", 1, { lock_at: "2026-12-07T22:00:00Z", yes_ask_cents: 71 }),
+    pickCard("pending", "p2", 2, { lock_at: "2026-12-07T20:00:00Z", state: "final_pending", stat: "blocks", strike: 4, market_title: "4+ BLK" }),
+    pickCard("upcoming", "p3", 3, { stat: "assists", strike: 8, lock_at: "2099-01-01T00:30:00Z" }), // far future: the screen re-checks the real clock
+    pickCard("out", "p4", 4, { is_out: true, state: "out", strike: 30 }),
+    pickCard("won", "p5", 5, { state: "settled", result: "yes", stat: "assists", strike: 9 }),
+    pickCard("lost", "p6", 6, { state: "settled", result: "no" }),
+    pickCard("voidout", "p7", 7, { is_out: true, state: "settled", result: "scalar", stat: "assists", strike: 8 }),
+    pickCard("dnp", "p1", 1, { state: "settled", result: "scalar", stat: "threes", strike: 3 }),
+  ],
+  players: [
+    { id: "p1", full_name: "Jayson Tatum" }, { id: "p2", full_name: "Victor Wembanyama" }, { id: "p3", full_name: "Stephen Curry" },
+    { id: "p4", full_name: "LeBron James" }, { id: "p5", full_name: "Shai Gilgeous-Alexander" }, { id: "p6", full_name: "Domantas Sabonis" },
+    { id: "p7", full_name: "Lauri Markkanen" },
+  ],
+  teams: [
+    { id: 1, primary_color: TEAM_COLORS.BOS.primaryColor }, { id: 2, primary_color: TEAM_COLORS.SAS.primaryColor }, { id: 3, primary_color: TEAM_COLORS.GSW.primaryColor },
+    { id: 4, primary_color: TEAM_COLORS.LAL.primaryColor }, { id: 5, primary_color: TEAM_COLORS.OKC.primaryColor }, { id: 6, primary_color: TEAM_COLORS.SAC.primaryColor },
+    { id: 7, primary_color: TEAM_COLORS.UTA.primaryColor },
+  ],
+};

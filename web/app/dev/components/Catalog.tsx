@@ -22,11 +22,12 @@ import { NameField, type NameStatus } from "@/components/storyline/NameField";
 import { PayoutLine } from "@/components/storyline/PayoutLine";
 import { PickButtons } from "@/components/storyline/PickButtons";
 import { PickRow } from "@/components/storyline/PickRow";
+import { MyPicks } from "@/components/storyline/MyPicks";
 import { StatTile } from "@/components/storyline/StatTile";
 import { StatusBadge } from "@/components/storyline/StatusBadge";
 import { StoryCard } from "@/components/storyline/StoryCard";
 import type { NameResult } from "@/lib/profile";
-import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, TEAM_COLORS } from "./sample-data";
+import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, SAMPLE_MY_PICKS, TEAM_COLORS } from "./sample-data";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -137,6 +138,11 @@ function StorylineComponents() {
           <StatTile label="Net total" value="Won $3.62" tone="win" />
           <StatTile label="Net total" value="Lost $5.00" tone="loss" />
         </div>
+      </Section>
+
+      <Section title="MyPicks: every row status, and empty (STO-19)">
+        <MyPicks data={SAMPLE_MY_PICKS} />
+        <MyPicks data={{ ...SAMPLE_MY_PICKS, picks: [], cards: [] }} />
       </Section>
 
       <Section title="EmptyState: waiting, running late, no games">

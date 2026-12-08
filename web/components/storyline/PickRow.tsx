@@ -24,6 +24,8 @@ export interface PickRowProps {
   timeLabel?: string;
   /** Live: what he has so far, "18 PTS so far". */
   liveStat?: string;
+  /** Live: the picked side's price now, cents ("now 71%"), shown when there's no live stat yet (STO-23 adds that). */
+  nowCents?: number;
   /** Ruled out: true once the market voided and the stake is back. */
   refunded?: boolean;
   className?: string;
@@ -39,10 +41,10 @@ export function PickRow(p: PickRowProps) {
   let tone = "text-text";
   let subline = sub;
   switch (p.kind) {
-    case "live": status = p.timeLabel ? `Live · ${p.timeLabel}` : "Live"; detail = p.liveStat; break;
+    case "live": status = p.timeLabel ? `Live · ${p.timeLabel}` : "Live"; detail = p.liveStat ?? (p.nowCents !== undefined ? `now ${formatPct(p.nowCents)}` : undefined); break;
     case "upcoming": status = p.timeLabel ?? "Upcoming"; detail = `pays ${pays}`; break;
-    case "result-pending": status = "Result pending"; tone = "text-void"; break;
-    case "won": status = "Won"; detail = `${pays} paid`; tone = "text-win"; break;
+    case "result-pending": status = "Pending"; tone = "text-void"; break;
+    case "won": status = "Won"; detail = pays; tone = "text-win"; break;
     case "lost": status = "Lost"; detail = formatMoney(p.stakeCents); tone = "text-loss"; break;
     case "ruled-out":
       status = "Ruled out"; tone = "text-void";
@@ -63,7 +65,8 @@ export function PickRow(p: PickRowProps) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-semibold text-text">{p.playerName}</p>
-        <p className="truncate text-[13px] text-text-muted">{subline}</p>
+        {/* A status sub-line wraps rather than cut off "$5 back when the game settles" (STO-19 ui-reviewer). */}
+        <p className={cn("text-[13px] text-text-muted", subline === sub && "truncate")}>{subline}</p>
       </div>
       <div className="shrink-0 text-right">
         <p className={cn("text-[13px] font-bold tracking-[0.04em] uppercase", tone)}>{status}</p>

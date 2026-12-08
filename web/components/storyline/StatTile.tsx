@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils";
 
 // Why: shared by My Picks (Record, Net total, Open) and the end card (design.md §3, §6). Direction is a word
-// and a color together, never a sign or color alone, so the caller writes the value ("Won $3.62") and picks the tone.
+// and a color together, never a sign or color alone, so the caller puts the word in the label or the value
+// ("Net won" over "$3.62" on My Picks, where a word in the value wraps) and picks the tone.
 export function StatTile({
   label,
   value,

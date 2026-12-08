@@ -262,7 +262,7 @@ describe("StoryDeck: every state a card can reach", () => {
     ["locked, with the user's pick", { feedState: "locked", pick }, "locked", /Your YES at 58%/],
     ["locked, no pick", { feedState: "locked" }, "locked", /Picks closed at tip-off/],
     ["final, result pending", { feedState: "final_pending", pick }, "final-pending", /Result pending/],
-    ["settled, won", { feedState: "settled", result: "yes", pick }, "won", /WON · \$8\.62 paid/],
+    ["settled, won", { feedState: "settled", result: "yes", pick }, "won", /WON · \$8\.62$/],
     ["settled, lost", { feedState: "settled", result: "no", pick }, "lost", /LOST · \$5\.00/],
     ["settled, void", { feedState: "settled", result: "scalar", pick: { ...pick, status: "void" } }, "void", /refunded/],
     ["settled, no pick (state 11)", { feedState: "settled", result: "yes" }, "final-no-pick", /Final · YES hit\. You didn't pick this one\./],
