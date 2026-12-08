@@ -242,8 +242,8 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
 - **Fixed strings:**
   - Claim: "Your daily $10", "Collect $10", "Not now", "$10 added". Strip: "Your daily $10 is ready", "Collect".
   - My Picks empty state: "No picks yet".
-  - Coming soon: "[Feature] coming soon".
-  - Leaders coming soon, under the headline (STO-193): "{name} will be on it. Keep making picks: your record counts from day one."
+  - Coming soon: "[Feature] is coming soon" (canvas copy, Michael Dec 7, STO-193).
+  - Leaders coming soon, under the headline (STO-193): "Coming soon, and {name} will be on it. Keep making picks: your record counts from day one."
   - Failed pick (STO-17): "Couldn't place that pick. Check your connection and try again." / "...Reload the page and try again." (signed out) / "...Try again." (anything else). A refused pick (after tip-off, ruled out, paused, price delayed) is not an error: the card shows that state.
   - Out of funds, until the daily claim ships (STO-22): "You need $5 to pick. You have $X."
 - **Display name:**
@@ -270,7 +270,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - Stat tiles (Record, Net, Open), then **Tonight**, then **Settled**. The Net tile's label carries the direction: "Net won" or "Net lost" (and "Net total" at zero), above an unsigned amount in `--win` or `--loss`. A word in the value ("Lost $0.91") wraps at 28px in a third of the column (STO-19).
   - Each row: team-color avatar, player, "LINE · SIDE at N%" (or a status sub-line), status, and detail.
   - Row statuses match §3: live, upcoming ("pays $X"), "Pending" (the result isn't in yet; short for the card's "Result pending", Michael Dec 7), Won (the payout, no "paid": it's implied, Michael Dec 7), Lost, "Ruled out" (sub-line "$5 back when the game settles"; after the void, "Refunded"), "Didn't play · Refunded".
-- **List view and Leaders tab:** Leaders is a "Coming soon" screen (STO-193): centered between the header and the tab bar, an 88px tile (`--radius-card`, `--surface-2`, `--border`) with a neutral trophy (gold stays reserved, §2), the headline "Leaderboard coming soon" (26px, 800), the line from §5 (14px, `--text-3`) and the primary "Open today's stories" button. The list view and its half sheet are designed (§3) but ship after v1, with no entry point in v1.
+- **List view and Leaders tab:** Leaders is a "Coming soon" screen (STO-193): centered between the header and the tab bar, an 88px tile (`--radius-card`, `--surface-2`, `--border`) with a neutral trophy (gold stays reserved, §2), the headline "Leaderboard is coming soon" (26px, 800), the line from §5 (14px, `--text-3`) and the primary "Open today's stories" button. The list view and its half sheet are designed (§3) but ship after v1, with no entry point in v1.
 
 ## 7. Accessibility minimums
 

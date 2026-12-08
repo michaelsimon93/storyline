@@ -9,7 +9,7 @@ export default async function LeaderboardPage() {
   return (
     <ComingSoon
       title="Leaderboard"
-      line={`${profile.displayName} will be on it. Keep making picks: your record counts from day one.`}
+      line={`Coming soon, and ${profile.displayName} will be on it. Keep making picks: your record counts from day one.`}
     />
   );
 }
