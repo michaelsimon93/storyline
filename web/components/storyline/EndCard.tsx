@@ -68,7 +68,6 @@ function Frame({ variant, className, icon, title, sub, children }: {
           <p className="text-[14px] leading-[1.45] text-text-3">{sub}</p>
         </div>
         {children}
-        <p className="mt-auto text-center text-[12px] text-text-muted">Swipe to start over from #1</p>
       </div>
       <div aria-hidden="true" className="sheen pointer-events-none absolute inset-0" />
     </section>
