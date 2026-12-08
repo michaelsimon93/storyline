@@ -79,10 +79,21 @@ describe("StoryCard states (design.md §3)", () => {
 
   it("the hook icon: a flame for a hot streak, the bolt when the story names none", () => {
     render(<StoryCard {...sample("open")} />);
-    expect(screen.getByTestId("art-top-row").querySelector("svg")).toHaveAttribute("data-icon", "flame");
+    expect(screen.getByTestId("hook-tag").querySelector("svg")).toHaveAttribute("data-icon", "flame");
     const { container } = render(<StoryCard {...sample("open")} story={{ ...STORY, hookIcon: undefined }} />);
-    expect(container.querySelector("[data-testid=art-top-row] svg")).toHaveAttribute("data-icon", "bolt");
+    expect(container.querySelector("[data-testid=hook-tag] svg")).toHaveAttribute("data-icon", "bolt");
   });
+
+  // STO-198: the hook moved onto the disc, so a card with a top-right badge shows both, not one in place of the other.
+  it.each(["ruled-out (picked)", "locked (no pick)", "paused", "void (didn't play)"])(
+    "%s: the status badge stays top right and the hook tag sits on the disc",
+    (name) => {
+      render(<StoryCard {...sample(name)} />);
+      expect(screen.getByTestId("art-top-row")).toContainElement(screen.getByTestId("status-badge"));
+      expect(screen.getByTestId("hook-tag")).toHaveTextContent(STORY.hook);
+      expect(screen.getByTestId("art-top-row")).not.toHaveTextContent(STORY.hook);
+    },
+  );
 
   // The pick buttons per state: which are disabled, which side is pressed, whether prices show, and the footer
   // color. A swapped state (live buttons on a ruled-out card, prices on a result) would ship silently otherwise.
@@ -163,11 +174,12 @@ describe("StoryCard states (design.md §3)", () => {
 
   // STO-174: before tip-off the corner is empty. Checked as text, so a time put back as a plain span still fails.
   it.each(["open", "picked", "price-delayed", "out-of-funds (claim ready)", "out-of-funds (claimed)"])(
-    "%s: the top row holds only the hook, and the tip-off time shows once (in the line row)",
+    "%s: the top row is empty, the hook sits on the disc, and the tip-off time shows once (in the line row)",
     (name) => {
       const { container } = render(<StoryCard {...sample(name)} />);
-      const top = screen.getByTestId("art-top-row");
-      expect(top.textContent).toBe(STORY.hook);
+      // STO-198: the hook moved out of the corner onto the headshot, so the corner has nothing before tip-off.
+      expect(screen.getByTestId("art-top-row").textContent).toBe("");
+      expect(screen.getByTestId("hook-tag").textContent).toBe(STORY.hook);
       expect(container.querySelector("article")!.textContent!.match(/7:30 PM/g)).toHaveLength(1);
     },
   );
