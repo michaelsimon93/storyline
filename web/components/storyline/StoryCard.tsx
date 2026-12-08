@@ -29,7 +29,7 @@ export interface CardStory extends TeamArt {
   hookIcon?: HookIcon;
   /** The stat and line ("25+ PTS"). */
   lineLabel: string;
-  /** Opponent and time ("vs BOS · 7:30 PM"). */
+  /** Opponent and time: "vs BOS · 7:30 PM" at home, "at BOS · 7:30 PM" on the road. */
   matchup: string;
   blurb: string;
 }
