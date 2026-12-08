@@ -5,6 +5,9 @@ import * as kalshi from "../src/sources/kalshi.js";
 import { HttpError } from "../src/lib/http.js";
 import { fixture, installFetch, json, slateRoutes } from "./helpers/mockFetch.js";
 
+// Mocked Kalshi calls needn't be spaced out (STO-212); the spacing itself is tested in kalshi.test.ts.
+kalshi.setRequestIntervalMs(0);
+
 let restore = () => {};
 afterEach(() => restore());
 

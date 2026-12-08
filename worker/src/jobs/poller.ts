@@ -43,6 +43,7 @@ export async function pollPrices(
 ): Promise<PollSummary> {
   const slateDate = await resolveSlateDate(db, date);
   return withRun(db, "price_poll", slateDate, async () => {
+    await kalshi.useKalshiConfig(db);
     // Today's carded markets with their Kalshi tickers (ADR-021). A carded market with no Kalshi
     // ticker can't be priced by this poller; it's reported below, never silently skipped.
     const { rows } = await db.query<{ market_id: string; ticker: string | null }>(

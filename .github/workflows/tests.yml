@@ -5,8 +5,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    # `labeled` lets the run-integration label start worker integration tests on demand (STO-211).
-    types: [opened, synchronize, reopened, labeled]
 
 # A new push to a PR cancels that PR's older run. Pushes to main group by commit, so they never cancel (STO-211).
 concurrency:
@@ -25,7 +23,6 @@ jobs:
     outputs:
       db: ${{ steps.filter.outputs.db }}
       worker: ${{ steps.filter.outputs.worker }}
-      integration: ${{ steps.filter.outputs.integration }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -40,29 +37,6 @@ jobs:
               - 'worker/**'
               # Worker integration tests apply the migrations and Supabase stubs.
               - 'supabase/**'
-              - '.github/workflows/tests.yml'
-            # Worker integration tests (~9 min) on PRs only when the database path changes (STO-211, ADR-022).
-            # Domain rules, parsers, prompts and text are covered by unit tests; main always runs everything.
-            integration:
-              - 'supabase/**'
-              - 'worker/src/jobs/**'
-              - 'worker/src/lib/db.ts'
-              - 'worker/src/lib/schema.ts'
-              - 'worker/src/lib/config.ts'
-              - 'worker/src/scheduler.ts'
-              # Worker code outside jobs/ that runs SQL or reads the database.
-              - 'worker/src/sources/signals.ts'
-              - 'worker/src/sources/slate.ts'
-              - 'worker/src/sources/curation*.ts'
-              - 'worker/src/sources/blurbInput.ts'
-              - 'worker/src/lib/jobSchedules.ts'
-              - 'worker/src/lib/testFeed.ts'
-              - 'worker/test/**/*.integration.test.ts'
-              - 'worker/test/helpers/**'
-              - 'worker/test/fixtures/**'
-              - 'worker/tsconfig.json'
-              - 'worker/package.json'
-              - 'worker/package-lock.json'
               - '.github/workflows/tests.yml'
 
   schema:
@@ -143,9 +117,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - name: npm run test:integration
-        if: ${{ github.event_name == 'push' || needs.changes.outputs.integration == 'true' || contains(github.event.pull_request.labels.*.name, 'run-integration') }}
-        run: npm run test:integration
+      - run: npm run test:integration
 
   web:
     runs-on: ubuntu-latest

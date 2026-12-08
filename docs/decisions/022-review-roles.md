@@ -41,5 +41,8 @@ Options considered:
 
 Consequences:
 - One reviewer report per PR instead of two on most PRs. The UI pass is somewhat shallower than a dedicated reviewer.
-- A new worker file that queries the database must be added to the `integration` filter, or a change to it is only tested on `main`. Otherwise, a change to pure logic, parsers or prompts that only breaks under integration is caught on `main`, before the migrate job, not on the PR. Add `run-integration` when unsure. Tier 1 changes still run the full suite locally before the PR (CLAUDE.md).
+- ~~The integration path filter and `run-integration` label~~: superseded by the next amendment (STO-212), which removed both.
 - Arbitrary Tailwind values aren't in `check:copy`: the tree already has ~20 of them, so the reviewer greps the diff for new ones instead.
+
+## Amendment (2026-12-08): integration tests on every worker PR again (STO-212)
+Most of the 9-minute integration suite was Kalshi's 700 ms request spacing running against mocked responses. That spacing is now `app_config`'s `kalshi_request_interval_ms`, which the test database sets to 0, and the suite runs in about a minute. At that speed the PR-only path filter and `run-integration` label from the amendment above save little and cost a file list someone must keep current, so they're gone: worker integration runs on every PR that touches `worker/` or `supabase/`, as before. Stale-run cancelling, `check:copy` and the single `reviewer` stay.

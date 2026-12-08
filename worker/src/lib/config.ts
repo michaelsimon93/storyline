@@ -86,6 +86,11 @@ const SETTLEMENT_SPEC = {
   settlementStuckAfterMinutes:  { key: "settlement_stuck_after_minutes",  type: "int" },
 } as const;
 
+// Kalshi's request spacing (STO-212), loaded by each job that calls Kalshi (ingest, poller, settlement), like the specs above (STO-106).
+const KALSHI_SPEC = {
+  kalshiRequestIntervalMs: { key: "kalshi_request_interval_ms", type: "int" },
+} as const;
+
 type SpecShape = Record<string, { key: string; type: "int" | "string" }>;
 type Typed<S extends SpecShape> = { [K in keyof S]: S[K]["type"] extends "int" ? number : string };
 
@@ -96,6 +101,7 @@ export type XConfig = Typed<typeof X_SPEC>;
 
 export type IngestWatchConfig = Typed<typeof INGEST_WATCH_SPEC>;
 export type SettlementConfig = Typed<typeof SETTLEMENT_SPEC>;
+export type KalshiConfig = Typed<typeof KALSHI_SPEC>;
 
 export class ConfigError extends Error {
   /** One entry per bad setting, e.g. `missing story_score_max`, so an alert can name each key without parsing the message. */
@@ -185,4 +191,12 @@ export async function loadSettlementConfig(db: Db): Promise<SettlementConfig> {
   const keys = Object.values(SETTLEMENT_SPEC).map((s) => s.key);
   const { rows } = await db.query<{ key: string; value: unknown }>(`select key, value from app_config where key = any($1::text[])`, [keys]);
   return parseSettlementConfig(rows);
+}
+
+export const parseKalshiConfig = (rows: { key: string; value: unknown }[]): KalshiConfig => parseSpec(KALSHI_SPEC, rows);
+
+export async function loadKalshiConfig(db: Db): Promise<KalshiConfig> {
+  const keys = Object.values(KALSHI_SPEC).map((s) => s.key);
+  const { rows } = await db.query<{ key: string; value: unknown }>(`select key, value from app_config where key = any($1::text[])`, [keys]);
+  return parseKalshiConfig(rows);
 }

@@ -53,6 +53,7 @@ export async function ingest(
 ): Promise<IngestSummary> {
   const slateDate = await resolveSlateDate(db, date);
   return withRun(db, "ingest", slateDate, async () => {
+    await kalshi.useKalshiConfig(db);   // inside the run, so a missing row leaves a failed pipeline_runs row
     const dateCode = kalshiDateCode(slateDate);
 
     // ---------------------------------------------------------------- games (ESPN)

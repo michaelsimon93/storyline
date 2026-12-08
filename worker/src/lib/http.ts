@@ -19,7 +19,7 @@ export interface FetchOptions {
 
 export class DeadlineError extends Error {}
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function fetchJson<T>(url: string, opts: FetchOptions = {}): Promise<T> {
   const { retries = 4, timeoutMs = 20_000, baseDelayMs = 1_000, deadlineMs } = opts;
