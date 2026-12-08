@@ -261,7 +261,7 @@ export function Catalog() {
         </div>
       </Section>
 
-      <Section title="Button: YES / NO (resting, picked, disabled)">
+      <Section title="Button: YES / NO variants, generic (pick buttons, with the 19/15px picked label, are under PickButtons)">
         <div className="flex gap-3">
           <Button variant="yes" shape="control" className="flex-1" aria-pressed={picked === "yes"} onClick={() => setPicked("yes")}>
             YES
