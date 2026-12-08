@@ -20,11 +20,28 @@ describe("ProfileSheet", () => {
     expect(screen.getByText("Nov 14")).toBeInTheDocument(); // 10:30 PM ET on Nov 14
   });
 
-  it("leaves out the Record and Playing since tiles when they couldn't be loaded", () => {
-    render(<ProfileSheet open onOpenChange={vi.fn()} name="Sam_2" balanceCents={10000} />);
-    expect(screen.getByText("Balance")).toBeInTheDocument();
-    expect(screen.queryByText("Playing since")).not.toBeInTheDocument();
+  it("keeps the tiles in order: Balance, Record, Playing since", () => {
+    render(<ProfileSheet open onOpenChange={vi.fn()} name="Sam_2" balanceCents={10000} since="2026-11-15T03:30:00Z" record={{ won: 1, lost: 2 }} />);
+    const labels = screen.getAllByText(/^(Balance|Record|Playing since)$/).map((el) => el.textContent);
+    expect(labels).toEqual(["Balance", "Record", "Playing since"]);
+  });
+
+  it("shows a 0–0 record for a player with nothing settled yet", () => {
+    render(<ProfileSheet open onOpenChange={vi.fn()} name="Sam_2" balanceCents={10000} record={{ won: 0, lost: 0 }} />);
+    expect(screen.getByText("0–0")).toBeInTheDocument();
+  });
+
+  it("leaves out only the Record tile when the record couldn't be loaded", () => {
+    render(<ProfileSheet open onOpenChange={vi.fn()} name="Sam_2" balanceCents={10000} since="2026-11-15T03:30:00Z" record={null} />);
     expect(screen.queryByText("Record")).not.toBeInTheDocument();
+    expect(screen.getByText("Playing since")).toBeInTheDocument();
+  });
+
+  it("leaves out only the Playing since tile when the start date is unknown", () => {
+    render(<ProfileSheet open onOpenChange={vi.fn()} name="Sam_2" balanceCents={10000} record={{ won: 3, lost: 1 }} />);
+    expect(screen.queryByText("Playing since")).not.toBeInTheDocument();
+    expect(screen.getByText("Record")).toBeInTheDocument();
+    expect(screen.getByText("Balance")).toBeInTheDocument();
   });
 
   it("closes on Escape (tap outside and swipe down are vaul's own)", async () => {

@@ -6,7 +6,7 @@ import type { NameResult } from "@/lib/profile";
 import type { NameStatus } from "./NameField";
 import type { SaveFailure } from "./SaveError";
 
-// Why: the welcome screen and the edit-name sheet share one set of rules. The length and character status
+// Why: the welcome screen's name rules, kept in a hook so a rename flow can reuse them if it returns (STO-207). The length and character status
 // updates as you type; "taken" and "reserved" only come back from the server, and clear as soon as you edit.
 export function useNameForm(initial: string, save: (name: string) => Promise<NameResult>, onSaved?: () => void) {
   const [name, setName] = useState(initial);

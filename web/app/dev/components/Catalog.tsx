@@ -332,7 +332,7 @@ export function Catalog() {
           <Drawer>
             <DrawerTrigger asChild><Button variant="secondary">Open drawer</Button></DrawerTrigger>
             <DrawerContent>
-              <DrawerTitle>Edit name</DrawerTitle>
+              <DrawerTitle>Sheet title</DrawerTitle>
               <DrawerDescription>A glass sheet over a scrim.</DrawerDescription>
               <Input aria-label="Name" placeholder="Name" />
               <DrawerClose asChild><Button>Save</Button></DrawerClose>
