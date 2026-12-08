@@ -1,5 +1,15 @@
 import { ComingSoon } from "@/components/ComingSoon";
+import { loadProfile } from "@/lib/load-profile";
 
-export default function LeaderboardPage() {
-  return <ComingSoon title="Leaderboard" />;
+// Why: a server component so the user's name is in the line on first paint. loadProfile() is cached per request,
+// so this reuses the layout's query (STO-161). The layout shows the name screen when there's no profile.
+export default async function LeaderboardPage() {
+  const profile = await loadProfile();
+  if (!profile) return null;
+  return (
+    <ComingSoon
+      title="Leaderboard"
+      line={`Don't worry, ${profile.displayName} will be on it. Keep making picks: your stats count from day one.`}
+    />
+  );
 }
