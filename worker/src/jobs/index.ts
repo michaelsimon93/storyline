@@ -171,6 +171,23 @@ export function afterStory(inner: Job, alert: Alert, date?: string): Job {
 }
 
 /**
+ * The daily chain runs twice each morning: early, then a retry after the next ingest in case Kalshi listed props late (STO-194).
+ * Once the day has cards, the scheduled story and curate runs do nothing: no pipeline_runs row, no ESPN or Claude calls, no alert.
+ * Publish needs no wrapper (it already does nothing on a published day). Not applied to `npm run job -- story|curate`.
+ */
+export function untilPublished(inner: Job, date?: string): Job {
+  return {
+    name: inner.name,
+    run: async (db) => {
+      const slateDate = await resolveSlateDate(db, date);
+      const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from cards where slate_date = $1`, [slateDate]);
+      if (rows[0]!.n > 0) return { status: "skipped_already_published", slateDate, cards: rows[0]!.n };
+      return inner.run(db);
+    },
+  };
+}
+
+/**
  * Settlement (STO-13): result picks from Kalshi, then say what settled in #testing. Scheduled through its own tolerant loader;
  * by hand: `npm run job -- settle`. Stuck markets alert from inside the run and never fail it.
  */
@@ -214,8 +231,8 @@ export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert): Pro
   return loadOptionalSchedules(db, alert, [
     { key: "ingest_watch_schedule_et", job: ingestWatchJob(alert) },
     { key: "context_x_schedule_et", job: contextXJob(alert, feed) },
-    { key: "story_schedule_et", job: storyJob(alert, feed) },
-    { key: "curate_schedule_et", job: afterStory(curateJob(alert, feed), alert) },
+    { key: "story_schedule_et", job: untilPublished(storyJob(alert, feed)) },
+    { key: "curate_schedule_et", job: untilPublished(afterStory(curateJob(alert, feed), alert)) },
     { key: "publish_schedule_et", job: publishJob(alert, feed) },
     { key: "settlement_schedule_et", job: settleJob(alert, feed) },
     { key: "game_status_schedule_et", job: gameStatusJob() },

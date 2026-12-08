@@ -34,7 +34,7 @@ How the backend runs in production: the schema on **Supabase**, the worker on **
 | `DATABASE_URL` | The session pooler string from above, with the password filled in and ending in `?uselibpqcompat=true&sslmode=require` |
 | `ALERT_WEBHOOK_URL` | The Discord alerts channel's webhook URL |
 | `ANTHROPIC_API_KEY` | The worker's Anthropic API key, from the Anthropic Console. Curation (`npm run job -- curate`) calls Claude with it and fails with an authentication error without it. Needs billing or credit on the account. Never in the repo or in chat |
-| `XAI_API_KEY` | The worker's xAI API key (console.x.ai). The X search (`context:x`, scheduled daily at 9:35 ET by `context_x_schedule_et`, or `npm run job -- context:x`) calls Grok with it, only while the `context_x` flag is on; unset, the job alerts and skips, and curation is unaffected. Needs credit on the account (about $0.14 per search). Never in the repo or in chat |
+| `XAI_API_KEY` | The worker's xAI API key (console.x.ai). The X search (`context:x`, scheduled daily at 6:15 ET by `context_x_schedule_et`, or `npm run job -- context:x`) calls Grok with it, only while the `context_x` flag is on; unset, the job alerts and skips, and curation is unaffected. Needs credit on the account (about $0.14 per search). Never in the repo or in chat |
 | `DISCORD_TEST_WEBHOOK_URL` | Optional. The Discord `#testing` channel's webhook URL: each ingest posts a summary there. Unset = off. Never the alerts URL |
 | `DISCORD_TEST_FEED_ENABLED` | Optional. `false` turns the test feed off but keeps its URL. Takes effect when Railway applies the variable change (it restarts the same build; no code change or PR) |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `120` (time between SIGTERM and SIGKILL; Railway's default is 0) |
@@ -91,7 +91,7 @@ order by 1, 2;
 
 Healthy means:
 - `price_poll`: about 2 `ok` runs a minute. Until curation ships there are no cards, so each run reports `carded: 0` and makes no Kalshi calls.
-- `ingest`: one `ok` run every 2 hours from 8am to 10pm ET (`ingest_schedule_et`), with games and markets in `outputs`.
+- `ingest`: one `ok` run every 2 hours from 6am to 10pm ET (`ingest_schedule_et`), with games and markets in `outputs`.
 - No rows stuck in `running` for more than a few minutes, and no `failed` rows (or each one has an explanation in `error`).
 
 Real data landed:

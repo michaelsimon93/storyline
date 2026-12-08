@@ -64,7 +64,7 @@ These are v1's sources, not a fixed list. Markets, context and curation each sit
 
 ## 3. Daily curation and blurb pipeline (fully automated)
 
-Runs once each morning (default **10:00 ET**; Kalshi lists the day's props around 7:30 ET). It must publish before the first tip-off of the day, which matters for weekend afternoon games.
+Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50; STO-194), because the product is a morning read. Kalshi opened the Dec 6 2026 props around 3:40–4:00 ET (one day observed). If the early run publishes nothing (e.g. props listed late), story, curate and publish run again after the 8:00 ingest (8:25 / 8:35 / 8:50); once the day has cards, those retries do nothing. It must also publish before the first tip-off of the day, which matters for weekend afternoon games.
 
 **Steps** (stories first, then markets: ADR-024)
 1. **Discover:** for every player on today's slate who isn't listed Out or Doubtful (or with an injury status we don't recognise; the one rule is `isWontPlay` in `worker/src/domain/injuryStatus.ts`), collect signals from the discover-stage context sources. ESPN: last 5–10 games, home/away split, season series vs. opponent, teammate injuries, recent news, run through story detectors (hot streak, revenge game, backup stepping in…). X (via one slate-wide Grok search, behind its flag): the storylines fans and reporters are talking about.
@@ -87,7 +87,7 @@ Runs once each morning (default **10:00 ET**; Kalshi lists the day's props aroun
 - Tone: punchy, fan-first, entertaining.
 
 **Acceptance criteria**
-- [ ] The pipeline publishes N cards by 11:00 ET on a normal game day without manual steps.
+- [ ] The pipeline publishes N cards by 7:00 ET on a normal game day without manual steps.
 - [ ] Every blurb is ≤ 200 characters, and every claim cites a fact ID present in its source context.
 - [ ] Each card's line is within the price band at publish time.
 - [ ] No two cards share a player.

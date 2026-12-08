@@ -12,7 +12,7 @@ select t_eq('espn cfg: the five numeric settings are int rows with explicit boun
 select t_eq('espn cfg: readable through config_int() like every other setting',
   (select array[config_int('espn_form_window_games'), config_int('espn_pause_ms'), config_int('espn_max_consecutive_failures'),
                 config_int('espn_degraded_failed_players'), config_int('espn_fallback_max_age_days')]), array[5, 250, 5, 5, 1]);
-select t_eq('espn cfg: the pull has a schedule', (select value #>> '{}' from app_config where key = 'context_espn_schedule_et'), '30 9 * * *');
+select t_eq('espn cfg: the pull has a schedule', (select value #>> '{}' from app_config where key = 'context_espn_schedule_et'), '10 6 * * *');
 
 -- ---------------------------------------------------------------- out-of-range values are rejected
 select t_err('espn cfg: a form window of 0 games is rejected',  $q$update app_config set value = '0'  where key = 'espn_form_window_games'$q$, '%invalid config%');
