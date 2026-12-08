@@ -277,7 +277,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - Body text ≥ 4.5:1.
   - White on filled `--yes` or `--no` is about 4:1, so it's allowed only for large text: ≥ 18.66px bold or ≥ 24px regular.
   - Never put small text on those fills.
-- **Never use color alone.** Every result, state or side also has a word or symbol (Won/Lost, YES/NO, the badge). A picked pick button needs no ✓: its solid fill and larger label set it apart from the greyed side without hue, and the footer names the side. Picked chips in the ticker carry the letter Y or N.
+- **Never use color alone.** Every result, state or side also has a word or symbol (Won/Lost, YES/NO, the badge). A picked pick button needs no ✓: its solid fill and larger label set it apart from the greyed side without hue (also under the grayscale on Ruled out and Void cards). Picked chips in the ticker carry the letter Y or N.
 - **Touch targets ≥ 44 × 44px**, including icon buttons, dots that act as controls, and the sheet's close button.
 - **Use real elements:** `<button>`, `<a href>`, `<input>` with a `<label>`. No click handlers on `div` or `span`.
 - **Pick buttons use `aria-pressed`.** Disabled buttons are actually `disabled`, not just styled that way.

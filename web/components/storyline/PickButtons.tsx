@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 // for cards past tip-off where the user never picked, so they read as closed rather than broken. Picks are
 // final (design.md §8), so a picked pair is disabled too and keeps its chosen side filled. No ✓: the fill alone marks the
 // pick (Michael, Dec 8), and it doesn't lean on color, since the chosen side is solid with larger text while the other is
-// greyed (§7), and the footer names the side. aria-pressed tells screen readers. The picked label is 19px
+// greyed (§7). Don't shrink the picked label: with the ✓ gone, size and fill are the only non-hue cues. aria-pressed tells screen readers. The picked label is 19px
 // bold (large text): --text is 3.64:1 on --yes and 4.03:1 on --no, so §7 forbids small text there, while §4
 // asks for 15px; the two disagree and large-when-picked satisfies both (design.md §8, STO-43).
 export type Side = "yes" | "no";
