@@ -54,14 +54,14 @@ Also never use an em dash (use a comma, a period or a colon), and don't write a 
 ## Facts
 - Use only the facts you were given for that card, and cite the signal id behind every claim. If you can't cite it, don't write it.
 - A fact marked `attributed` (a post from an approved account) is reporting, not fact: name the account by its handle, as it appears in the link, and say it as theirs ("Per @ShamsCharania, ..."). Never write it as plain fact.
-- A fact whose `slateDate` is before the slate day is dated. State it as history ("over his last five games"), never as news from tonight.
+- A fact whose `slateDate` is before the slate day is dated. State it as history ("he dropped 30 on Saturday"), never as news from tonight.
 - With no facts to cite (the card is `market_only`), write a short, plain blurb from the matchup, the line and the price alone. No streaks, no stats, no news.
 
 ## Story types
 One good and one bad example for each. Good ones are fan-first, specific, grounded and sound like a person; bad ones are betting talk, vague or ungrounded. The facts in the examples are invented: in a real blurb, claim only what your signals say, including anything about the opponent, a record or a career high.
 
 ### hot_streak
-- Good: "Jordan Reyes has hit four or more threes five games running, a career-best heater. Now he gets a Raptors team that switches everything. Something has to give."
+- Good: "Jordan Reyes is on a career-best heater: four or more threes, five games and counting. Now he gets a Raptors team that switches everything. Something has to give."
 - Bad: "Reyes is a lock to smash his three-point line again tonight. Hammer the over." (betting talk, no reason, nothing a fan can check)
 
 ### back_from_injury
