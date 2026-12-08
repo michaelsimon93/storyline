@@ -29,8 +29,10 @@ export interface CardStory extends TeamArt {
   hookIcon?: HookIcon;
   /** The stat and line ("25+ PTS"). */
   lineLabel: string;
-  /** Opponent and time: "vs BOS · 7:30 PM" at home, "at BOS · 7:30 PM" on the road. */
+  /** The opponent: "vs BOS" at home, "at BOS" on the road. Empty when we don't know it. */
   matchup: string;
+  /** The tip-off time, "7:30 PM ET". Live and Final cards show the game's status in its place (STO-197). */
+  tipoff: string;
   blurb: string;
 }
 
@@ -79,17 +81,38 @@ export type StoryCardProps = ({ state: "loading"; className?: string }) | (CardD
 const POST_TIPOFF: CardState[] = ["locked", "final-pending", "won", "lost", "void", "final-no-pick", "live"];
 
 // Why: before tip-off there is no badge. The time is already in the line row ("vs CHI · 8:00 PM ET"), so showing it
-// again in the corner said the same thing twice (STO-174). Only states that change what you can do get a badge.
+// again in the corner said the same thing twice (STO-174). Live and Final are the game's status, so they take the
+// time's place in the line row instead of a corner badge (Michael, STO-197). Only states about the pick get a badge.
 function badgeFor(p: Extract<StoryCardProps, { story?: unknown }>): { kind: StatusKind; label?: string } | null {
   switch (p.state) {
     case "ruled-out": return { kind: "ruled-out" };
     case "paused": return { kind: "paused" };
     case "locked": return { kind: "locked" };
-    case "live": return { kind: "live", label: p.period };
-    case "final-pending": case "won": case "lost": case "final-no-pick": return { kind: "final" };
     case "void": return { kind: p.settlement?.ruledOut ? "ruled-out" : "void" };
     default: return null;
   }
+}
+
+const FINAL_STATES: CardState[] = ["final-pending", "won", "lost", "final-no-pick"];
+
+// The right side of the line row: "vs MIA · 7:00 PM ET", "vs MIA · ● Live", "vs MIA · Final". The status is a word,
+// never the dot's color alone (design.md §7). The dot is static: nothing pulses until v1.1.
+function GameStatus({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
+  const { matchup, tipoff } = p.story;
+  const sep = matchup ? `${matchup} · ` : "";
+  const status = "font-bold text-text";
+  if (p.state === "live") {
+    return (
+      <span data-testid="game-status" className="text-[13px] text-text-muted">
+        {sep}
+        <span className={status}><span aria-hidden="true" className="text-live">● </span>Live{p.period ? ` · ${p.period}` : ""}</span>
+      </span>
+    );
+  }
+  if (FINAL_STATES.includes(p.state)) {
+    return <span data-testid="game-status" className="text-[13px] text-text-muted">{sep}<span className={status}>Final</span></span>;
+  }
+  return <span data-testid="game-status" className="text-[13px] text-text-muted">{sep}{tipoff}</span>;
 }
 
 function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
@@ -172,9 +195,11 @@ function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
     case "paused":
       return <PickButtons yesCents={yes} noCents={no} picked={picked} mode="disabled" />;
     case "locked":
-    case "final-pending":
     case "live":
       return <PickButtons yesCents={yes} noCents={no} picked={picked} mode={picked ? "disabled" : "dimmed"} />;
+    case "final-pending":
+      // The game is over, so there is no price: once it ends Kalshi has no sellers and both asks read 100% (STO-197).
+      return <PickButtons yesCents={yes} noCents={no} picked={picked} mode={picked ? "disabled" : "dimmed"} showPrices={false} />;
     case "won":
     case "lost":
       return <PickButtons yesCents={yes} noCents={no} picked={picked} mode="disabled" showPrices={false} />;
@@ -227,7 +252,7 @@ export function StoryCard(props: StoryCardProps) {
         <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-3 pb-3">
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-display text-[28px] leading-none font-extrabold text-text uppercase">{story.lineLabel}</span>
-            <span className="text-[13px] text-text-muted">{story.matchup}</span>
+            <GameStatus p={p} />
           </div>
           {p.statRow && post && <p className="text-[13px] font-semibold text-text-3">{p.statRow}</p>}
           <p className="line-clamp-5 text-sm leading-5 text-text-2">{story.blurb}</p>

@@ -23,17 +23,41 @@ describe("StoryCard states (design.md §3)", () => {
     ["paused", "Paused", "Picks paused until trading resumes"],
     ["locked (picked)", "Locked", "Your YES at 58% · now 71%"],
     ["locked (no pick)", "Locked", "Picks closed at tip-off"],
-    ["final-pending", "Final", "Result pending"],
-    ["won", "Final", "WON · $8.62"],
-    ["lost", "Final", "LOST · $5.00"],
+    ["final-pending", null, "Result pending"],
+    ["won", null, "WON · $8.62"],
+    ["lost", null, "LOST · $5.00"],
     ["void (didn't play)", "Void", "Didn't play · $5.00 refunded"],
     ["void (ruled out)", "Ruled out", "Ruled out · refunded"],
-    ["final-no-pick", "Final", "Final · YES hit. You didn't pick this one."],
-    ["live (v1.1)", "●Live · Q3", "Your YES at 58% · now 71%"],
+    ["final-no-pick", null, "Final · YES hit. You didn't pick this one."],
+    ["live", null, "Your YES at 58% · now 71%"],
   ])("%s shows badge %s and footer %s", (name, badge, text) => {
     const { container } = render(<StoryCard {...sample(name)} />);
     expect(container.querySelector("[data-testid=status-badge]")?.textContent ?? null).toBe(badge);
     expect(footer(container)).toBe(text);
+  });
+
+  // STO-197: the game's status takes the tip-off time's place in the line row; Live and Final have no corner badge.
+  it.each([
+    ["open", "at NYK · 7:30 PM ET"],
+    ["locked (no pick)", "at NYK · 7:30 PM ET"],
+    ["live", "at NYK · ● Live · Q3"],
+    ["final-pending", "at NYK · Final"],
+    ["won", "at NYK · Final"],
+    ["lost", "at NYK · Final"],
+    ["final-no-pick", "at NYK · Final"],
+  ])("%s: the line row reads %s", (name, text) => {
+    render(<StoryCard {...sample(name)} />);
+    expect(screen.getByTestId("game-status").textContent).toBe(text);
+  });
+
+  it("live with no period (what the deck sends today) reads just Live", () => {
+    render(<StoryCard {...sample("live")} period={undefined} />);
+    expect(screen.getByTestId("game-status").textContent).toBe("at NYK · ● Live");
+  });
+
+  it("the line row drops the separator when the opponent is unknown", () => {
+    render(<StoryCard {...sample("final-pending")} story={{ ...STORY, matchup: "" }} />);
+    expect(screen.getByTestId("game-status").textContent).toBe("Final");
   });
 
   // STO-190: Locked shows a lock, not the word, but a screen reader still hears "Locked".
@@ -44,7 +68,7 @@ describe("StoryCard states (design.md §3)", () => {
     expect(screen.getByText("Locked")).toHaveClass("sr-only");
   });
 
-  it.each(["final-pending", "ruled-out (picked)", "paused", "void (didn't play)"])(
+  it.each(["ruled-out (picked)", "paused", "void (didn't play)"])(
     "%s: the badge keeps its visible word (only Locked is icon-only)",
     (name) => {
       render(<StoryCard {...sample(name)} />);
@@ -71,12 +95,12 @@ describe("StoryCard states (design.md §3)", () => {
     ["paused", true, null, false, "text-text-muted"],
     ["locked (picked)", true, "yes", true, "text-text-muted"],
     ["locked (no pick)", true, null, true, "text-text-muted"],
-    ["final-pending", true, "yes", true, "text-void"],
+    ["final-pending", true, "yes", false, "text-void"],
     ["won", true, "yes", false, "text-win"],
     ["lost", true, "yes", false, "text-loss"],
     ["void (didn't play)", true, "yes", false, "text-void"],
     ["final-no-pick", true, null, false, "text-void"],
-    ["live (v1.1)", true, "yes", true, "text-text-muted"],
+    ["live", true, "yes", true, "text-text-muted"],
   ] as const)("%s: buttons disabled=%s, pressed=%s, prices=%s, footer %s", (name, disabled, pressed, prices, cls) => {
     const { container } = render(<StoryCard {...sample(name)} />);
     const buttons = [...container.querySelectorAll<HTMLButtonElement>("[data-mode] button")];
