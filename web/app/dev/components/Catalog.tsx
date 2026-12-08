@@ -153,7 +153,7 @@ function StorylineComponents() {
       </Section>
 
       <Section title="ComingSoon: Leaders tab (STO-193)">
-        <ComingSoon title="Leaderboard" line="Coming soon, and SwishFan482 will be on it. Keep making picks: your stats count from day one." />
+        <ComingSoon title="Leaderboard" line="Don't worry, SwishFan482 will be on it. Keep making picks: your stats count from day one." />
       </Section>
 
       <Section title="EndCard: some unseen, all seen">

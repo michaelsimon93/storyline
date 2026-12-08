@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 
 // Why: the Leaders tab's v1 screen (design.md §6, canvas "Leaderboard coming soon", STO-193). The headline is the
-// §5 fixed string "[Feature] is coming soon" (canvas copy, Michael Dec 7); the header row keeps the screen title as
+// §5 fixed string "[Feature] coming soon", split over two lines (Michael Dec 7); the header row keeps the screen title as
 // the <h1> (STO-172), so this is
 // an <h2>. The trophy is gold on a reward tile (§2 lists it as a gold use; Michael Dec 7: it needed pop). The button
 // sends people back to the one thing they can do today, like the My Picks empty state. The tile uses the card
@@ -20,7 +20,10 @@ export function ComingSoon({ title, line }: { title: string; line: string }) {
           <path d="M7 5H4v2a3 3 0 0 0 3 3" />
         </svg>
       </div>
-      <h2 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-text">{title} is coming soon</h2>
+      <h2 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-text">
+        {/* Two lines; the space between the spans keeps the accessible name "Leaderboard coming soon". */}
+        <span className="block">{title}</span> <span className="block">coming soon</span>
+      </h2>
       <p className="max-w-[290px] text-sm leading-normal text-text-3">{line}</p>
       <Link href="/" className={buttonVariants({ variant: "primary" })}>
         Open today&apos;s stories
