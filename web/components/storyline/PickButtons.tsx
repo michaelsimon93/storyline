@@ -6,9 +6,12 @@ import { cn } from "@/lib/utils";
 // the divider behind it: gold while a pick can still be made or has been made, `--divider-idle` when nothing
 // can be picked. A null price shows "—" (a card that never had a price, Paused). `dimmed` is a disabled pair that also fades,
 // for cards past tip-off where the user never picked, so they read as closed rather than broken. Picks are
-// final (design.md §8), so a picked pair is disabled too and keeps its filled ✓ side. The picked label is 19px
-// bold (large text): --text is 3.64:1 on --yes and 4.03:1 on --no, so §7 forbids small text there, while §4
-// asks for 15px; the two disagree and large-when-picked satisfies both (design.md §8, STO-43).
+// final (design.md §8), so a picked pair is disabled too and keeps its chosen side filled. No ✓: the fill alone marks the
+// pick (Michael, Dec 8), and it doesn't lean on color, since the chosen side is solid with larger text while the other is
+// greyed (§7). Don't shrink the picked label: with the ✓ gone, size and fill are the only non-hue cues.
+// aria-pressed tells screen readers. The picked label is 19px bold (large text): --text is 3.64:1 on --yes and
+// 4.03:1 on --no, so §7 forbids small text there, while §4 asks for 15px; the two disagree and large-when-picked
+// satisfies both (design.md §8, STO-43).
 export type Side = "yes" | "no";
 
 export interface PickButtonsProps {
@@ -56,7 +59,7 @@ export function PickButtons({ yesCents, noCents, picked = null, mode = "open", s
             aria-pressed={isPicked}
             onClick={() => onPick?.(side)}
             // flex-grow is the price, so a 70% side is wider than a 30% one (equal when a price is missing).
-            // min-w-fit: never narrower than its own content, so a picked 24% side keeps its ✓ and label inside (STO-185).
+            // min-w-fit: never narrower than its own content, so a picked 24% side keeps its label inside (STO-185).
             style={{ flexGrow: price ?? 50, flexBasis: 0 }}
             className={cn(
               "h-full min-w-fit gap-2 px-3 py-0",
@@ -65,7 +68,6 @@ export function PickButtons({ yesCents, noCents, picked = null, mode = "open", s
               SIDE_CLASS[side],
             )}
           >
-            {isPicked && <span aria-hidden="true">✓</span>}
             {showPrices && (
               <span className="font-display text-2xl font-extrabold">{price === null ? "—" : formatPct(price)}</span>
             )}
