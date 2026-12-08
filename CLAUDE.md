@@ -33,7 +33,7 @@ The tier follows what the code does, not the file it lives in. A job's write pat
 ## Running tests
 **Which suites run locally depends on the change.** CI runs every suite on the PR, and a red required check blocks merge.
 - **Tier 1 change** (see the testing table: picks, settlement, claims, ledger, locks, RLS and grants, job idempotency, Postgres money functions): run the **full suite**, worker integration included, before opening the PR. A failure here is the costly kind.
-- **Everything else** (UI, copy, config, tier 2–4 worker code): run only the **fast suites** for the areas you touched: `web/` (`npm run typecheck && npm run check:colors && npm test`), SQL scenarios (`run.sh`), worker `npm run typecheck && npm test`. Skip `test:integration`; CI runs it on PRs that touch `supabase/`, `worker/src/jobs/`, any worker file that queries the database, or integration tests (the `integration` filter in `tests.yml`); add new database-touching worker files to that filter, and always on `main`. To force it on any other PR, add the `run-integration` label. Name the skip in the PR under **Risks & where to look**.
+- **Everything else** (UI, copy, config, tier 2–4 worker code): run only the **fast suites** for the areas you touched: `web/` (`npm run typecheck && npm run check:colors && npm run check:copy && npm test`), SQL scenarios (`run.sh`), worker `npm run typecheck && npm test`. Skip `test:integration`; CI runs it (about a minute) on any PR touching `worker/` or `supabase/`. Name the skip in the PR under **Risks & where to look**.
 
 ```bash
 PGHOST=localhost PGUSER=postgres ./supabase/tests/run.sh          # schema
