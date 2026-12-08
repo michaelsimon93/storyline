@@ -8,7 +8,11 @@ import { cn } from "@/lib/utils";
 // but checked where the name is saved. The message sits in a polite live region, and the input is marked
 // invalid for screen readers (§7). The shuffle button shows only when the caller passes onShuffle: the welcome
 // screen does, the edit-name sheet doesn't (someone renaming already has a name in mind; Michael, STO-184). Reserved says "isn't available" so it doesn't reveal the reserved list.
+// A valid name shows the rules as a muted hint, never "Available": only the save knows if a name is taken or
+// reserved, so the field can't promise it (STO-182).
 export type NameStatus = "valid" | "too-short" | "too-long" | "invalid-chars" | "taken" | "reserved";
+
+const HINT = "4–20 letters, numbers or underscores";
 
 const MESSAGE: Record<Exclude<NameStatus, "valid">, string> = {
   "too-short": "Use at least 4 characters.",
@@ -57,7 +61,7 @@ export function NameField({
         )}
       </div>
       <p id={`${id}-msg`} aria-live="polite" className={cn("min-h-5 text-[13px]", invalid ? "text-error" : "text-text-muted")}>
-        {invalid ? MESSAGE[status] : "✓ Available"}
+        {invalid ? MESSAGE[status] : HINT}
       </p>
     </div>
   );

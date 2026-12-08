@@ -38,6 +38,13 @@ describe("WelcomeScreen", () => {
     expect(screen.queryByText("That name is taken.")).not.toBeInTheDocument();
   });
 
+  it("doesn't call a reserved name available, then says it isn't on Play now", async () => {
+    render(<WelcomeScreen suggestion="simo" onSubmit={vi.fn().mockResolvedValue({ ok: false, status: "reserved" })} />);
+    expect(screen.queryByText(/available/i)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Play now" }));
+    expect(await screen.findByText("That name isn't available.")).toBeInTheDocument();
+  });
+
   it("says what happened when saving fails for another reason", async () => {
     render(<WelcomeScreen suggestion="SwishFan482" onSubmit={vi.fn().mockRejectedValue(new Error("offline"))} />);
     await userEvent.click(screen.getByRole("button", { name: "Play now" }));
