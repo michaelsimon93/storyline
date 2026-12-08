@@ -22,7 +22,7 @@ const TEXT: Record<Exclude<StatusKind, "live">, string> = {
 };
 
 // Why: Locked is the badge people see most after tip-off, so it reads as an icon, not a word (Michael, STO-190).
-// Ruled out went icon-only too (provisional, STO-204, pending Michael's pick; see design.md §8): with the headshot centered in the art, the word was wide enough
+// Ruled out went icon-only too (Michael, Dec 8, STO-204, over shortening it to "Out" or shrinking the disc): with the headshot centered in the art, the word was wide enough
 // to cover the ring, and the footer already says "Ruled out". The word stays in the DOM as screen-reader text, so
 // the badge still names its status (design.md §7).
 // A circle with a slash through it, in the lock's 12×16 box so both icon badges are the same size.
