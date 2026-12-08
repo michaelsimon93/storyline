@@ -10,7 +10,7 @@ The question isn't "what did we ship" but "where did the process fail, and what 
 ## Gather
 - The merged PRs in the range (`git log --merges`, and the PR descriptions and comments if `gh` works).
 - Each PR's Linear issue and its acceptance criteria.
-- The agent reports posted as PR comments (headed `qa (agent)`, `ui-reviewer (agent)`, `eng-lead (agent)`).
+- The agent reports posted as PR comments (headed `qa (agent)` and `reviewer (agent)`; older PRs also have `ui-reviewer (agent)` and `eng-lead (agent)`).
 - Fix-up commits after review, reverted commits, and ADRs that were superseded in the range.
 
 ## Look for
@@ -18,7 +18,7 @@ The question isn't "what did we ship" but "where did the process fail, and what 
 2. **Sent back:** PRs that got CHANGES REQUESTED. What was the most common reason?
 3. **Escapes:** bugs found after merge. Which reviewer should have caught them, and what check was missing?
 4. **Reversed decisions:** what changed and what information would have changed it earlier.
-5. **Agent value:** for `qa`, `eng-lead` and `ui-reviewer`, did each one change at least one decision in the range? An agent that didn't is a candidate to cut or merge.
+5. **Agent value:** for `qa` and `reviewer` (and its UI pass), did each one change at least one decision in the range? An agent that didn't is a candidate to cut or merge.
 6. **Friction:** steps Michael repeated by hand or that slowed merges.
 
 ## Output

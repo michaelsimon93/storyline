@@ -31,3 +31,15 @@ Running `qa` and `eng-lead` on every PR cost more than it caught: a two-line doc
 
 ## Amendment (2026-11-17): reviewer models and reading scope
 Usage limits were slowing the build, and each review reloaded the full spec. `eng-lead` and `ui-reviewer` now run on Sonnet. `qa` stays on Opus because it only runs on high-risk PRs (money, security, concurrency), where a missed bug costs the most. Reviewers read the diff, the acceptance criteria, and the spec sections and ADRs the issue links, not the whole spec. The PR-time steps moved from `CLAUDE.md` into the `/ship` command so they load only when used. Revisit after about a week of PRs: if usage is still the bottleneck, drop `eng-lead` from ordinary code PRs and keep it for high-risk ones. If a Sonnet review lets a bug through, move that reviewer back to Opus.
+
+## Amendment (2026-12-08): one reviewer, integration tests where they matter (STO-211)
+Almost every PR touches `web/`, so `ui-reviewer` and `eng-lead` both ran on nearly everything, each rereading the diff, `CLAUDE.md` and ADRs, and `ui-reviewer` reading all of `design.md`. Separately, any PR touching `worker/` waited about 10 minutes in CI, 9 of them on worker integration tests, even for prompt or parser changes that never reach the database.
+
+Options considered:
+- **One reviewer, gated integration (chosen).** `eng-lead` and `ui-reviewer` merge into one `reviewer` on Sonnet that reads the diff once and runs a UI pass only when `web/` changed, reading only the `design.md` sections that pass needs. `qa` is unchanged (Opus, tier 1 only). Banned copy words move to a CI script (`check:copy`), next to `check:colors`, so no agent spends tokens on them. CI cancels a PR's older run on each push and runs worker integration tests on PRs only for the database path (`supabase/`, `worker/src/jobs/`, the db/schema/config libs, integration tests) or the `run-integration` label. `main` always runs everything before migrations deploy.
+- **Self-review and draft-gated CI.** No agent review on ordinary PRs; integration runs when a draft is marked ready. Cheaper, but nothing independent catches `design.md` drift, and the extra draft step slows down the worker PRs that need integration anyway.
+
+Consequences:
+- One reviewer report per PR instead of two on most PRs. The UI pass is somewhat shallower than a dedicated reviewer.
+- A change to `worker/src/domain/` or `worker/src/sources/` that only breaks under integration is caught on `main`, before the migrate job, not on the PR. Add `run-integration` when unsure. Tier 1 changes still run the full suite locally before the PR (CLAUDE.md).
+- Arbitrary Tailwind values aren't in `check:copy`: the tree already has ~20 of them, so the reviewer greps the diff for new ones instead.
