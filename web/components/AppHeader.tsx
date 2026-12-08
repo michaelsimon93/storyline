@@ -5,28 +5,29 @@ import { usePathname } from "next/navigation";
 import { useBalance } from "@/components/BalanceProvider";
 import { BalanceChip } from "@/components/storyline/BalanceChip";
 import { AvatarButton } from "@/components/storyline/AvatarButton";
-import { EditNameSheet } from "@/components/storyline/EditNameSheet";
+import { ProfileSheet } from "@/components/storyline/ProfileSheet";
 import { formatDay } from "@/lib/day-format";
 import { screenTitle } from "@/lib/tabs";
-import type { NameResult } from "@/lib/profile";
+import type { PickRecord } from "@/lib/record";
 
 // Why: one row with the screen title on the left and, on the right, a balance pill that hugs the amount and an avatar (design.md §6).
 // Every tab's title lives here, derived from the route, so it shares the row with the balance and avatar on
-// every screen (STO-172); pages don't render their own <h1>. The avatar opens the edit-name sheet (STO-35).
+// every screen (STO-172); pages don't render their own <h1>. The avatar opens the read-only profile sheet (STO-207).
 export function AppHeader({
   name,
   balanceCents,
   since = null,
+  record = null,
   day,
-  onRename,
 }: {
   name: string;
   balanceCents: number;
   /** When the profile was made (ISO timestamp), for the sheet's "Playing since" tile. */
   since?: string | null;
+  /** Settled won–lost, for the sheet's Record tile; null hides the tile. */
+  record?: PickRecord | null;
   /** The storyline day ("2026-12-07"), or null when it couldn't be loaded: the date line shows on Stories only. */
   day?: string | null;
-  onRename: (name: string) => Promise<NameResult>;
 }) {
   const [open, setOpen] = useState(false);
   // The live balance when a provider is above us (a pick lowers it before the refresh lands); else the server's.
@@ -47,7 +48,7 @@ export function AppHeader({
         <BalanceChip balanceCents={live} />
         <AvatarButton name={name} onClick={() => setOpen(true)} />
       </div>
-      <EditNameSheet open={open} onOpenChange={setOpen} currentName={name} balanceCents={live} since={since} onSubmit={onRename} />
+      <ProfileSheet open={open} onOpenChange={setOpen} name={name} balanceCents={live} since={since} record={record} />
     </header>
   );
 }

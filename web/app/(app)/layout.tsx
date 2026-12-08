@@ -5,7 +5,8 @@ import { WelcomeScreen } from "@/components/storyline/WelcomeScreen";
 import { suggestName } from "@/lib/display-name";
 import { loadStorylineDay } from "@/lib/day";
 import { loadProfile } from "@/lib/load-profile";
-import { createProfileAction, renameAction } from "../actions";
+import { loadRecord } from "@/lib/record";
+import { createProfileAction } from "../actions";
 
 // Why: the server decides gate or app from the cookie session, so there is no flash of cards before the
 // name screen (STO-35). The dev catalog lives outside this group and needs no user.
@@ -18,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </main>
     );
   }
-  const day = await loadStorylineDay();
+  const [day, record] = await Promise.all([loadStorylineDay(), loadRecord()]);
   return (
     <BalanceProvider serverCents={profile.balanceCents}>
       <main className="mx-auto max-w-[390px] px-6 pt-[env(safe-area-inset-top)] pb-28">
@@ -26,8 +27,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           name={profile.displayName}
           balanceCents={profile.balanceCents}
           since={profile.createdAt}
+          record={record}
           day={day}
-          onRename={renameAction}
         />
         {children}
       </main>

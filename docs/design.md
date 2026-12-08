@@ -15,7 +15,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 - **Must not look like** a sportsbook or DFS app (no odds ladders, no "lock it in", no real-money cues), or a stock-trading app. It feels like a prediction market: YES/NO, % prices, a payout line.
 - **Principles:** story first, line second. Fewer, better (a set you can finish). The market is the source of truth. A community, not just a product.
 - **Voice:** a group chat with betting buddies, or a friend at the bar. Casual but informative, a little shit-talking, hype for players. Not AI-sounding. Copy rules are in §5.
-- **Surfaces:** foil for cards (style A, "modern foil"), glass for navigation and sheets (tab bar, half sheet, edit-name sheet).
+- **Surfaces:** foil for cards (style A, "modern foil"), glass for navigation and sheets (tab bar, half sheet, profile sheet).
 
 ---
 
@@ -55,7 +55,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 | `--reward-border` | #5C4E22 | Claim modal, Wrap up chip |
 | `--reward-deep` | #3A3320 | End card foil (gradient ends) and icon-tile edge, Wrap up chip |
 | `--divider-idle` | #3A3F4D | The YES/NO divider when idle |
-| `--glass-bg` / `--glass-border` / `--glass-blur` | rgba(21,24,33,.72) / rgba(255,255,255,.10) / 20px | Glass surfaces: tab bar, half sheet, edit-name sheet |
+| `--glass-bg` / `--glass-border` / `--glass-blur` | rgba(21,24,33,.72) / rgba(255,255,255,.10) / 20px | Glass surfaces: tab bar, half sheet, profile sheet |
 | `--scrim` | rgba(4,5,8,.72) (.62 for a sheet over the list) | Behind modals and sheets |
 | `--sheen` | linear-gradient(115deg, transparent 32%, rgba(255,255,255,.10) 46%, rgba(255,255,255,.03) 54%, transparent 68%) | Overlay on every card. Shifts with device tilt in the app |
 | `--win` | #7BD88F | Won |
@@ -113,7 +113,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 
 ### Glass
 
-Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass-border` and a `--glass-blur` backdrop blur, with `--scrim` behind sheets.
+Glass surfaces (tab bar, half sheet, profile sheet) use `--glass-bg`, `--glass-border` and a `--glass-blur` backdrop blur, with `--scrim` behind sheets.
 
 ### Motion
 
@@ -255,12 +255,12 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - Unique without regard to case. Reserved: admin, storyline, mod, support.
   - Pre-filled with a suggestion, with a shuffle button.
   - Each failure has its own message: too short, too long, invalid characters, taken, not available.
-  - A valid name shows the muted hint "4–20 letters, numbers or underscores", never "Available". Taken and reserved names are only known when the name is saved (Play now, Save name), so the field can't promise a name is free (STO-182).
+  - A valid name shows the muted hint "4–20 letters, numbers or underscores", never "Available". Taken and reserved names are only known when the name is saved (Play now), so the field can't promise a name is free (STO-182).
 
 ## 6. Screens and flows (v1)
 
 - **First open:** the welcome and name screen comes before any cards (STO-35).
-- **Header:** one row. The screen title on the left (26px, 800); on Stories, a date line above it (12px, 600, uppercase, 0.12em tracking, muted) showing the storyline day from the database (`storyline_today()`), e.g. "SAT, NOV 14". The storyline day and the calendar day match because the stories are for that day's games. On the right, a balance pill and an avatar, 8px apart, both 48px tall (the avatar's tap area clears §7's 44px). The balance pill (22px, display font) is sized to the amount, is not tappable and is not a live region; it reads "Balance $X". The avatar is a glass ring (`--surface-2`, `--border`) around a 36px neutral disc (`--surface-raised`, text `--text`; gold stays reserved, §2) holding the first two characters of the name, uppercased. It opens the edit-name sheet, which shows the full name; its label is "{name}. Edit name". The sheet (STO-184): title "Your name" with a 44px close button; the name field (no shuffle: someone renaming already has a name in mind); Balance and Playing since tiles (the profile's created date in ET, e.g. "Nov 14"); the note "Your picks and balance live in this browser. Clearing it or switching phones starts you over."; and "Save name", disabled until the trimmed name differs from the current one. A case-only change counts as a change (the name check skips the user's own row). The name itself is not shown in the header, so a long name can't crowd the title or stretch the pill.
+- **Header:** one row. The screen title on the left (26px, 800); on Stories, a date line above it (12px, 600, uppercase, 0.12em tracking, muted) showing the storyline day from the database (`storyline_today()`), e.g. "SAT, NOV 14". The storyline day and the calendar day match because the stories are for that day's games. On the right, a balance pill and an avatar, 8px apart, both 48px tall (the avatar's tap area clears §7's 44px). The balance pill (22px, display font) is sized to the amount, is not tappable and is not a live region; it reads "Balance $X". The avatar is a glass ring (`--surface-2`, `--border`) around a 36px neutral disc (`--surface-raised`, text `--text`; gold stays reserved, §2) holding the first two characters of the name, uppercased. It opens the profile sheet, which shows the full name; its label is "{name}. Your profile". The sheet is read-only (STO-207; it replaced STO-184's edit-name sheet): names are permanent for now. It hugs its content: the drag handle, then the name as plain text (26px, 800, the dialog's title; no "Your name" title, no field, no hint); a row of stat tiles: Balance, Record (settled won–lost, voids left out, the same count as My Picks), and Playing since (the profile's created date in ET, e.g. "Nov 14"); and the note "Your picks and balance live in this browser. Clearing it or switching phones starts you over." No close button and no Save name: it closes by tapping the scrim, swiping down or Escape. A tile whose data can't be loaded is left out. The name itself is not shown in the header, so a long name can't crowd the title or stretch the pill.
 - **No Cards / List row (STO-185):** the card sits right under the header. The "Cards | List" switch and the "N of 10 picked" count were cut because on a phone (iPhone Safari with its toolbars, about 683px tall) they pushed the card under the tab bar. When the list view ships after v1, its way in comes back with it.
 - **Tab bar:** a floating glass pill, not a full-width bar: an 18px icon beside a label for each of the three tabs, the current one on `--surface-raised` with a gold icon.
 - **Width:** the app is one centered 390px column on any window; the card carousel shows its neighbors as a ~33px peek.

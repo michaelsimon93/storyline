@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 // Why: each name failure has its own plain, specific message (design.md §5). `status` comes from the caller,
 // because "taken" and "reserved" are only known to the server; the length and character rules are shown here
 // but checked where the name is saved. The message sits in a polite live region, and the input is marked
-// invalid for screen readers (§7). The shuffle button shows only when the caller passes onShuffle: the welcome
-// screen does, the edit-name sheet doesn't (someone renaming already has a name in mind; Michael, STO-184). Reserved says "isn't available" so it doesn't reveal the reserved list.
+// invalid for screen readers (§7). The shuffle button shows only when the caller passes onShuffle (the welcome
+// screen does; names can't be changed after that for now, STO-207). Reserved says "isn't available" so it doesn't reveal the reserved list.
 // A valid name shows the rules as a muted hint, never "Available": only the save knows if a name is taken or
 // reserved, so the field can't promise it (STO-182).
 export type NameStatus = "valid" | "too-short" | "too-long" | "invalid-chars" | "taken" | "reserved";
