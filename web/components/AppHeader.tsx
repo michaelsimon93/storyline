@@ -31,7 +31,7 @@ export function AppHeader({
   // The live balance when a provider is above us (a pick lowers it before the refresh lands); else the server's.
   const live = useBalance()?.balanceCents ?? balanceCents;
   const path = usePathname();
-  const onStories = path === "/" || path === "/list"; // List is the second view of Stories, so it keeps the title and date
+  const onStories = path === "/";
   return (
     <header className="flex items-center justify-between gap-3 pt-3">
       {onStories && (

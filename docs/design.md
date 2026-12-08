@@ -139,7 +139,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 3. **Line row:** the stat and line ("25+ PTS") on the left; opponent and time ("vs BOS · 7:30 PM") on the right.
 4. **Stat row (optional):** in Live (v1.1) and Settled cards, for example "Finished with 31 PTS · needed 25".
 5. **Blurb:** `--text-2`, 14px, about 3 lines at most. The style guide limits blurb length; the card never scrolls.
-6. **Pick buttons:** YES on the left and NO on the right. Each button's width is proportional to its price, with a 4px divider between them (`--reward`, or `--divider-idle` when idle). 50px tall. Price first: see §4.
+6. **Pick buttons:** YES on the left and NO on the right. Each button's width is proportional to its price, but never narrower than its own content (✓, price and label), so a lopsided price can't clip it (STO-185). A 4px divider sits between them (`--reward`, or `--divider-idle` when idle). 50px tall. Price first: see §4.
 7. **Footer line:** the payout line, the user's pick, or the status message (§4, §5). One line, centered, 11.5–12px.
 
 **Size:** 300 × 488px. Previous and next cards peek about 30px from each side, at 0.94 scale and 0.45 opacity. Peeking cards are inert and hidden from screen readers.
@@ -197,7 +197,7 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 
 ### Half sheet and list view
 
-Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
+Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
 
 - **List row:** a mini card with a team-color gradient, a 48px number circle, a display-only price bar and a one-line blurb. The one-line blurb is a separate short blurb (about 48 characters).
 - **Half sheet:** opens when a row is tapped. About 74% of the screen height, `--radius-sheet` on the top corners, a grabber, `--scrim` behind (.62 over the list), glass surface. It holds the real `StoryCard`, and picks happen there.
@@ -255,7 +255,7 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
 
 - **First open:** the welcome and name screen comes before any cards (STO-35).
 - **Header:** one row. The screen title on the left (26px, 800); on Stories, a date line above it (12px, 600, uppercase, 0.12em tracking, muted) showing the storyline day from the database (`storyline_today()`), e.g. "SAT, NOV 14". The storyline day and the calendar day match because the stories are for that day's games. On the right, a balance pill and an avatar, 8px apart, both 48px tall (the avatar's tap area clears §7's 44px). The balance pill (22px, display font) is sized to the amount, is not tappable and is not a live region; it reads "Balance $X". The avatar is a glass ring (`--surface-2`, `--border`) around a 36px neutral disc (`--surface-raised`, text `--text`; gold stays reserved, §2) holding the first two characters of the name, uppercased. It opens the edit-name sheet, which shows the full name; its label is "{name}. Edit name". The sheet (STO-184): title "Your name" with a 44px close button; the name field (no shuffle: someone renaming already has a name in mind); Balance and Playing since tiles (the profile's created date in ET, e.g. "Nov 14"); the note "Your picks and balance live in this browser. Clearing it or switching phones starts you over."; and "Save name", disabled until the trimmed name differs from the current one. A case-only change counts as a change (the name check skips the user's own row). The name itself is not shown in the header, so a long name can't crowd the title or stretch the pill.
-- **Cards / List row (Stories):** under the header, a "Cards | List" pill switch on the left and "N of 10 picked" on the right. In v1 List goes to the same "List coming soon" screen (`/list`), which keeps the header and this row (List current) so you can switch back; Stories stays the current tab there.
+- **No Cards / List row (STO-185):** the card sits right under the header. The "Cards | List" switch and the "N of 10 picked" count were cut because on a phone (iPhone Safari with its toolbars, about 683px tall) they pushed the card under the tab bar. When the list view ships after v1, its way in comes back with it.
 - **Tab bar:** a floating glass pill, not a full-width bar: an 18px icon beside a label for each of the three tabs, the current one on `--surface-raised` with a gold icon.
 - **Width:** the app is one centered 390px column on any window; the card carousel shows its neighbors as a ~33px peek.
 - **Daily claim:**
@@ -263,13 +263,12 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
   - It shows at most once per day.
   - **Claim strip:** while the claim is available, one slim strip sits under the header on every Stories screen: the card view, and the waiting, running-late and no-games screens. It is a single 44px button: a small gold coin, "Your daily $10 is ready", and a gold "Collect" chip, on `--reward-soft` with a `--reward-border` edge. It is always in the same place, with or without the modal, and the empty states don't carry their own claim box.
   - Reserve the strip's height, or animate it away, so the screen doesn't jump when the user collects. The Stories page no longer reserves it (STO-171), so STO-22 must make the room itself. It disappears once the claim is collected or expires.
-  - "N of 10 picked" stays in the Cards/List row, whether or not the claim is available.
   - Collecting updates the balance in place and shows the toast.
 - **My Picks:**
   - Stat tiles (Record, Net total, Open), then **Tonight**, then **Settled**.
   - Each row: team-color avatar, player, "LINE · SIDE at N%" (or a status sub-line), status, and detail.
   - Row statuses match §3: live, upcoming ("pays $X"), result pending, Won, Lost, "Ruled out" (sub-line "$5 back when the game settles"; after the void, "Refunded"), "Didn't play · Refunded".
-- **List view and Leaders tab:** "Coming soon" screens only. The list view and its half sheet are designed (§3) but ship after v1.
+- **List view and Leaders tab:** Leaders is a "Coming soon" screen. The list view and its half sheet are designed (§3) but ship after v1, with no entry point in v1.
 
 ## 7. Accessibility minimums
 
@@ -300,7 +299,7 @@ Designed now, built after v1. The List view stays "Coming soon" in v1 (§6).
 - **Brand review (STO-58, ADR-025):** card style A, "modern foil", in v1; style B (stats flip) with v1.1 stats. ESPN headshots with a number-circle fallback. No team logos in v1.
 - Inter for screen titles and CTAs, Barlow on cards. Glass surfaces. Price-first YES/NO buttons. A ticker of story chips replaces the page dots. The list view is designed for after v1.
 - **Deferred to v1.1:** stake tiers (Coin flip / Gut call / Lock), the back-of-card stats flip, a detail sheet with fact bullets, live stats, the "price moved" confirmation.
-- The daily claim is in v1, as a once-a-day modal plus one slim "Collect" strip under the header, the same in every Stories state (STO-22, STO-165). The strip replaces the earlier big banner on empty states and the "Collect $10" pill in the Cards/List row.
+- The daily claim is in v1, as a once-a-day modal plus one slim "Collect" strip under the header, the same in every Stories state (STO-22, STO-165). The strip replaces the earlier big banner on empty states and the "Collect $10" pill in the old Cards/List row.
 - **Claim day = storyline day.** The claim opens at the `storyline_day()` rollover (03:00 ET by default, configurable via STO-48) and expires at the next one. Because the hour can change, UI copy says "today" or "tomorrow," never a clock time.
 
 **Still open**

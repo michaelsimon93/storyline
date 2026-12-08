@@ -1,5 +1,4 @@
 import { EmptyState } from "@/components/storyline/EmptyState";
-import { ViewSwitch } from "@/components/storyline/ViewSwitch";
 import { StoryDeck } from "@/components/storyline/StoryDeck";
 import { loadDeck } from "@/lib/load-deck";
 import { loadProfile } from "@/lib/load-profile";
@@ -17,10 +16,8 @@ export default async function CardsPage() {
       {deck.cards.length === 0 ? (
         <EmptyState variant="waiting" />
       ) : (
-        <>
-          <ViewSwitch picked={deck.picksToday} total={deck.cards.length} />
-          <StoryDeck deck={deck} />
-        </>
+        // No Cards | List row: on a phone it pushed the card under the tab bar (STO-185).
+        <StoryDeck deck={deck} />
       )}
     </section>
   );
