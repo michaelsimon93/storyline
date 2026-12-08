@@ -5,7 +5,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import type { Db } from "../src/lib/db.js";
 import { loadConfig } from "../src/lib/config.js";
-import { optionalScheduledJobs, scheduledJobs, afterStory, untilPublished, contextXJob } from "../src/jobs/index.js";
+import { optionalScheduledJobs, scheduledJobs, onDemandJobs, afterStory, contextXJob } from "../src/jobs/index.js";
 import { nextRunEt } from "../src/scheduler.js";
 import { freshDb } from "./helpers/testDb.js";
 
@@ -96,29 +96,6 @@ test("a failing alert webhook can't stop the loader", { skip }, async () => {
   assert.ok(Array.isArray(out));
 });
 
-// ---------------------------------------------------------------- the morning retry does nothing once the day has cards (STO-194)
-
-test("a scheduled story or curate run does nothing once today has cards, and runs while it has none", { skip }, async () => {
-  const today = (await db!.query(`select storyline_today()::text as d`)).rows[0].d;
-  let ran = 0;
-  const guarded = untilPublished({ name: "curate", run: async () => { ran++; return { status: "ok" }; } });
-
-  assert.deepEqual(await guarded.run(db!), { status: "ok" });
-  assert.equal(ran, 1, "no cards yet: the run goes ahead");
-
-  const game = "a7000000-0000-0000-0000-000000000001", player = "a7000000-0000-0000-0000-000000000002", market = "a7000000-0000-0000-0000-000000000003";
-  await db!.query(`
-    insert into teams (id, league, name, abbr) values (71,'nba','A','AAA'), (72,'nba','B','BBB');
-    insert into games (id, league, slate_date, home_team_id, away_team_id, tip_off_at) values ('${game}','nba','${today}',71,72, now() + interval '6 hours');
-    insert into players (id, league, full_name, team_id) values ('${player}','nba','P',71);
-    insert into markets (id, league, game_id, kind, title, player_id, stat, strike, yes_ask_cents, no_ask_cents, status, prices_updated_at)
-      values ('${market}','nba','${game}','player_stat','m','${player}','points',20,40,61,'open',now());
-    insert into cards (slate_date, sort_key, game_id, subject, player_id, market_id, blurb) values ('${today}', 1, '${game}', 'player', '${player}', '${market}', 'b');`);
-  assert.deepEqual(await guarded.run(db!), { status: "skipped_already_published", slateDate: today, cards: 1 });
-  assert.equal(ran, 1, "the day has cards: nothing runs, so no Claude or ESPN calls");
-  await db!.query(`delete from cards`);
-});
-
 // ---------------------------------------------------------------- curate refuses to run unless today's story run succeeded
 
 test("scheduled curate runs only when the latest story run for today is ok; otherwise it alerts and runs nothing", { skip }, async () => {
@@ -151,4 +128,50 @@ test("scheduled curate runs only when the latest story run for today is ok; othe
   assert.equal(ran, 1, "the latest story run decides (a later failed re-run blocks)");
   const curateRuns = await db!.query(`select 1 from pipeline_runs where job = 'curate'`);
   assert.equal(curateRuns.rowCount, 0, "a refused run leaves no curate run behind");
+});
+
+// ---------------------------------------------------------------- the morning retry does nothing once the day has cards (STO-194)
+// The real scheduled story/curate are guarded, yesterday's cards don't count, and by-hand curate isn't guarded.
+test("the real scheduled story and curate skip once today has cards; yesterday's cards don't count; by-hand curate still runs", { skip }, async () => {
+  const today = (await db!.query(`select storyline_today()::text as d`)).rows[0].d;
+  const yesterday = (await db!.query(`select (storyline_today() - 1)::text as d`)).rows[0].d;
+  await db!.query(`delete from app_config where key in ('story_schedule_et', 'curate_schedule_et', 'publish_schedule_et')`);   // earlier tests removed or broke them
+  for (const [k, v] of [["story_schedule_et", "25 6,8 * * *"], ["curate_schedule_et", "35 6,8 * * *"], ["publish_schedule_et", "50 6,8 * * *"]])
+    await db!.query(`insert into app_config (key, value, value_type, is_public, description) values ($1, to_jsonb($2::text), 'string', false, 'x')`, [k, v]);
+  const sched = await optionalScheduledJobs(db!, feed, alert);
+  const job = (name: string) => sched.find((s) => s.job.name === name)!.job;
+  const runRows = async () => (await db!.query(`select count(*)::int as n from pipeline_runs`)).rows[0].n as number;
+  const card = async (day: string, n: number) => {
+    const game = `a8000000-0000-0000-0000-00000000000${n}`, player = `a8000000-0000-0000-0000-00000000001${n}`, market = `a8000000-0000-0000-0000-00000000002${n}`;
+    await db!.query(`
+      insert into teams (id, league, name, abbr) values (8${n}1,'nba','A${n}','${n === 1 ? 'CCC' : 'EEE'}'), (8${n}2,'nba','B${n}','${n === 1 ? 'DDD' : 'FFF'}') on conflict do nothing;
+      insert into games (id, league, slate_date, home_team_id, away_team_id, tip_off_at) values ('${game}','nba','${day}',8${n}1,8${n}2, now() + interval '6 hours');
+      insert into players (id, league, full_name, team_id) values ('${player}','nba','P${n}',8${n}1);
+      insert into markets (id, league, game_id, kind, title, player_id, stat, strike, yes_ask_cents, no_ask_cents, status, prices_updated_at)
+        values ('${market}','nba','${game}','player_stat','m${n}','${player}','points',20,40,61,'open',now());
+      insert into cards (slate_date, sort_key, game_id, subject, player_id, market_id, blurb) values ('${day}', 1, '${game}', 'player', '${player}', '${market}', 'b');`);
+  };
+
+  await db!.query(`delete from cards`);
+  await card(yesterday, 1);
+  alerts.length = 0;
+  const before0 = await runRows();
+  const r0 = await job("curate").run(db!) as { status: string };
+  assert.notEqual(r0.status, "skipped_already_published", "only yesterday has cards: today's scheduled curate must not skip");
+  assert.equal(await runRows(), before0, "past the guard, afterStory refuses (no ok story today) and writes nothing");
+
+  await card(today, 2);
+  alerts.length = 0;
+  const before1 = await runRows();
+  assert.equal((await job("story").run(db!) as { status: string }).status, "skipped_already_published");
+  assert.equal((await job("curate").run(db!) as { status: string }).status, "skipped_already_published");
+  assert.equal((await job("publish").run(db!) as { status: string }).status, "already_published");
+  assert.equal(await runRows(), before1, "no pipeline_runs row from any guarded run");
+  assert.deepEqual(alerts, [], "a published day's retries are silent");
+
+  await db!.query(`delete from story_shortlist where slate_date = $1`, [today]);
+  const byHand = onDemandJobs(feed, alert).find((j) => j.name === "curate")!;
+  assert.equal((await byHand.run(db!) as { status: string }).status, "no_shortlist", "by hand, curate runs even though today has cards");
+  assert.equal(await runRows(), before1 + 1, "and it records its run");
+  await db!.query(`delete from cards`);
 });
