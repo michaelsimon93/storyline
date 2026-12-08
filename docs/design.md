@@ -136,10 +136,10 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
    - Top row: the hook badge (icon plus hook name) on the left; the status badge on the right. The icon is a flame for Hot streak and the bolt for every other hook (STO-190). The Locked badge is a lock icon with no visible word; "Locked" stays as screen-reader text. Before tip-off (Open, Picked, Price delayed, Out of funds) there is no badge: the time is already in the line row (STO-174).
    - Center: the player's ESPN headshot, inside a 96px ring disc (team secondary fill, a 4px ring in the name band's ink; Michael, Dec 7). The fallback is the same disc with the player's number in team colors, used when the URL is missing or the image fails to load. If the player has no number either (ESPN omits it for some new signings), the disc shows the player's initials. The headshot `<img>` uses `alt=""`, since the name band carries the name. No team logos in v1. *Initials fallback decided in STO-152 (option A).*
    - Bottom: the name band, with the player name (uppercase) on the left and `TEAM · POS` on the right.
-3. **Line row:** the stat and line ("25+ PTS") on the left; opponent and time ("vs BOS · 7:30 PM") on the right.
+3. **Line row:** the stat and line ("25+ PTS") on the left; opponent and time on the right: "vs BOS · 7:30 PM" at home, "at BOS · 7:30 PM" on the road.
 4. **Stat row (optional):** in Live (v1.1) and Settled cards, for example "Finished with 31 PTS · needed 25".
 5. **Blurb:** `--text-2`, 14px, about 3 lines at most. The style guide limits blurb length; the card never scrolls.
-6. **Pick buttons:** YES on the left and NO on the right. Each button's width is proportional to its price, but never narrower than its own content (✓, price and label), so a lopsided price can't clip it (STO-185). A 4px divider sits between them (`--reward`, or `--divider-idle` when idle). 50px tall. Price first: see §4.
+6. **Pick buttons:** YES on the left and NO on the right. Each button's width is proportional to its price, but never narrower than its own content (price and label), so a lopsided price can't clip it (STO-185). A 4px divider sits between them (`--reward`, or `--divider-idle` when idle). 50px tall. Price first: see §4.
 7. **Footer line:** the payout line, the user's pick, or the status message (§4, §5). One line, centered, 11.5–12px.
 
 **Size:** 300 × 488px. Previous and next cards peek about 30px from each side, at 0.94 scale and 0.45 opacity. Peeking cards are inert and hidden from screen readers.
@@ -159,12 +159,12 @@ Glass surfaces (tab bar, half sheet, edit-name sheet) use `--glass-bg`, `--glass
 |---|---|---|---|---|
 | **Loading** | Cards haven't loaded yet | — | — | — |
 | **Open** | Published, before tip-off, no pick yet | — | Enabled, `*-soft` fills | Payout line |
-| **Picked** | Open, and the user has picked | — | Chosen side filled and ✓; other side disabled (`--surface-2`, `--text-disabled`) | "$5 pays $8.62 if it hits" in `--yes-text` or `--no-text`, matching the chosen side |
+| **Picked** | Open, and the user has picked | — | Chosen side filled (no ✓: the fill marks the pick, Dec 8); other side disabled (`--surface-2`, `--text-disabled`) | "$5 pays $8.62 if it hits" in `--yes-text` or `--no-text`, matching the chosen side |
 | **Price delayed** | Open, and the price is older than `max_price_age_seconds` (15 minutes) | — | Both disabled; the last price stays on the buttons ("—" only if the card never had a price) | "Last updated 2:45 PM ET" in muted text. If the card never had a price: "—" on the buttons and "Waiting for a price". If the time is unknown (a pick was just refused for an old price): "Price may be out of date". Under 15 minutes a card just reads Open: no message (STO-177) |
 | **Out of funds** | Open, and the balance is under $5 | — | Both disabled | Claim available: "Collect $10 to keep playing" (a `--reward` button replaces the pick buttons). Already claimed: "You have $X. Your next $10 unlocks tomorrow." |
 | **Ruled out** | ESPN lists the player Out, before tip-off | "Ruled out" | Both disabled; card in grayscale | User picked: "Ruled out · $5 back when the game settles". No pick: "Ruled out". |
 | **Paused** | The market isn't trading (not an ESPN Out), before tip-off | "Paused" | Both disabled | "Picks paused until trading resumes" |
-| **Locked** | After tip-off, or once ESPN reports the game in progress | Lock icon (read as "Locked") | Both disabled; the user's pick keeps its ✓ fill | User picked: "Your YES at 58% · now 71%". No pick: "Picks closed at tip-off". |
+| **Locked** | After tip-off, or once ESPN reports the game in progress | Lock icon (read as "Locked") | Both disabled; the user's pick keeps its fill | User picked: "Your YES at 58% · now 71%". No pick: "Picks closed at tip-off". |
 | **Final, result pending** | ESPN says the game is final, and the market has no result yet | "Final" | As in Locked | "Result pending" |
 | **Won** | Settled, and the pick won | "Final" | As in Locked, without prices | "WON · $8.62" (no "paid", Michael Dec 7) in `--win`, 16px |
 | **Lost** | Settled, and the pick lost | "Final" | As in Locked, without prices | "LOST · $5.00" in `--loss`, 16px |
@@ -277,7 +277,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - Body text ≥ 4.5:1.
   - White on filled `--yes` or `--no` is about 4:1, so it's allowed only for large text: ≥ 18.66px bold or ≥ 24px regular.
   - Never put small text on those fills.
-- **Never use color alone.** Every result, state or side also has a word or symbol (Won/Lost, ✓, YES/NO, the badge). Picked chips in the ticker carry the letter Y or N.
+- **Never use color alone.** Every result, state or side also has a word or symbol (Won/Lost, YES/NO, the badge). A picked pick button needs no ✓: its solid fill and larger label set it apart from the greyed side without hue (also under the grayscale on Ruled out and Void cards). Picked chips in the ticker carry the letter Y or N.
 - **Touch targets ≥ 44 × 44px**, including icon buttons, dots that act as controls, and the sheet's close button.
 - **Use real elements:** `<button>`, `<a href>`, `<input>` with a `<label>`. No click handlers on `div` or `span`.
 - **Pick buttons use `aria-pressed`.** Disabled buttons are actually `disabled`, not just styled that way.

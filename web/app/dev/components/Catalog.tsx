@@ -261,13 +261,13 @@ export function Catalog() {
         </div>
       </Section>
 
-      <Section title="Button: YES / NO (resting, picked, disabled)">
+      <Section title="Button: YES / NO variants, generic (pick buttons, with the 19/15px picked label, are under PickButtons)">
         <div className="flex gap-3">
           <Button variant="yes" shape="control" className="flex-1" aria-pressed={picked === "yes"} onClick={() => setPicked("yes")}>
-            {picked === "yes" ? "✓ YES" : "YES"}
+            YES
           </Button>
           <Button variant="no" shape="control" className="flex-1" aria-pressed={picked === "no"} onClick={() => setPicked("no")}>
-            {picked === "no" ? "✓ NO" : "NO"}
+            NO
           </Button>
         </div>
         <div className="flex gap-3">
@@ -275,8 +275,8 @@ export function Catalog() {
           <Button variant="no" shape="control" className="flex-1" disabled>NO</Button>
         </div>
         <div className="flex gap-3">
-          <Button variant="yes" shape="control" className="flex-1" aria-pressed disabled>✓ YES</Button>
-          <Button variant="no" shape="control" className="flex-1" aria-pressed disabled>✓ NO</Button>
+          <Button variant="yes" shape="control" className="flex-1" aria-pressed disabled>YES</Button>
+          <Button variant="no" shape="control" className="flex-1" aria-pressed disabled>NO</Button>
         </div>
       </Section>
 
