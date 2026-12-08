@@ -59,3 +59,11 @@ select t_eq('x seed: the nine national reporters and commentators are approved a
   (select count(*)::int from x_accounts where reviewed_at is not null and status = 'approved'
      and handle in ('shamscharania', 'thesteinline', 'windhorstespn', 'zachlowe_nba', 'billsimmons', 'nekiasnba', 'sheaserrano', 'netw3rk', 'stephenasmith')), 9);
 select t_eq('x seed: official team accounts are not seeded', (select count(*)::int from x_accounts where handle in ('lakers', 'celtics', 'warriors')), 0);
+
+-- ---------------------------------------------------------------- Michael's Dec 8 review (STO-203)
+select t_eq('x review dec 8: three accounts approved and dated',
+  (select count(*)::int from x_accounts where status = 'approved' and reviewed_at is not null
+     and handle in ('sportsanalystss', 'sportsandra', 'joedellera')), 3);
+select t_eq('x review dec 8: five accounts rejected and dated',
+  (select count(*)::int from x_accounts where status = 'rejected' and reviewed_at is not null
+     and handle in ('tohasin_mmvi_', 'ghostxwriterx', 'only1shacra', 'reekopicks', 'yennysports')), 5);
