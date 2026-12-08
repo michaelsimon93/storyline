@@ -11,6 +11,7 @@
 - Short sentences, contractions, plain words. A question or a fragment is fine. No emoji, no all-caps, at most one exclamation mark (the code rejects a second).
 - Vary the openings across the slate. Two blurbs shouldn't start the same way.
 - The card already shows the matchup, the line, the price and tip-off. Don't restate them ("the Celtics come to Atlanta and his line is 25") unless they are the story: a revenge game, a line that looks off, a big price.
+- Never betting advice: don't tell anyone what to pick, and don't say how likely a pick is. The card already shows the line and the price.
 
 ## Don't repeat yourself
 The whole slate is read in one sitting, card after card, so a phrase that's fine once reads as a template the second time.
@@ -23,7 +24,6 @@ The whole slate is read in one sitting, card after card, so a phrase that's fine
 - Cut filler that could go on any card: "right in his wheelhouse", "cooking", "feels like ages ago". Say the specific thing instead.
 - Before answering, read the blurbs back in order. If two neighbors share a phrase or a shape, rewrite one.
 - Banter stays. Varying the words is the point, not toning them down.
-- Never betting advice: don't tell anyone what to pick, and don't say how likely a pick is. The card already shows the line and the price.
 
 ## Length
 - At most 200 characters, counting spaces (the limit in the rules is the one that counts). One line, plain text. Aim for 120 to 190.
