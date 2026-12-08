@@ -7,11 +7,12 @@ import { BalanceChip } from "@/components/storyline/BalanceChip";
 import { AvatarButton } from "@/components/storyline/AvatarButton";
 import { EditNameSheet } from "@/components/storyline/EditNameSheet";
 import { formatDay } from "@/lib/day-format";
+import { screenTitle } from "@/lib/tabs";
 import type { NameResult } from "@/lib/profile";
 
 // Why: one row with the screen title on the left and, on the right, a balance pill that hugs the amount and an avatar (design.md §6).
-// The Stories screen's title lives here so it shares the row; the other tabs still title themselves in their
-// page until they are built. The avatar opens the edit-name sheet (STO-35).
+// Every tab's title lives here, derived from the route, so it shares the row with the balance and avatar on
+// every screen (STO-172); pages don't render their own <h1>. The avatar opens the edit-name sheet (STO-35).
 export function AppHeader({
   name,
   balanceCents,
@@ -32,12 +33,13 @@ export function AppHeader({
   const live = useBalance()?.balanceCents ?? balanceCents;
   const path = usePathname();
   const onStories = path === "/";
+  const title = screenTitle(path);
   return (
     <header className="flex items-center justify-between gap-3 pt-3">
-      {onStories && (
+      {title && (
         <div>
-          {day && <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">{formatDay(day)}</p>}
-          <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">Storylines</h1>
+          {onStories && day && <p className="text-xs font-semibold tracking-[0.12em] text-text-muted uppercase">{formatDay(day)}</p>}
+          <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">{title}</h1>
         </div>
       )}
       <div className="ml-auto flex items-center gap-2">

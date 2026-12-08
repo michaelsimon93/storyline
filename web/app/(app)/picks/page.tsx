@@ -10,7 +10,6 @@ export default async function PicksPage() {
   const data = await loadMyPicks();
   return (
     <section className="flex flex-col gap-4 pt-4">
-      <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">My picks</h1>
       <MyPicks data={data} />
     </section>
   );

@@ -220,7 +220,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
 ## 5. Copy rules
 
 - **Say "storylines" or "stories," never "deck" or "pack."**
-  - Screen header: "Storylines".
+  - Screen titles, in the header row (STO-172): Stories "Storylines", Picks "My picks", Leaders "Leaderboard".
   - Tabs: Stories · Picks · Leaders (STO-15, STO-171; Leaders is "coming soon" in v1, §6; the list view returns after v1, STO-185).
   - CTAs: "Open today's stories".
 - **Keep the app sport-agnostic outside cards.** Say "game," "when the game starts" and "first game," not "tip-off," "NBA" or "court." Sport terms are fine inside a card (line, stat, blurb, status).

@@ -33,10 +33,16 @@ describe("AppHeader", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("shows no title on the other tabs, which title themselves", () => {
-    pathname.value = "/picks";
-    render(<AppHeader name="A" balanceCents={0} onRename={onRename} />);
+  it.each([
+    ["/picks", "My picks"],
+    ["/leaderboard", "Leaderboard"],
+  ])("titles %s in the same row, with no date line", (path, title) => {
+    pathname.value = path;
+    render(<AppHeader name="A" balanceCents={0} day="2026-12-07" onRename={onRename} />);
+    const header = screen.getByRole("banner");
+    expect(header).toContainElement(screen.getByRole("heading", { level: 1, name: title }));
     expect(screen.queryByRole("heading", { name: "Storylines" })).toBeNull();
+    expect(screen.queryByText(/DEC/)).toBeNull();
   });
 });
 
