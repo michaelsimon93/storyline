@@ -15,6 +15,7 @@ import { ClaimModal } from "@/components/storyline/ClaimModal";
 import { EmptyState } from "@/components/storyline/EmptyState";
 import { EndCard } from "@/components/storyline/EndCard";
 import { AppHeader } from "@/components/AppHeader";
+import { ComingSoon } from "@/components/ComingSoon";
 import { EditNameSheet } from "@/components/storyline/EditNameSheet";
 import { WelcomeScreen } from "@/components/storyline/WelcomeScreen";
 import { Wordmark } from "@/components/storyline/Wordmark";
@@ -149,6 +150,10 @@ function StorylineComponents() {
         <EmptyState variant="waiting" slateLine="9 games tonight · first game 7:00 PM"><Button variant="reward">Collect $10</Button></EmptyState>
         <EmptyState variant="running-late"><Button variant="reward">Collect $10</Button></EmptyState>
         <EmptyState variant="no-games" />
+      </Section>
+
+      <Section title="ComingSoon: Leaders tab (STO-193)">
+        <ComingSoon title="Leaderboard" line="SwishFan482 will be on it. Keep making picks: your record counts from day one." />
       </Section>
 
       <Section title="EndCard: some unseen, all seen">
