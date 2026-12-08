@@ -84,7 +84,7 @@ const HOOK: Record<string, string> = {
   other: "Storyline",
 };
 
-/** Hooks with their own icon; the rest show the bolt (STO-190). */
+/** Hooks with their own icon. The rest leave it unset and PlayerArt shows the bolt (STO-190). */
 const HOOK_ICON: Partial<Record<string, HookIcon>> = { hot_streak: "flame" };
 
 /** "25+ PTS". A stat we don't know shows the market's own title rather than a wrong label. */
@@ -201,7 +201,7 @@ export function buildDeck(
 
       const story: CardStory = {
         hook: HOOK[row.storyline_type] ?? HOOK.other,
-        hookIcon: HOOK_ICON[row.storyline_type] ?? "bolt",
+        hookIcon: HOOK_ICON[row.storyline_type],
         playerName: player?.full_name ?? row.market_title,
         teamAbbr: team?.abbr ?? "",
         position: null,
