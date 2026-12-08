@@ -16,8 +16,8 @@ it("shows the coming-soon headline under the header's title, with the user's nam
   expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   expect(screen.getByRole("heading", { level: 2, name: `${screenTitle("/leaderboard")} is coming soon` })).toBeInTheDocument();
   expect(screen.getByText(/^Coming soon, and SwishFan482 will be on it\./)).toBeInTheDocument();
-  // Gold is reserved (design.md §2): the trophy tile stays neutral.
-  expect(document.querySelector("section")?.innerHTML).not.toMatch(/reward/);
+  // Gold is reserved (design.md §2): the trophy may use it, the button must not (it stays the primary --yes CTA).
+  expect(screen.getByRole("link", { name: "Open today's stories" }).className).not.toMatch(/reward/);
   expect(screen.getByRole("link", { name: "Open today's stories" })).toHaveAttribute("href", "/");
 });
 

@@ -67,7 +67,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
   - They are `teams.primary_color` and `teams.secondary_color` (#RRGGBB), written by ingest from the static 30-team table in `worker/src/domain/nbaTeams.ts`. ESPN is not a color source in v1.
   - **Text on a team color** comes from `textOnTeamColor(teamHex, lightInk, darkInk)` in `web/lib/team-contrast.ts`. The rule: use whichever of the light (`--text`) or dark (`--bg`) ink contrasts more with the team color. If neither reaches 5.6:1 (`TEAM_TEXT_TARGET`: the margin that keeps every team at 4.5:1 or better under the peak `--sheen`, STO-151; about 10 of the 60 colors), darken the team color in 4% steps until one does. Light colors never darken: the Lakers' gold (#FDB927) and the Jazz's yellow take dark text. The function returns the color to paint, the `tone` (`light` = `--text`, `dark` = `--bg`) and the ratio. Apply it to both primary and secondary wherever text sits on them, initials on the number disc included. It checks the flat team color under the text; the 5.6:1 margin covers the `--sheen`, and `web/test/StoryCard.test.tsx` measures the name band, number disc and initials disc with the sheen at full over the real 30-team table.
   - Tests check Lakers gold, Jazz yellow, Spurs silver, dark teams and a 216-color grid.
-- **Gold (`--reward`) is reserved** for the claim, the end card, the Wrap up chip, the brand bolt (and the hook icon on cards), the YES/NO divider (`--divider-idle` when idle) and the current tab's icon in the tab bar. Never use it for a regular CTA.
+- **Gold (`--reward`) is reserved** for the claim, the end card, the Wrap up chip, the brand bolt (and the hook icon on cards), the Leaders coming-soon trophy (STO-193), the YES/NO divider (`--divider-idle` when idle) and the current tab's icon in the tab bar. Never use it for a regular CTA.
 - **Picked emphasis uses `--yes-text` and `--no-text`.** No one-off blues or oranges (the canvas used #5E8CFF and #E0763A before the review).
 - **Regular primary buttons use `--yes`** (blue) with white text.
 
@@ -243,7 +243,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - Claim: "Your daily $10", "Collect $10", "Not now", "$10 added". Strip: "Your daily $10 is ready", "Collect".
   - My Picks empty state: "No picks yet".
   - Coming soon: "[Feature] is coming soon" (canvas copy, Michael Dec 7, STO-193).
-  - Leaders coming soon, under the headline (STO-193): "Coming soon, and {name} will be on it. Keep making picks: your record counts from day one."
+  - Leaders coming soon, under the headline (STO-193): "Coming soon, and {name} will be on it. Keep making picks: your stats count from day one."
   - Failed pick (STO-17): "Couldn't place that pick. Check your connection and try again." / "...Reload the page and try again." (signed out) / "...Try again." (anything else). A refused pick (after tip-off, ruled out, paused, price delayed) is not an error: the card shows that state.
   - Out of funds, until the daily claim ships (STO-22): "You need $5 to pick. You have $X."
 - **Display name:**
@@ -270,7 +270,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - Stat tiles (Record, Net, Open), then **Tonight**, then **Settled**. The Net tile's label carries the direction: "Net won" or "Net lost" (and "Net total" at zero), above an unsigned amount in `--win` or `--loss`. A word in the value ("Lost $0.91") wraps at 28px in a third of the column (STO-19).
   - Each row: team-color avatar, player, "LINE · SIDE at N%" (or a status sub-line), status, and detail.
   - Row statuses match §3: live, upcoming ("pays $X"), "Pending" (the result isn't in yet; short for the card's "Result pending", Michael Dec 7), Won (the payout, no "paid": it's implied, Michael Dec 7), Lost, "Ruled out" (sub-line "$5 back when the game settles"; after the void, "Refunded"), "Didn't play · Refunded".
-- **List view and Leaders tab:** Leaders is a "Coming soon" screen (STO-193): centered between the header and the tab bar, an 88px tile (`--radius-card`, `--surface-2`, `--border`) with a neutral trophy (gold stays reserved, §2), the headline "Leaderboard is coming soon" (26px, 800), the line from §5 (14px, `--text-3`) and the primary "Open today's stories" button. The list view and its half sheet are designed (§3) but ship after v1, with no entry point in v1.
+- **List view and Leaders tab:** Leaders is a "Coming soon" screen (STO-193): centered between the header and the tab bar, an 88px tile (`--radius-card`, `--reward-soft`, `--reward-border`) with a gold (`--reward`) trophy, the headline "Leaderboard is coming soon" (26px, 800), the line from §5 (14px, `--text-3`) and the primary "Open today's stories" button. The list view and its half sheet are designed (§3) but ship after v1, with no entry point in v1.
 
 ## 7. Accessibility minimums
 
