@@ -106,7 +106,7 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
           </svg>
         </div>
         <h2 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-text">No picks yet</h2>
-        <p className="max-w-[290px] text-sm leading-normal text-text-3">Find a storyline you believe in and make the call.</p>
+        <p className="max-w-[290px] text-sm leading-normal text-balance text-text-3">Find a storyline you believe in and make the call.</p>
         <Link href="/" className={buttonVariants({ variant: "primary" })}>
           Open today&apos;s stories
         </Link>
