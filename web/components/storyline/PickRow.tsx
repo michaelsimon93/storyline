@@ -24,6 +24,8 @@ export interface PickRowProps {
   timeLabel?: string;
   /** Live: what he has so far, "18 PTS so far". */
   liveStat?: string;
+  /** Live: the picked side's price now, cents ("now 71%"), shown when there's no live stat yet (STO-23 adds that). */
+  nowCents?: number;
   /** Ruled out: true once the market voided and the stake is back. */
   refunded?: boolean;
   className?: string;
@@ -39,7 +41,7 @@ export function PickRow(p: PickRowProps) {
   let tone = "text-text";
   let subline = sub;
   switch (p.kind) {
-    case "live": status = p.timeLabel ? `Live · ${p.timeLabel}` : "Live"; detail = p.liveStat; break;
+    case "live": status = p.timeLabel ? `Live · ${p.timeLabel}` : "Live"; detail = p.liveStat ?? (p.nowCents !== undefined ? `now ${formatPct(p.nowCents)}` : undefined); break;
     case "upcoming": status = p.timeLabel ?? "Upcoming"; detail = `pays ${pays}`; break;
     case "result-pending": status = "Result pending"; tone = "text-void"; break;
     case "won": status = "Won"; detail = `${pays} paid`; tone = "text-win"; break;

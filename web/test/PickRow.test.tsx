@@ -11,6 +11,7 @@ const text = (k: PickRowKind, extra = {}) => {
 describe("PickRow (design.md §6)", () => {
   it.each<[PickRowKind, object, string[]]>([
     ["live", { timeLabel: "Q3", liveStat: "18 PTS so far" }, ["Live · Q3", "18 PTS so far"]],
+    ["live", { nowCents: 71 }, ["Live", "now 71%"]],
     ["upcoming", { timeLabel: "7:30 PM" }, ["7:30 PM", "pays $8.62"]],
     ["result-pending", {}, ["Result pending"]],
     ["won", {}, ["Won", "$8.62 paid"]],
