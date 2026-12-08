@@ -81,43 +81,49 @@ export function PlayerArt({
 
   return (
     <div
-      className={cn("relative flex h-[184px] flex-col justify-between overflow-hidden", className)}
+      className={cn("relative flex h-[184px] flex-col overflow-hidden", className)}
       style={{ backgroundImage: `linear-gradient(160deg, ${primary.background}, var(--surface))` }}
     >
-      {/* The top row holds only the status badge now, on the right; the hook moved onto the disc (STO-198). */}
-      <div data-testid="art-top-row" className="relative z-10 flex min-h-10 items-start justify-end p-2">
+      {/* The top row holds only the status badge now, on the right; the hook moved onto the disc (STO-198). It floats
+          over the art so the disc centers in the whole space above the name band. */}
+      <div data-testid="art-top-row" className="absolute inset-x-0 top-0 z-10 flex min-h-10 items-start justify-end p-2">
         {badge}
       </div>
 
       {/* Why: the hook tag sits on the disc's bottom edge (Michael, Dec 8, option B): it frees the top-left corner
           so the headshot can grow from 96px to 112px, and nothing below the name band moves. 112px, not the 124px
-          mocked, because Locked, Ruled out, Paused and Void keep the top-right badge, and "Ruled out" would touch a
-          bigger ring. The tag is placed from the disc's own box (bottom-0, half its height below), so it stays on the
+          mocked, because the top-right badge must clear the ring: once the disc is centered, Paused clears it by
+          11px, and Locked and Ruled out are icon-only so they clear it too (STO-204). The tag is placed from the disc's own box (bottom-0, half its height below), so it stays on the
           edge if the disc size changes. A solid --bg pill with a --border edge reads on any headshot or team color,
-          where the old see-through scrim would not. */}
-      <div className="absolute top-[24px] left-1/2 -translate-x-1/2">
-        {/* One ring disc for both states (the canvas, Michael Dec 7): the headshot or the number sits inside it. The ring takes the band's ink, a token, so it reads on any team color. */}
-        <span
-          data-testid="art-disc"
-          data-kind={showImage ? "headshot" : art.jerseyNumber ? "number" : "initials"}
-          className="grid size-[112px] place-items-center overflow-hidden rounded-pill border-4 font-display text-[44px] leading-none font-extrabold"
-          style={{ background: secondary.background, color: secondary.color, borderColor: primary.color }}
-        >
-          {showImage ? (
-            // alt="" because the name band carries the name (design.md §3).
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={art.headshotUrl!} alt="" onError={() => setBrokenUrl(art.headshotUrl)} className="size-full object-cover object-top" />
-          ) : (
-            discText
-          )}
-        </span>
-        <span
-          data-testid="hook-tag"
-          className="absolute bottom-0 left-1/2 z-10 inline-flex h-6 -translate-x-1/2 translate-y-1/2 items-center gap-1 rounded-pill border border-border bg-bg px-3 text-xs font-bold tracking-[0.08em] whitespace-nowrap text-text uppercase"
-        >
-          <HookIconSvg icon={hookIcon} />
-          {hook}
-        </span>
+          where the old see-through scrim would not.
+          The disc and tag are centered as one group in the space above the name band (Michael, Dec 8), so the tag
+          no longer touches the band. pb-3 reserves the tag's lower half (half of h-6), which hangs below the disc;
+          flex does the math, so the gaps stay equal if the art or band height changes. */}
+      <div data-testid="art-stage" className="grid min-h-0 flex-1 place-items-center pb-3">
+        <div className="relative">
+          {/* One ring disc for both states (the canvas, Michael Dec 7): the headshot or the number sits inside it. The ring takes the band's ink, a token, so it reads on any team color. */}
+          <span
+            data-testid="art-disc"
+            data-kind={showImage ? "headshot" : art.jerseyNumber ? "number" : "initials"}
+            className="grid size-[112px] place-items-center overflow-hidden rounded-pill border-4 font-display text-[44px] leading-none font-extrabold"
+            style={{ background: secondary.background, color: secondary.color, borderColor: primary.color }}
+          >
+            {showImage ? (
+              // alt="" because the name band carries the name (design.md §3).
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={art.headshotUrl!} alt="" onError={() => setBrokenUrl(art.headshotUrl)} className="size-full object-cover object-top" />
+            ) : (
+              discText
+            )}
+          </span>
+          <span
+            data-testid="hook-tag"
+            className="absolute bottom-0 left-1/2 z-10 inline-flex h-6 -translate-x-1/2 translate-y-1/2 items-center gap-1 rounded-pill border border-border bg-bg px-3 text-xs font-bold tracking-[0.08em] whitespace-nowrap text-text uppercase"
+          >
+            <HookIconSvg icon={hookIcon} />
+            {hook}
+          </span>
+        </div>
       </div>
 
       <div

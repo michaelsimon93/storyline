@@ -22,7 +22,20 @@ const TEXT: Record<Exclude<StatusKind, "live">, string> = {
 };
 
 // Why: Locked is the badge people see most after tip-off, so it reads as an icon, not a word (Michael, STO-190).
-// The word stays in the DOM as screen-reader text, so the badge still names its status (design.md §7).
+// Ruled out went icon-only too (Michael, Dec 8, STO-204, over shortening it to "Out" or shrinking the disc):
+// with the headshot centered in the art, the word was wide enough to cover the ring, and the footer already says
+// "Ruled out". The word stays in the DOM as screen-reader text, so
+// the badge still names its status (design.md §7).
+// A circle with a slash through it, in the lock's 12×16 box so both icon badges are the same size.
+function RuledOutIcon() {
+  return (
+    <svg data-icon="ruled-out" aria-hidden="true" width="12" height="14" viewBox="0 0 12 16" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <circle cx="6" cy="8" r="5" />
+      <path d="M2.5 4.5l7 7" />
+    </svg>
+  );
+}
+
 function LockIcon() {
   return (
     <svg data-icon="lock" aria-hidden="true" width="12" height="14" viewBox="0 0 12 16" fill="currentColor" fillRule="evenodd">
@@ -33,7 +46,7 @@ function LockIcon() {
 
 export function StatusBadge({ kind, label, className }: StatusBadgeProps) {
   const muted = kind === "ruled-out" || kind === "void" || kind === "paused";
-  const iconOnly = kind === "locked";
+  const iconOnly = kind === "locked" || kind === "ruled-out";
   return (
     <span
       data-kind={kind}
@@ -46,7 +59,8 @@ export function StatusBadge({ kind, label, className }: StatusBadgeProps) {
       )}
     >
       {kind === "live" && <span aria-hidden="true">●</span>}
-      {iconOnly && <LockIcon />}
+      {kind === "locked" && <LockIcon />}
+      {kind === "ruled-out" && <RuledOutIcon />}
       {kind === "live" ? (
         `Live${label ? ` · ${label}` : ""}`
       ) : (
