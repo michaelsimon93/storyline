@@ -54,9 +54,16 @@ describe("MyPicks (design.md §6)", () => {
     render(<MyPicks data={data([pick(), pick({ id: "k2", card_id: "c2", market_id: "m2", status: "won", payout_cents: 862, settled_at: "2026-12-07T22:50:00Z" })], [card(), card({ id: "c2", market_id: "m2", state: "settled", result: "yes" })])} />);
     expect(screen.getByText("Record").parentElement).toHaveTextContent("1–0");
     expect(screen.getByText("Net won").parentElement).toHaveTextContent("$3.62");
+    expect(screen.getByText("$3.62")).toHaveClass("text-win");
     expect(screen.getByText("Open").parentElement).toHaveTextContent("1");
     expect(screen.getByRole("heading", { name: "Tonight" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Settled" })).toBeInTheDocument();
+  });
+
+  it("a net loss says so in the label and in the loss color", () => {
+    render(<MyPicks data={data([pick({ status: "lost", payout_cents: 0, settled_at: "2026-12-07T22:50:00Z" })], [card({ state: "settled", result: "no" })])} />);
+    expect(screen.getByText("Net lost").parentElement).toHaveTextContent("$5.00");
+    expect(screen.getByText("$5.00", { selector: ".text-loss.font-display" })).toBeInTheDocument();
   });
 
   it("listens only to the markets behind open picks", () => {

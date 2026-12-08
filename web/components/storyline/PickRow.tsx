@@ -65,7 +65,8 @@ export function PickRow(p: PickRowProps) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-semibold text-text">{p.playerName}</p>
-        <p className="truncate text-[13px] text-text-muted">{subline}</p>
+        {/* A status sub-line wraps rather than cut off "$5 back when the game settles" (STO-19 ui-reviewer). */}
+        <p className={cn("text-[13px] text-text-muted", subline === sub && "truncate")}>{subline}</p>
       </div>
       <div className="shrink-0 text-right">
         <p className={cn("text-[13px] font-bold tracking-[0.04em] uppercase", tone)}>{status}</p>

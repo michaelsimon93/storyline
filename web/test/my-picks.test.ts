@@ -21,6 +21,8 @@ describe("pickKind (design.md §6 row statuses)", () => {
     ["ESPN lists him Out: ruled out, waiting on Kalshi", {}, { is_out: true, state: "out" }, NOW, "ruled-out"],
     ["game over, no result yet: result pending", {}, { state: "final_pending" }, NOW, "result-pending"],
     ["Kalshi has a result, settlement hasn't paid yet: still pending, never Won early", {}, { state: "settled", result: "yes" }, NOW, "result-pending"],
+    ["the feed says the game started before the lock time: live", {}, { state: "live" }, NOW, "live"],
+    ["Out, but Kalshi already has a result: result pending, not ruled out", {}, { is_out: true, state: "settled", result: "yes" }, NOW, "result-pending"],
     ["won", { status: "won" }, { state: "settled", result: "yes" }, NOW, "won"],
     ["lost", { status: "lost" }, { state: "settled", result: "no" }, NOW, "lost"],
     ["void after an Out: ruled out (refunded)", { status: "void" }, { is_out: true, state: "settled", result: "scalar" }, NOW, "ruled-out"],

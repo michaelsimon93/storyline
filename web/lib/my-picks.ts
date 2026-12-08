@@ -79,6 +79,8 @@ export function pickKind(pick: Pick<MyPickRow, "status">, card: Pick<MyPickCard,
   // Out before the game ends too: "$5 back when the game settles" says more than "Result pending".
   if (card.is_out) return "ruled-out";
   if (card.state === "final_pending") return "result-pending";
+  // The feed knows a game started early (ESPN says in progress before the lock time); the clock covers the rest.
+  if (card.state === "locked" || card.state === "live") return "live";
   if (nowMs < Date.parse(card.lock_at)) return "upcoming";
   return "live";
 }

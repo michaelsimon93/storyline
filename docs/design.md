@@ -266,7 +266,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - Reserve the strip's height, or animate it away, so the screen doesn't jump when the user collects. The Stories page no longer reserves it (STO-171), so STO-22 must make the room itself. It disappears once the claim is collected or expires.
   - Collecting updates the balance in place and shows the toast.
 - **My Picks:**
-  - Stat tiles (Record, Net total, Open), then **Tonight**, then **Settled**.
+  - Stat tiles (Record, Net, Open), then **Tonight**, then **Settled**. The Net tile's label carries the direction: "Net won" or "Net lost" (and "Net total" at zero), above an unsigned amount in `--win` or `--loss`. A word in the value ("Lost $0.91") wraps at 28px in a third of the column (STO-19).
   - Each row: team-color avatar, player, "LINE · SIDE at N%" (or a status sub-line), status, and detail.
   - Row statuses match §3: live, upcoming ("pays $X"), result pending, Won, Lost, "Ruled out" (sub-line "$5 back when the game settles"; after the void, "Refunded"), "Didn't play · Refunded".
 - **List view and Leaders tab:** Leaders is a "Coming soon" screen. The list view and its half sheet are designed (§3) but ship after v1, with no entry point in v1.

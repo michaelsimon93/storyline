@@ -98,7 +98,7 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
     return (
       <section className="flex flex-col items-center gap-5 px-6 pt-20 text-center">
         <h2 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-text">No picks yet</h2>
-        <Link href="/" className={buttonVariants({ variant: "primary", className: "text-[16px]" })}>
+        <Link href="/" className={buttonVariants({ variant: "primary" })}>
           Open today&apos;s stories
         </Link>
       </section>
