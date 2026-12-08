@@ -14,6 +14,7 @@ import { useSeen } from "@/lib/seen";
 import { cn } from "@/lib/utils";
 import { EndCard, MAX_SHORTCUTS } from "./EndCard";
 import { StoryCard, type StoryCardProps } from "./StoryCard";
+import { StoryTicker } from "./StoryTicker";
 
 // Why: the page renders every card on the server, so the first card is in the HTML before any script runs
 // (spec §8, the 1.5s target). Embla takes over after hydration. Until then the track is pushed right with a
@@ -34,6 +35,7 @@ import { StoryCard, type StoryCardProps } from "./StoryCard";
 //   Spacing is padding on each slide, not a CSS `gap`: Embla's loop measures slide widths and ignores a flex gap, so
 //   with a gap the looped slides were placed on top of each other mid-swipe (STO-171). 6px each side makes the
 //   12px gap, and the 390px column puts the peek at 33px on a phone and on desktop (design.md §3).
+//   Story ticker (STO-147): under the cards, driven by `active`; a tap scrolls the cards, which moves the ticker.
 const TICK_MS = 5_000;
 
 // Why: no wording for a failed pick is in design.md yet, so these follow SaveError's pattern. Michael to confirm (STO-17 PR).
@@ -198,7 +200,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
       }}
     >
       <p role="status" data-testid="pick-announcement" className="sr-only">{announcement}</p>
-      <div ref={viewportRef} className="overflow-hidden pt-4 pb-3">
+      <div ref={viewportRef} className="overflow-hidden pt-4 pb-1">
         <div className={cn("flex", !api && "ml-[calc(50%-156px)]")}>
           {[...cards.map((card) => ({ card })), { card: null }].map((slot, i) => (
             <div
@@ -240,6 +242,20 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
           ))}
         </div>
       </div>
+      <StoryTicker
+        active={active}
+        onSelect={(slot) => api?.scrollTo(slot)}
+        stories={cards.map((c, i) => ({
+          id: c.id,
+          playerName: c.story.playerName,
+          lineLabel: c.story.lineLabel,
+          jerseyNumber: c.story.jerseyNumber,
+          primaryColor: c.story.primaryColor,
+          secondaryColor: c.story.secondaryColor,
+          pick: c.pick?.side ?? null,
+          skipped: i !== active && seen.has(c.id) && !c.pick,
+        }))}
+      />
     </div>
   );
 }

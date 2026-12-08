@@ -227,6 +227,30 @@ describe("StoryDeck", () => {
     expect(screen.getByText("$21.12")).toBeInTheDocument();
   });
 
+  it("the ticker follows the carousel, across the loop, and a tap on a chip moves the cards without placing a pick", () => {
+    render(<StoryDeck deck={deck(3)} />);
+    const ticker = screen.getByTestId("story-ticker");
+    const current = () => within(ticker).getAllByRole("button").find((b) => b.getAttribute("aria-current"))!;
+    expect(current()).toHaveAccessibleName("1, 1+ PTS, open");
+    act(() => embla.scrollTo(3)); // swiped to the end card
+    expect(current()).toHaveAccessibleName("Wrap up");
+    fireEvent.click(within(ticker).getByRole("button", { name: /^1,/ })); // #1 sits right of Wrap up
+    expect(embla.scrollTo).toHaveBeenLastCalledWith(0);
+    expect(current()).toHaveAccessibleName("1, 1+ PTS, open");
+    expect(rt.rpc).not.toHaveBeenCalled();
+  });
+
+  it("a ticker chip shows the pick, and a card swiped past without a pick reads as skipped", () => {
+    const own = { card_id: "c2", side: "yes" as const, price_cents: 58, stake_cents: 500, status: "open" as const };
+    const d = deck(3);
+    d.cards[1] = { ...d.cards[1], facts: { ...d.cards[1].facts, pick: own }, ...cardView({ ...d.cards[1].facts, pick: own }, NOW, 900) };
+    render(<StoryDeck deck={d} />);
+    act(() => embla.scrollTo(2));
+    const ticker = screen.getByTestId("story-ticker");
+    expect(within(ticker).getByRole("button", { name: "1, 1+ PTS, skipped" })).toBeInTheDocument();
+    expect(within(ticker).getByRole("button", { name: "2, 2+ PTS, picked YES" })).toBeInTheDocument();
+  });
+
   it("arrow keys move the carousel the right way", () => {
     const { container } = render(<StoryDeck deck={deck(3)} />);
     const region = container.querySelector("[role=region]")!;

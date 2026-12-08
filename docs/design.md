@@ -184,11 +184,15 @@ Glass surfaces (tab bar, half sheet, profile sheet) use `--glass-bg`, `--glass-b
   - **Some unseen:** stacked-cards icon. "N storylines left" / "You swiped past these. Tap one to jump back." Shortcuts to up to 3 unseen cards (48px rows: player name in Barlow 17/800 caps, "#slot · line" under it, a chevron), then "+N more".
   - **All seen:** check icon. "All caught up" / "You've seen all N storylines. New ones drop tomorrow morning." Stat tiles "Picks today" ("4 of 10") and "If all hit", then a primary (blue) "Track my picks" button: gold stays on the frame and icon, since a regular CTA is never gold (§2).
   - "Seen" means the card was the active card on this device on this storyline day.
-- **Story ticker** replaces the page dots (STO-147, built after the card carousel in STO-16). It is a row of mini story chips under the carousel: 140 × 48px, `--radius-tile`, 148px step, with the edges fading over 9%.
-  - Current chip: bright border.
-  - Picked: border in `--yes-text` or `--no-text`, plus a badge with the letter Y or N. Never color alone.
-  - Skipped: 55% opacity.
-  - The carousel loops, so the **Wrap up** chip (`--reward-border` and `--reward-deep`, a reward tint) sits left of the first story.
+- **Story ticker** (STO-147) sits under the carousel: one mini chip per story, plus a **Wrap up** chip for the end card. It follows the cards, and a tap on a chip moves the cards to that story (a tap never picks). It is not a second carousel: each chip's place comes from the active card, measured the short way round the loop, so the strip can't drift out of sync.
+  - **Compact, to keep the card above the tab bar (Michael, Dec 8; STO-185):** chips are 120 × 32px (`--radius-control`, 128px step), not the canvas's 140 × 48, inside a 44px strip; each chip's tap area is stretched to 44px tall. Edges fade over 9%. 10px between the card and the chips.
+  - **Hidden below 684px of viewport height** (iPhone SE and short Safari windows): there is no room under the card there, so the cards show alone. STO-186 (cards that size themselves to the screen) can bring it back.
+  - Chip: a 20px number disc in the team primary (`teamInk`), the last name (Barlow 13/800 caps, suffixes like Jr. skipped) over the line (Inter 10, `--text-muted`), on a `teamGlow` gradient from the primary to the secondary, like the pick cells.
+  - Current chip: `--text` border and the card shadow.
+  - Picked: border in `--yes-text` or `--no-text`, plus a 16px Y or N badge on the top-right corner. Never color alone; the accessible label says "picked YES".
+  - Skipped (seen on this device, not current, no pick): 55% opacity.
+  - **Wrap up** (`--reward-border` edge on `--reward-deep`, the end card's stacked-cards icon in gold) sits left of #1, because the carousel loops.
+  - Only chips within 2 of the current one take focus or reach screen readers; the rest are off screen. Tap only in v1: dragging the strip itself is not built.
 - **Empty states** replace the carousel. They never show an error or a blank screen:
 
 | Situation | Headline | Supporting line | Also shows |
