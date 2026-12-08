@@ -27,7 +27,7 @@ describe("CardsPage", () => {
     loadProfile.mockResolvedValue({ displayName: "x", balanceCents: 0 });
     loadDeck.mockResolvedValue({ day: "d", stakeCents: 500, picksToday: 0, ifAllHitCents: 0, cards: [] });
     const empty = render(await CardsPage());
-    expect(empty.getByText(/storylines drop/i)).toBeInTheDocument();
+    expect(empty.getByText(/storylines are on the way/i)).toBeInTheDocument();
     empty.unmount();
     loadDeck.mockResolvedValue({ day: "d", stakeCents: 500, picksToday: 0, ifAllHitCents: 0, cards: [{ id: "c" }] });
     const full = render(await CardsPage());

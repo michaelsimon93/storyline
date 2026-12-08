@@ -24,7 +24,8 @@ describe("buildDeck", () => {
   it("builds the line row: stat and line, the opponent and the tip time in ET", () => {
     const [card] = buildDeck([row()], players, teams, games, ctx());
     expect(card.story.lineLabel).toBe("25+ PTS");
-    expect(card.story.matchup).toBe("at NYK · 7:30 PM ET"); // BOS is away; 00:30Z is 7:30 PM EST the evening before
+    expect(card.story.matchup).toBe("at NYK"); // BOS is away
+    expect(card.story.tipoff).toBe("7:30 PM ET"); // 00:30Z is 7:30 PM EST the evening before
     expect(card.story.hook).toBe("Hot streak");
     expect(card.story.hookIcon).toBe("flame");
     expect(card.prices).toEqual({ yesCents: 58, noCents: 42 });
@@ -32,16 +33,16 @@ describe("buildDeck", () => {
 
   it("says vs at home and at on the road, with the opponent from the player's team", () => {
     const [home] = buildDeck([row({ team_id: 2 })], players, teams, games, ctx());
-    expect(home.story.matchup).toBe("vs BOS · 7:30 PM ET");
+    expect(home.story.matchup).toBe("vs BOS");
     const [away] = buildDeck([row({ team_id: 1 })], players, teams, games, ctx());
-    expect(away.story.matchup).toBe("at NYK · 7:30 PM ET");
+    expect(away.story.matchup).toBe("at NYK");
   });
 
   it("shows the time only when the opponent is unknown", () => {
     const [noTeam] = buildDeck([row({ team_id: null })], players, teams, games, ctx());
-    expect(noTeam.story.matchup).toBe("7:30 PM ET");
+    expect(noTeam.story.matchup).toBe("");
     const [noGame] = buildDeck([row({ game_id: "unknown" })], players, teams, games, ctx());
-    expect(noGame.story.matchup).toBe("7:30 PM ET");
+    expect(noGame.story.matchup).toBe("");
   });
 
   it("falls back, and never throws, when art data is missing", () => {
@@ -136,7 +137,7 @@ describe("resolveState: every other state (spec §4)", () => {
     ["ESPN Out", facts({ feedState: "out", isOut: true }), "ruled-out"],
     ["market paused, not an ESPN Out", facts({ feedState: "out", marketStatus: "paused" }), "paused"],
     ["after tip-off", facts({ feedState: "locked" }), "locked"],
-    ["in progress shows Locked in v1", facts({ feedState: "live" }), "locked"],
+    ["in progress (ESPN says so) is Live", facts({ feedState: "live" }), "live"],
     ["final, no result yet", facts({ feedState: "final_pending" }), "final-pending"],
     ["settled, pick hit", facts({ feedState: "settled", result: "yes", pick: pick() }), "won"],
     ["settled, pick missed", facts({ feedState: "settled", result: "no", pick: pick() }), "lost"],
