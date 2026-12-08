@@ -5,7 +5,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import type { Db } from "../src/lib/db.js";
 import { loadConfig } from "../src/lib/config.js";
-import { optionalScheduledJobs, scheduledJobs, afterStory, contextXJob } from "../src/jobs/index.js";
+import { optionalScheduledJobs, scheduledJobs, afterStory, untilPublished, contextXJob } from "../src/jobs/index.js";
 import { nextRunEt } from "../src/scheduler.js";
 import { freshDb } from "./helpers/testDb.js";
 
@@ -19,7 +19,7 @@ const alerts: string[] = [];
 const alert = async (m: string) => { alerts.push(m); };
 const names = (s: { job: { name: string } }[]) => s.map((x) => x.job.name);
 
-test("the real database schedules story, curate and publish once a day after the ESPN pull, in that order", { skip }, async () => {
+test("the real database runs the morning chain in order and publishes before 7 AM ET, with an 8 AM retry (STO-194)", { skip }, async () => {
   alerts.length = 0;
   const boot = await loadConfig(db!);
   const all = [...scheduledJobs(boot, feed, alert), ...await optionalScheduledJobs(db!, feed, alert)];
@@ -28,7 +28,13 @@ test("the real database schedules story, curate and publish once a day after the
   const from = new Date("2026-11-25T05:00:00Z");   // midnight ET, so each pattern's first run is today's
   const at = (name: string) => nextRunEt(all.find((s) => s.job.name === name)!.pattern!, from)!.getTime();
   assert.ok(at("context:espn") < at("context:x") && at("context:x") < at("story") && at("story") < at("curate") && at("curate") < at("publish"));
-  assert.ok(at("publish") - from.getTime() < 24 * 3600_000, "each runs once in the day");
+  assert.ok(at("ingest") < at("context:espn"), "the slate is ingested before the context pull");
+  assert.ok(at("publish") < new Date("2026-11-25T12:00:00Z").getTime(), "cards are live before 7 AM ET");
+  const second = (name: string) => nextRunEt(all.find((s) => s.job.name === name)!.pattern!, new Date(at(name)))!.getTime();
+  const ingestAt8 = new Date("2026-11-25T13:00:00Z").getTime();   // 8 AM ET
+  assert.ok(ingestAt8 < second("story") && second("story") < second("curate") && second("curate") < second("publish"),
+    "the retry runs story, curate, publish in order after the 8 AM ingest");
+  assert.ok(second("publish") < new Date("2026-11-25T14:00:00Z").getTime(), "and is done before 9 AM ET");
 });
 
 test("a missing schedule row skips only that job and alerts; the worker's startup config and the other jobs are unaffected", { skip }, async () => {
@@ -88,6 +94,29 @@ test("a missing settlement schedule row skips only settlement and alerts, so a b
 test("a failing alert webhook can't stop the loader", { skip }, async () => {
   const out = await optionalScheduledJobs(db!, feed, async () => { throw new Error("webhook down"); });
   assert.ok(Array.isArray(out));
+});
+
+// ---------------------------------------------------------------- the morning retry does nothing once the day has cards (STO-194)
+
+test("a scheduled story or curate run does nothing once today has cards, and runs while it has none", { skip }, async () => {
+  const today = (await db!.query(`select storyline_today()::text as d`)).rows[0].d;
+  let ran = 0;
+  const guarded = untilPublished({ name: "curate", run: async () => { ran++; return { status: "ok" }; } });
+
+  assert.deepEqual(await guarded.run(db!), { status: "ok" });
+  assert.equal(ran, 1, "no cards yet: the run goes ahead");
+
+  const game = "a7000000-0000-0000-0000-000000000001", player = "a7000000-0000-0000-0000-000000000002", market = "a7000000-0000-0000-0000-000000000003";
+  await db!.query(`
+    insert into teams (id, league, name, abbr) values (71,'nba','A','AAA'), (72,'nba','B','BBB');
+    insert into games (id, league, slate_date, home_team_id, away_team_id, tip_off_at) values ('${game}','nba','${today}',71,72, now() + interval '6 hours');
+    insert into players (id, league, full_name, team_id) values ('${player}','nba','P',71);
+    insert into markets (id, league, game_id, kind, title, player_id, stat, strike, yes_ask_cents, no_ask_cents, status, prices_updated_at)
+      values ('${market}','nba','${game}','player_stat','m','${player}','points',20,40,61,'open',now());
+    insert into cards (slate_date, sort_key, game_id, subject, player_id, market_id, blurb) values ('${today}', 1, '${game}', 'player', '${player}', '${market}', 'b');`);
+  assert.deepEqual(await guarded.run(db!), { status: "skipped_already_published", slateDate: today, cards: 1 });
+  assert.equal(ran, 1, "the day has cards: nothing runs, so no Claude or ESPN calls");
+  await db!.query(`delete from cards`);
 });
 
 // ---------------------------------------------------------------- curate refuses to run unless today's story run succeeded
