@@ -24,15 +24,17 @@ describe("buildDeck", () => {
   it("builds the line row: stat and line, the opponent and the tip time in ET", () => {
     const [card] = buildDeck([row()], players, teams, games, ctx());
     expect(card.story.lineLabel).toBe("25+ PTS");
-    expect(card.story.matchup).toBe("vs NYK · 7:30 PM ET"); // 00:30Z is 7:30 PM EST the evening before
+    expect(card.story.matchup).toBe("at NYK · 7:30 PM ET"); // BOS is away; 00:30Z is 7:30 PM EST the evening before
     expect(card.story.hook).toBe("Hot streak");
     expect(card.story.hookIcon).toBe("flame");
     expect(card.prices).toEqual({ yesCents: 58, noCents: 42 });
   });
 
-  it("finds the opponent from the player's team, whichever side they are on", () => {
-    const [card] = buildDeck([row({ team_id: 2 })], players, teams, games, ctx());
-    expect(card.story.matchup).toContain("vs BOS");
+  it("says vs at home and at on the road, with the opponent from the player's team", () => {
+    const [home] = buildDeck([row({ team_id: 2 })], players, teams, games, ctx());
+    expect(home.story.matchup).toBe("vs BOS · 7:30 PM ET");
+    const [away] = buildDeck([row({ team_id: 1 })], players, teams, games, ctx());
+    expect(away.story.matchup).toBe("at NYK · 7:30 PM ET");
   });
 
   it("falls back, and never throws, when art data is missing", () => {
