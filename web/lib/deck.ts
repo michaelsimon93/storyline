@@ -38,9 +38,9 @@ export interface PlayerRow { id: string; full_name: string; headshot_url: string
 export interface TeamRow { id: number; abbr: string; primary_color: string | null; secondary_color: string | null }
 export interface GameRow { id: string; home_team_id: number; away_team_id: number }
 
-/** Every state the deck can show. Live is v1.1 (STO-23). */
+/** Every state the deck can show. Live shows the label only; its stat row is v1.1 (STO-23). */
 export type DeckState =
-  | "open" | "picked" | "out-of-funds" | "price-delayed" | "ruled-out" | "paused" | "locked" | "final-pending" | "won" | "lost" | "void" | "final-no-pick";
+  | "open" | "picked" | "out-of-funds" | "price-delayed" | "ruled-out" | "paused" | "locked" | "live" | "final-pending" | "won" | "lost" | "void" | "final-no-pick";
 
 /** What the state depends on. The server builds it from card_feed; the browser patches it from Realtime and re-resolves as time passes. */
 export interface CardFacts {
@@ -142,7 +142,8 @@ export function resolveState(
       if (f.result === "yes" || f.result === "no") return { state: "final-no-pick", hit: f.result };
       return { state: "locked", ...none };
     }
-    // locked, and live (v1 shows Locked; the live stat row is STO-23).
+    // ESPN says the game is on: the line row reads "Live" (STO-197). The score and stat row are STO-23.
+    case "live": return { state: "live", ...none };
     default: return { state: "locked", ...none };
   }
 }
@@ -211,8 +212,9 @@ export function buildDeck(
         primaryColor: team?.primary_color ?? FALLBACK_TEAM_PRIMARY,
         secondaryColor: team?.secondary_color ?? FALLBACK_TEAM_SECONDARY,
         lineLabel: line,
-        // "vs" at home, "at" on the road: the standard box-score convention.
-        matchup: opponent ? `${isHome ? "vs" : "at"} ${opponent.abbr} · ${tip} ET` : `${tip} ET`,
+        // "vs" at home, "at" on the road: the standard box-score convention. The card adds the time, or Live / Final.
+        matchup: opponent ? `${isHome ? "vs" : "at"} ${opponent.abbr}` : "",
+        tipoff: `${tip} ET`,
         blurb: row.blurb,
       };
       const pickRow = pickByCard.get(row.id) ?? null;
