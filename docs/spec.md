@@ -87,7 +87,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - Tone: punchy, fan-first, entertaining.
 
 **Acceptance criteria**
-- [ ] The pipeline publishes N cards by 11:00 ET on a normal game day without manual steps.
+- [ ] The pipeline publishes N cards by 7:00 ET on a normal game day without manual steps.
 - [ ] Every blurb is ≤ 200 characters, and every claim cites a fact ID present in its source context.
 - [ ] Each card's line is within the price band at publish time.
 - [ ] No two cards share a player.
