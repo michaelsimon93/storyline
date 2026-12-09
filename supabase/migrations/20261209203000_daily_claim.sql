@@ -6,10 +6,20 @@
 -- The ledger's unique index ledger_one_daily (user_id, grant_date) is what makes a second claim impossible,
 -- so two taps racing can't both pay. The function never checks-then-inserts; it inserts and lets the index decide.
 
--- When a storyline day ends (= the next one starts). Kept beside storyline_day(): STO-48 changes both together.
+-- The rollover hour now lives in one function, so storyline_day() and the day's end can't disagree.
+-- STO-48 (configurable rollover) changes only storyline_rollover().
+create function storyline_rollover() returns interval
+language sql immutable as $$ select interval '3 hours' $$;
+
+create or replace function storyline_day(ts timestamptz) returns date
+language sql immutable as $$
+  select ((ts at time zone 'America/New_York') - storyline_rollover())::date
+$$;
+
+-- When a storyline day ends (= the next one starts), as an instant. DST-safe: wall-clock arithmetic in New York.
 create function storyline_day_ends_at(d date) returns timestamptz
 language sql immutable as $$
-  select ((d + 1)::timestamp + interval '3 hours') at time zone 'America/New_York'
+  select ((d + 1)::timestamp + storyline_rollover()) at time zone 'America/New_York'
 $$;
 
 -- What the UI needs, with no timezone math in the frontend. One row; nothing when the user has no profile.
@@ -92,10 +102,12 @@ begin
   values (auth.uid(), p_event, jsonb_build_object('grant_date', storyline_today()));
 end $$;
 
--- New functions start locked (ADR-016); grant exactly these to signed-in users. (The definer functions call
--- storyline_day_ends_at() as their owner, so it needs no grant.)
-revoke all on function storyline_day_ends_at(date), claim_status(), claim_daily(), log_claim_modal(text)
+-- New functions start locked (ADR-016); grant exactly these to signed-in users. The definer functions call
+-- storyline_day_ends_at() as their owner, so it needs no grant. storyline_today() runs as the caller and calls
+-- storyline_day(), which calls storyline_rollover(), so that one is granted like storyline_day() is.
+revoke all on function storyline_rollover(), storyline_day_ends_at(date), claim_status(), claim_daily(), log_claim_modal(text)
   from public, anon, authenticated;
+grant execute on function storyline_rollover()    to authenticated;
 grant execute on function claim_status()          to authenticated;
 grant execute on function claim_daily()           to authenticated;
 grant execute on function log_claim_modal(text)   to authenticated;

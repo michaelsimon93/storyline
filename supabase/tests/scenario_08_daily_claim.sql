@@ -19,6 +19,13 @@ select t_eq('claim day: the end instant is the next storyline day',
 select t_eq('claim day: one microsecond earlier is still the same day',
   storyline_day(storyline_day_ends_at('2026-11-01') - interval '1 microsecond'), '2026-11-01'::date);
 
+select t_eq('claim day: storyline_day() still rolls over at 03:00 ET after moving the hour into storyline_rollover()',
+  storyline_day('2026-12-10 07:59:59+00'), '2026-12-09'::date);
+set role authenticated;
+select t_eq('claim day: a signed-in user can still call storyline_today() (the app reads the date this way)',
+  storyline_today(), storyline_day(now()));
+reset role;
+
 -- ---------------------------------------------------------------- sign-up day: no claim
 set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a1');
 select create_profile('Claimer_One') \g /dev/null
