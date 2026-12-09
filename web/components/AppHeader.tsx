@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useBalance } from "@/components/BalanceProvider";
+import { useClaim } from "@/components/ClaimProvider";
 import { BalanceChip } from "@/components/storyline/BalanceChip";
 import { AvatarButton } from "@/components/storyline/AvatarButton";
 import { ProfileSheet } from "@/components/storyline/ProfileSheet";
@@ -32,6 +33,8 @@ export function AppHeader({
   const [open, setOpen] = useState(false);
   // The live balance when a provider is above us (a pick lowers it before the refresh lands); else the server's.
   const live = useBalance()?.balanceCents ?? balanceCents;
+  // While the daily claim is ready, the pill glows gold and opens the claim modal on every tab (STO-22).
+  const claim = useClaim();
   const path = usePathname();
   const onStories = path === "/";
   const title = screenTitle(path);
@@ -45,7 +48,11 @@ export function AppHeader({
         </div>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <BalanceChip balanceCents={live} />
+        <BalanceChip
+          balanceCents={live}
+          claimCents={claim?.amountCents}
+          onClaim={claim?.available ? claim.open : undefined}
+        />
         <AvatarButton name={name} onClick={() => setOpen(true)} />
       </div>
       <ProfileSheet open={open} onOpenChange={setOpen} name={name} balanceCents={live} since={since} record={record} />
