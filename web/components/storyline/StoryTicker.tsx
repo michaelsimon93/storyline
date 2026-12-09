@@ -14,9 +14,9 @@ import { lastNameOf, teamInk } from "./PlayerArt";
 // on-screen spots animate. A chip that wraps from one end of the loop to the other jumps instead of sliding across
 // the strip; that matters on a short day (5 slots or fewer), where every chip is near the center.
 // Compact for v1 (Michael, Dec 8: "sneak it in"): the card has to keep fitting above the tab bar (STO-185), so the
-// chips are 32px tall, not the canvas's 48px, and show only the headshot and the line (Michael, Dec 8: the name is
-// already on the card above; it stays in each chip's accessible label), and a ::before stretches each button's tap area to 44px. Below 684px
-// of viewport height there is no room at all, so the strip hides and the cards alone remain (design.md §3).
+// chips are 32px tall, not the canvas's 48px, and a ::before stretches each button's tap area to 44px. They show only
+// the headshot and the line (Michael, Dec 8): the name is already on the card above, and it stays in each chip's
+// accessible label. Below 684px of viewport height there is no room at all, so the strip hides (design.md §3).
 const CHIP_W = 100;
 const STEP = 108;
 /** Chips further than this from the center are off screen on every phone, so they don't take focus. */
@@ -56,7 +56,7 @@ function ChipDisc({ story }: { story: TickerStory }) {
     <span
       aria-hidden="true"
       data-kind={showImage ? "headshot" : "number"}
-      className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-pill border-[1.5px] font-display text-[11px] leading-none font-extrabold"
+      className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-pill border-2 font-display text-[11px] leading-none font-extrabold"
       style={{ background: showImage ? fill.background : ring.background, color: ring.color, borderColor: ring.background }}
     >
       {showImage ? (
