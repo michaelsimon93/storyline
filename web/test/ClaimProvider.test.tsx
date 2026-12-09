@@ -66,6 +66,8 @@ describe("ClaimProvider: the once-a-day modal", () => {
     await userEvent.click(screen.getByRole("button", { name: "Balance $20. Your daily $10 is ready" }));
     expect(screen.getByRole("dialog", { name: "Your daily $10" })).toBeInTheDocument();
     expect(logged("claim_modal_shown")).toBe(1); // reopening from the pill isn't a second automatic showing
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(logged("claim_modal_dismissed")).toBe(1); // ...so its dismissal isn't logged either: the two events pair up
   });
 });
 
@@ -100,6 +102,17 @@ describe("ClaimProvider: collecting", () => {
     expect(screen.queryByText("card collect")).toBeNull();
     expect(toast).toHaveBeenCalledWith("$10 added");
     expect(nav.refresh).toHaveBeenCalled();
+    expect(rpc.mock.calls.filter(([n]) => n === "claim_daily")).toHaveLength(1);
+  });
+
+  it("disables Collect while the request is in flight", async () => {
+    let finish!: (v: unknown) => void;
+    rpc.mockImplementation((name: string) =>
+      name === "claim_daily" ? new Promise((r) => (finish = r)) : Promise.resolve({ data: null, error: null }));
+    mount(READY);
+    await userEvent.click(screen.getByRole("button", { name: "Collect $10" }));
+    expect(screen.getByRole("button", { name: "Collect $10" })).toBeDisabled();
+    await act(async () => finish({ data: { amount_cents: 1000, balance_cents: 3000 }, error: null }));
     expect(rpc.mock.calls.filter(([n]) => n === "claim_daily")).toHaveLength(1);
   });
 

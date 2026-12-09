@@ -30,7 +30,7 @@ export function BalanceChip({
         aria-label={`Balance ${formatBalance(balanceCents)}. Your daily ${formatBalance(claimCents ?? 0)} is ready`}
         className={cn(
           base,
-          "cursor-pointer border-reward bg-reward-soft text-reward-light shadow-reward-glow transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reward",
+          "cursor-pointer border-reward bg-reward-soft text-reward-light shadow-reward-glow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reward",
           className,
         )}
       >

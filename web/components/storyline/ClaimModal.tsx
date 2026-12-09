@@ -15,12 +15,15 @@ export function ClaimModal({
   amountCents,
   onCollect,
   onDismiss,
+  collecting = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   amountCents: number;
   onCollect?: () => void;
   onDismiss?: () => void;
+  /** A collect is in flight: Collect is disabled so it can't look tappable twice. */
+  collecting?: boolean;
 }) {
   const amount = formatBalance(amountCents);
   return (
@@ -34,7 +37,7 @@ export function ClaimModal({
         </span>
         <DialogTitle>Your daily {amount}</DialogTitle>
         <DialogDescription>Your {amount} for today. It's gone tomorrow.</DialogDescription>
-        <Button variant="reward" className="w-full" onClick={onCollect}>
+        <Button variant="reward" className="w-full" onClick={onCollect} disabled={collecting}>
           Collect {amount}
         </Button>
         <Button variant="ghost" className="w-full" onClick={onDismiss}>

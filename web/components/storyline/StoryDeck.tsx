@@ -248,7 +248,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
                       busy: pending === slot.card.id,
                       pickError: failure?.cardId === slot.card.id ? failure.message : null,
                       onPick: (side: Side) => void onPick(slot.card!.id, side),
-                      claim: claim ? { available: claim.available, amountCents: claim.amountCents } : undefined,
+                      claim: claim ? { available: claim.available, amountCents: claim.amountCents, busy: claim.busy } : undefined,
                       onClaim: claim ? () => void claim.collect() : undefined,
                     })}
                   />

@@ -41,6 +41,8 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
   const [isOpen, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const autoOpened = React.useRef(false);
+  // Shown and dismissed events pair up: only the automatic showing is logged, so only its dismissal is too.
+  const autoShowing = React.useRef(false);
   const balance = useBalance();
   const router = useRouter();
   const onStories = usePathname() === "/";
@@ -48,6 +50,7 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
   React.useEffect(() => {
     if (autoOpened.current || !onStories || !status?.claimable || status.modalShownToday) return;
     autoOpened.current = true; // once per page life, even if the shown event hasn't reached the next refresh yet
+    autoShowing.current = true;
     setOpen(true);
     logClaimModal("claim_modal_shown");
   }, [onStories, status]);
@@ -74,7 +77,7 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
   const value = React.useMemo<Claim | null>(
     () =>
       status
-        ? { available: status.claimable, amountCents: status.amountCents, busy, open: () => setOpen(true), collect }
+        ? { available: status.claimable, amountCents: status.amountCents, busy, open: () => { autoShowing.current = false; setOpen(true); }, collect }
         : null,
     [status, busy, collect],
   );
@@ -88,9 +91,11 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
           onOpenChange={setOpen}
           amountCents={status.amountCents}
           onCollect={collect}
+          collecting={busy}
           onDismiss={() => {
             setOpen(false);
-            logClaimModal("claim_modal_dismissed");
+            if (autoShowing.current) logClaimModal("claim_modal_dismissed");
+            autoShowing.current = false;
           }}
         />
       )}
