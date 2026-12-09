@@ -11,7 +11,7 @@ export default async function PicksPage() {
   const data = await loadMyPicks();
   return (
     <section className="flex flex-col gap-4 pt-4">
-      <MyPicks data={data} name={profile.displayName} />
+      <MyPicks data={data} />
     </section>
   );
 }

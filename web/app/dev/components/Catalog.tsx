@@ -142,9 +142,9 @@ function StorylineComponents() {
         </div>
       </Section>
 
-      <Section title="MyPicks: profile stats, every pick cell status, and empty (STO-19, STO-213)">
-        <MyPicks name="hoop_dreams" data={SAMPLE_MY_PICKS} />
-        <MyPicks name="hoop_dreams" data={{ ...SAMPLE_MY_PICKS, picks: [], cards: [] }} />
+      <Section title="MyPicks: stats, every pick cell status, and empty (STO-19, STO-213, STO-215)">
+        <MyPicks data={SAMPLE_MY_PICKS} />
+        <MyPicks data={{ ...SAMPLE_MY_PICKS, picks: [], cards: [] }} />
       </Section>
 
       <Section title="EmptyState: waiting, running late, no games">
