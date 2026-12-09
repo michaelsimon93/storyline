@@ -79,8 +79,10 @@
   --shadow-card: 0 18px 40px rgba(0, 0, 0, 0.55);
   --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.6);
   --shadow-pill: 0 8px 24px rgba(0, 0, 0, 0.45);
-  /* The balance pill while the daily claim is ready (STO-22): a steady gold ring and halo, no pulse (§2 Motion). */
+  /* The balance pill while the daily claim is ready (STO-22): a gold ring and halo that breathe between these two
+     (Michael, Dec 9: pulse it). Reduced motion holds the first one still. */
   --shadow-reward-glow: 0 0 0 3px rgba(245, 184, 46, 0.18), 0 0 22px rgba(245, 184, 46, 0.4);
+  --shadow-reward-glow-peak: 0 0 0 4px rgba(245, 184, 46, 0.3), 0 0 30px rgba(245, 184, 46, 0.65);
   /* The claim modal's $10 coin halo. */
   --shadow-reward-coin: 0 0 40px rgba(245, 184, 46, 0.35);
 
@@ -90,6 +92,7 @@
   --motion-sheet: 250ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --toast-duration: 2600ms;
+  --motion-pulse: 2400ms; /* one breath of the claim pill's glow, in and out */
 
   /* Spacing beyond Tailwind's 4px scale */
   --screen-padding: 24px;
@@ -155,6 +158,18 @@
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
 
   --ease-standard: var(--ease-standard);
+
+  /* The claim pill's glow breathes (STO-22). Only box-shadow changes, so nothing moves or resizes. */
+  --animate-reward-pulse: reward-pulse var(--motion-pulse) ease-in-out infinite;
+  @keyframes reward-pulse {
+    0%,
+    100% {
+      box-shadow: var(--shadow-reward-glow);
+    }
+    50% {
+      box-shadow: var(--shadow-reward-glow-peak);
+    }
+  }
 }
 
 @utility glass {

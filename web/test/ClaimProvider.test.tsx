@@ -77,7 +77,8 @@ describe("ClaimProvider: the balance pill", () => {
     mount(READY);
     expect(pill().tagName).toBe("BUTTON");
     expect(pill()).toHaveClass("shadow-reward-glow");
-    expect(pill().className).not.toMatch(/animate-/); // steady glow: only the Live dot loops (design.md §2)
+    expect(pill()).toHaveClass("animate-reward-pulse"); // the glow breathes (Michael, Dec 9; design.md §2)
+    expect(pill()).toHaveClass("motion-reduce:animate-none"); // ...and holds still under reduced motion
   });
 
   it.each([

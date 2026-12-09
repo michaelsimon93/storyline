@@ -53,7 +53,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 | `--no` / `--no-soft` / `--no-border` / `--no-text` | #C9541F / #2A1E1C / #4A3530 / #F2A27E | NO, same pattern |
 | `--reward` / `--reward-light` / `--reward-ink` / `--reward-soft` | #F5B82E / #FFD873 / #1A1406 / #1F1A0A | The daily claim, the end card, the brand book, the split between YES and NO |
 | `--reward-border` | #5C4E22 | Claim modal, Wrap up chip |
-| `--shadow-reward-glow` | gold ring + halo | The balance pill while the daily claim is ready (STO-22) |
+| `--shadow-reward-glow` / `--shadow-reward-glow-peak` | gold ring + halo, dim / bright | The balance pill while the daily claim is ready (STO-22) |
 | `--reward-glow` / `--reward-shade` / `--shadow-reward-coin` | #3A2F0E / #B9831A / gold halo | The claim modal's top light and its $10 coin (STO-22) |
 | `--reward-deep` | #3A3320 | End card foil (gradient ends) and icon-tile edge, Wrap up chip |
 | `--divider-idle` | #3A3F4D | The YES/NO divider when idle |
@@ -125,10 +125,11 @@ Glass surfaces (tab bar, half sheet, profile sheet) use `--glass-bg`, `--glass-b
 | `--motion-base` | 200ms | Card swipe, scaling the peeking cards, state changes |
 | `--motion-sheet` | 250ms | Modal and sheet open and close |
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | All of the above |
+| `--motion-pulse` | 2400ms | One breath of the claim pill's glow |
 | `--toast-duration` | 2600ms | The "+$10 added" toast |
 
 - Under `prefers-reduced-motion`, transitions become opacity only: no slide, scale or shimmer.
-- Nothing loops or pulses except the Live dot (v1.1).
+- Nothing loops or pulses except the Live dot (v1.1) and the balance pill's gold glow while the daily claim is ready (Michael, Dec 9): it breathes between `--shadow-reward-glow` and `--shadow-reward-glow-peak` over `--motion-pulse` (2.4s), changing only the shadow so nothing moves. Under `prefers-reduced-motion` it holds still at `--shadow-reward-glow`.
 
 ## 3. Story card
 
@@ -275,7 +276,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
 - **Width:** the app is one centered 390px column on any window; the card carousel shows its neighbors as a ~33px peek.
 - **Daily claim (STO-22):** once per storyline day (03:00 ET rollover), any time that day, never on the storyline day the user signed up (they start with the full $100; Michael, Dec 9). The rules live in `claim_status()` and `claim_daily()`; the app does no time math.
   - **Modal:** on the first visit to Stories of the storyline day while the claim is available, a modal opens over the Stories screen: a gold $10 coin, "Your daily $10", one line of copy, "Collect $10" and "Not now". It follows the canvas DailyClaim modal (Michael, Dec 9): a `--reward-glow` light from the top edge fading to `--surface` by 62%, and a 96px coin shaded from `--reward-light` through `--reward` to `--reward-shade`, with a 4px `--reward-light` edge, the 38px amount and the `--shadow-reward-coin` halo. The halo is still; nothing loops. It shows at most once per day across devices (`claim_modal_shown` in the events log, not browser storage). Escape, the scrim and "Not now" all count as Not now (`claim_modal_dismissed`).
-  - **Glowing balance pill:** while the claim is available, the header's balance pill turns gold on every tab and in every Stories state (cards, waiting, running late, no games): `--reward-soft` fill, a `--reward` edge, `--reward-light` amount and `--shadow-reward-glow`. It becomes a button labeled "Balance $X. Your daily $10 is ready" that opens the modal. The glow is steady, not a pulse (Motion, §2). It replaces both the slim claim strip (Dec 7) and the gold "Collect" chip on the pill (Dec 8, Michael): the pill keeps its size, so the header still fits one row at 320px and the card loses no height. The empty states don't carry their own claim box.
+  - **Glowing balance pill:** while the claim is available, the header's balance pill turns gold on every tab and in every Stories state (cards, waiting, running late, no games): `--reward-soft` fill, a `--reward` edge, `--reward-light` amount and `--shadow-reward-glow`. It becomes a button labeled "Balance $X. Your daily $10 is ready" that opens the modal. The glow pulses gently (Michael, Dec 9; Motion, §2), and holds still under reduced motion. It replaces both the slim claim strip (Dec 7) and the gold "Collect" chip on the pill (Dec 8, Michael): the pill keeps its size, so the header still fits one row at 320px and the card loses no height. The empty states don't carry their own claim box.
   - **Out of funds:** while the claim is available, the card's "Collect $10 to keep playing" button collects straight away, without the modal (§3).
   - Collecting updates the balance in place, shows the "$10 added" toast, and the pill goes back to plain. If another tab or device already collected, nothing is added and the claim just goes away.
 - **My Picks:**
