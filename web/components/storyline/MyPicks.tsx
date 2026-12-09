@@ -8,7 +8,7 @@ import { buildMyPicks, type MyPickCard, type MyPickItem } from "@/lib/my-picks";
 import { useLivePrices, type MarketPatch } from "@/lib/live-prices";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import { PickRow } from "./PickRow";
-import { PicksProfile } from "./PicksProfile";
+import { PicksStats } from "./PicksStats";
 
 // Why (STO-19, design.md §6): the server loads the rows and this screen decides each row's status with the same pure
 // rule (lib/my-picks.ts), so it can re-decide as things change without a reload:
@@ -49,7 +49,7 @@ function Section({ title, items }: { title: string; items: MyPickItem[] }) {
   );
 }
 
-export function MyPicks({ data, name }: { data: LoadedMyPicks; name: string }) {
+export function MyPicks({ data }: { data: LoadedMyPicks }) {
   const router = useRouter();
   const [nowMs, setNowMs] = React.useState(data.loadedAt);
   const [patches, setPatches] = React.useState<Record<string, MarketPatch>>({});
@@ -117,7 +117,7 @@ export function MyPicks({ data, name }: { data: LoadedMyPicks; name: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PicksProfile name={name} won={view.won} lost={view.lost} returnCents={view.netCents} volumeCents={view.volumeCents} />
+      <PicksStats won={view.won} lost={view.lost} returnCents={view.netCents} volumeCents={view.volumeCents} />
       <Section title="Tonight" items={view.open} />
       <Section title="Settled" items={view.settled} />
     </div>
