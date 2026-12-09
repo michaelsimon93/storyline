@@ -211,7 +211,6 @@ function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
   }
 }
 
-
 const FRAME = "relative h-[488px] w-[300px] shrink-0 overflow-hidden rounded-card shadow-card";
 
 export function StoryCard(props: StoryCardProps) {
