@@ -22,6 +22,9 @@ language sql immutable as $$
   select ((d + 1)::timestamp + storyline_rollover()) at time zone 'America/New_York'
 $$;
 
+-- claim_status() asks "did this user see the modal since today's rollover?" on every page load.
+create index events_user_event_idx on events (user_id, event, created_at);
+
 -- What the UI needs, with no timezone math in the frontend. One row; nothing when the user has no profile.
 --   claimable           the $10 can be collected right now
 --   reason              'available' | 'claimed' | 'signup_day' (why it isn't, for copy and tests)
@@ -58,7 +61,7 @@ begin
 end $$;
 
 -- Collect today's grant. One transaction: the ledger row and the grant_claimed event commit together or not at all.
--- Errors: not_authenticated, no_wallet, claim_signup_day, already_claimed.
+-- Errors: not_authenticated, no_profile, claim_signup_day, already_claimed.
 -- Returns the amount credited and the new main-wallet balance, so the UI can update in place.
 create function claim_daily(out amount_cents integer, out balance_cents integer)
 language plpgsql security definer set search_path = public as $$
@@ -73,7 +76,7 @@ begin
   select w.id, storyline_day(p.created_at) into v_wallet, v_joined
   from wallets w join profiles p on p.user_id = w.user_id
   where w.user_id = v_uid and w.kind = 'main';
-  if not found then raise exception 'no_wallet'; end if;
+  if not found then raise exception 'no_profile'; end if;  -- create_profile makes the profile and wallet together
   if v_joined >= v_today then raise exception 'claim_signup_day'; end if;
 
   amount_cents := config_int('daily_grant_cents');
@@ -91,8 +94,9 @@ begin
   from ledger_entries l where l.wallet_id = v_wallet;
 end $$;
 
--- The modal's two events. A function rather than a raw insert so the client needn't send its own user id,
--- and so only these two names can be written this way.
+-- The modal's two events. A convenience wrapper, not a guard: the client needn't send its own user id. (Users can
+-- still insert their own events directly under STO-31's grant, so a faked showing only hides their own modal; money
+-- never reads events.)
 create function log_claim_modal(p_event text) returns void
 language plpgsql security definer set search_path = public as $$
 begin

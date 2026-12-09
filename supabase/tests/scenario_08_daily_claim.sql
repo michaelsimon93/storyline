@@ -107,7 +107,7 @@ select t_eq('modal: a showing before today''s rollover doesn''t count', (select 
 -- ---------------------------------------------------------------- can't do it
 select as_user('a8000000-0000-0000-0000-0000000000a4');
 select t_eq('claim: no profile yet = no status row', (select count(*)::int from claim_status()), 0);
-select t_err('claim: no profile yet = no wallet', $q$select claim_daily()$q$, 'no_wallet');
+select t_err('claim: no profile yet = no_profile', $q$select claim_daily()$q$, 'no_profile');
 select t_err('modal: no profile yet = a named error, not a raw foreign-key one', $q$select log_claim_modal('claim_modal_shown')$q$, 'no_profile');
 select as_user('a8000000-0000-0000-0000-0000000000a2');
 select t_err('claim: a user can''t write a daily_grant row directly',
