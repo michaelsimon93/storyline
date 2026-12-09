@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 // Why: one badge for every card and row status (design.md §3). Each status has a word, never color alone
-// (§7). The Live dot is static in v1: nothing loops except the Live dot, and that ships in v1.1 (STO-43).
+// (§7). The Live dot is static in v1: it loops from v1.1 (STO-43). The only other loop is the claim pill's glow (§2 Motion).
 // "Ruled out" and "Paused" are separate kinds: a ruled-out player is an ESPN Out and refunds when the market
 // voids (STO-14, ADR-004); a paused market is a Kalshi pause and refunds nothing (design.md §8, still open).
 export type StatusKind = "live" | "final" | "locked" | "ruled-out" | "paused" | "void";

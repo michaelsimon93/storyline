@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 // stretched the pill and left empty space beside the number. The pill is 48px tall, like the avatar beside it.
 // Not a live region (§7): the sr-only word makes it read "Balance $12.50" when a user reaches it, and a change after a
 // pick isn't announced on top of the pick confirmation.
-// While the daily claim is ready (STO-22), the same pill turns gold with a steady glow and becomes a button that opens
+// While the daily claim is ready (STO-22), the same pill turns gold with a pulsing glow and becomes a button that opens
 // the claim modal. It replaces the gold "Collect" chip, so the header row keeps its width at 320px. The glow breathes
 // (Michael, Dec 9), one of the two things allowed to loop (§2 Motion); only the shadow changes, so nothing shifts, and
 // under reduced motion it holds still. Otherwise it stays a plain div: the only thing to do with it is read it.
