@@ -15,6 +15,8 @@ import { ClaimModal } from "@/components/storyline/ClaimModal";
 import { EmptyState } from "@/components/storyline/EmptyState";
 import { EndCard } from "@/components/storyline/EndCard";
 import { AppHeader } from "@/components/AppHeader";
+import { BalanceProvider } from "@/components/BalanceProvider";
+import { ClaimProvider } from "@/components/ClaimProvider";
 import { ComingSoon } from "@/components/ComingSoon";
 import { ProfileSheet } from "@/components/storyline/ProfileSheet";
 import { WelcomeScreen } from "@/components/storyline/WelcomeScreen";
@@ -134,6 +136,7 @@ function StorylineComponents() {
           <BalanceChip balanceCents={10000} />
           <AvatarButton name="hoop_dreams_hoop_dre" />
           <BalanceChip balanceCents={320} />
+          <BalanceChip balanceCents={8000} claimCents={1000} onClaim={() => setClaimOpen(true)} />
         </div>
         <div className="flex gap-3">
           <StatTile label="Record" value="4-2" />
@@ -193,6 +196,12 @@ function StorylineComponents() {
 
       <Section title="AppHeader and ProfileSheet: tap the avatar">
         <AppHeader name="SwishFan482" balanceCents={10000} record={{ won: 7, lost: 4 }} since="2026-11-14T20:00:00Z" />
+        {/* Claim ready (STO-22): the pill glows gold and opens the claim modal. Collecting here calls the real RPC, so it fails without a session. */}
+        <BalanceProvider serverCents={8000}>
+          <ClaimProvider status={{ claimable: true, amountCents: 1000, modalShownToday: true }}>
+            <AppHeader name="SwishFan482" balanceCents={8000} />
+          </ClaimProvider>
+        </BalanceProvider>
         <ProfileSheetDemo />
       </Section>
     </>

@@ -54,8 +54,8 @@ export interface CardDetails {
   pick?: CardPick | null;
   stakeCents: number;
   balanceCents?: number;
-  /** Out of funds: the daily claim and its size. Left out until the claim ships (STO-22): then the card says "You need $5 to pick". */
-  claim?: { available: boolean; amountCents: number };
+  /** Out of funds: the daily claim and its size (STO-22). Left out when the claim status couldn't load: then the card says "You need $5 to pick". */
+  claim?: { available: boolean; amountCents: number; busy?: boolean };
   /** Void / Final no pick: which way it went. */
   settlement?: { ruledOut?: boolean; hit?: Side };
   /** The optional stat row: "Finished with 31 PTS · needed 25" or "18 PTS so far · needs 7 more". */
@@ -186,7 +186,7 @@ function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
       return <PickButtons yesCents={yes} noCents={no} mode="disabled" />;
     case "out-of-funds":
       return p.claim?.available ? (
-        <Button variant="reward" shape="control" className="h-[50px] w-full" onClick={p.onClaim}>
+        <Button variant="reward" shape="control" className="h-[50px] w-full" onClick={p.onClaim} disabled={p.claim.busy}>
           Collect {formatBalance(p.claim.amountCents)} to keep playing
         </Button>
       ) : (

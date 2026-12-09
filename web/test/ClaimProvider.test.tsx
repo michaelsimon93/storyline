@@ -1,0 +1,159 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AppHeader } from "@/components/AppHeader";
+import { BalanceProvider } from "@/components/BalanceProvider";
+import { ClaimProvider, useClaim } from "@/components/ClaimProvider";
+import { mapClaimError, type ClaimStatus } from "@/lib/claim";
+
+const nav = vi.hoisted(() => ({ path: "/", refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ usePathname: () => nav.path, useRouter: () => ({ refresh: nav.refresh }) }));
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ rpc }) }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/sonner", () => ({ toast }));
+
+const READY: ClaimStatus = { claimable: true, amountCents: 1000, modalShownToday: false };
+const pill = () => screen.getByText(/^\$\d/).closest("button, div")!;
+const logged = (event: string) => rpc.mock.calls.filter(([n, a]) => n === "log_claim_modal" && a.p_event === event).length;
+
+function OutOfFundsButton() {
+  const claim = useClaim();
+  return claim?.available ? <button onClick={() => void claim.collect()}>card collect</button> : null;
+}
+function mount(status: ClaimStatus | null, balance = 2000) {
+  return render(
+    <BalanceProvider serverCents={balance}>
+      <ClaimProvider status={status}>
+        <AppHeader name="Tester" balanceCents={balance} />
+        <OutOfFundsButton />
+      </ClaimProvider>
+    </BalanceProvider>,
+  );
+}
+
+beforeEach(() => {
+  nav.path = "/";
+  nav.refresh.mockReset();
+  toast.mockReset();
+  rpc.mockReset();
+  rpc.mockResolvedValue({ data: null, error: null });
+});
+
+describe("ClaimProvider: the once-a-day modal", () => {
+  it("opens by itself on Stories when the claim is ready and no device has shown it today, and logs that", () => {
+    mount(READY);
+    expect(screen.getByRole("dialog", { name: "Your daily $10" })).toBeInTheDocument();
+    expect(logged("claim_modal_shown")).toBe(1);
+  });
+
+  it.each([
+    ["already shown today on some device", { ...READY, modalShownToday: true }, "/"],
+    ["not on Stories", READY, "/picks"],
+    ["sign-up day or already claimed", { ...READY, claimable: false }, "/"],
+  ])("stays closed when %s", (_why, status, path) => {
+    nav.path = path;
+    mount(status);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(logged("claim_modal_shown")).toBe(0);
+  });
+
+  it("Not now closes it, logs the dismissal, and leaves the glowing pill as the way back in", async () => {
+    mount(READY);
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(logged("claim_modal_dismissed")).toBe(1);
+    await userEvent.click(screen.getByRole("button", { name: "Balance $20. Your daily $10 is ready" }));
+    expect(screen.getByRole("dialog", { name: "Your daily $10" })).toBeInTheDocument();
+    expect(logged("claim_modal_shown")).toBe(1); // reopening from the pill isn't a second automatic showing
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(logged("claim_modal_dismissed")).toBe(1); // ...so its dismissal isn't logged either: the two events pair up
+  });
+});
+
+describe("ClaimProvider: the balance pill", () => {
+  it("is a gold button while the claim is ready, on every tab", () => {
+    nav.path = "/leaderboard";
+    mount(READY);
+    expect(pill().tagName).toBe("BUTTON");
+    expect(pill()).toHaveClass("shadow-reward-glow");
+    expect(pill().className).not.toMatch(/animate-/); // steady glow: only the Live dot loops (design.md §2)
+  });
+
+  it.each([
+    ["not claimable", { ...READY, claimable: false }],
+    ["the status couldn't load", null],
+  ])("stays a plain, non-interactive pill when %s", (_why, status) => {
+    mount(status);
+    expect(pill().tagName).toBe("DIV");
+    expect(screen.queryByText("card collect")).toBeNull();
+  });
+});
+
+describe("ClaimProvider: collecting", () => {
+  it("adds the money in place, says so, and every claim entry point goes quiet", async () => {
+    rpc.mockImplementation(async (name: string) =>
+      name === "claim_daily" ? { data: { amount_cents: 1000, balance_cents: 3000 }, error: null } : { data: null, error: null });
+    mount(READY);
+    await userEvent.click(screen.getByRole("button", { name: "Collect $10" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(pill()).toHaveTextContent("$30");
+    expect(pill().tagName).toBe("DIV");
+    expect(screen.queryByText("card collect")).toBeNull();
+    expect(toast).toHaveBeenCalledWith("$10 added");
+    expect(nav.refresh).toHaveBeenCalled();
+    expect(rpc.mock.calls.filter(([n]) => n === "claim_daily")).toHaveLength(1);
+  });
+
+  it("disables Collect while the request is in flight", async () => {
+    let finish!: (v: unknown) => void;
+    rpc.mockImplementation((name: string) =>
+      name === "claim_daily" ? new Promise((r) => (finish = r)) : Promise.resolve({ data: null, error: null }));
+    mount(READY);
+    await userEvent.click(screen.getByRole("button", { name: "Collect $10" }));
+    expect(screen.getByRole("button", { name: "Collect $10" })).toBeDisabled();
+    await act(async () => finish({ data: { amount_cents: 1000, balance_cents: 3000 }, error: null }));
+    expect(rpc.mock.calls.filter(([n]) => n === "claim_daily")).toHaveLength(1);
+  });
+
+  it("from the Out of funds card, collects without the modal", async () => {
+    rpc.mockImplementation(async (name: string) =>
+      name === "claim_daily" ? { data: { amount_cents: 1000, balance_cents: 1300 }, error: null } : { data: null, error: null });
+    mount({ ...READY, modalShownToday: true }, 300);
+    await userEvent.click(screen.getByText("card collect"));
+    await waitFor(() => expect(pill()).toHaveTextContent("$13"));
+  });
+
+  it("already collected elsewhere: no money added here, the claim just goes away", async () => {
+    rpc.mockImplementation(async (name: string) =>
+      name === "claim_daily" ? { data: null, error: { message: "already_claimed" } } : { data: null, error: null });
+    mount({ ...READY, modalShownToday: true });
+    await userEvent.click(screen.getByText("card collect"));
+    await waitFor(() => expect(pill().tagName).toBe("DIV"));
+    expect(pill()).toHaveTextContent("$20");
+    expect(toast).not.toHaveBeenCalled();
+    expect(nav.refresh).toHaveBeenCalled();
+  });
+
+  it("a network failure keeps the claim available and says what to do", async () => {
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "claim_daily") throw new TypeError("fetch failed");
+      return { data: null, error: null };
+    });
+    mount({ ...READY, modalShownToday: true });
+    await act(async () => screen.getByText("card collect").click());
+    expect(toast).toHaveBeenCalledWith("Couldn't collect your $10. Check your connection and try again.");
+    expect(pill().tagName).toBe("BUTTON");
+  });
+});
+
+// The messages are exactly what claim_daily raises (supabase/migrations/20261209203000_daily_claim.sql).
+describe("mapClaimError", () => {
+  it.each([
+    ["already_claimed", { kind: "gone" }],
+    ["claim_signup_day", { kind: "gone" }],
+    ["not_authenticated", { kind: "failed", reason: "session" }],
+    ["no_profile", { kind: "failed", reason: "other" }],
+    ["anything else", { kind: "failed", reason: "other" }],
+  ])("%s", (message, want) => expect(mapClaimError(message)).toEqual(want));
+});

@@ -143,7 +143,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - The app's "day" rolls over at **03:00 ET** by default (`storyline_day()`; the hour is an `app_config` value, STO-48). The daily claim uses the same day. From then until today's cards publish, the card area shows a waiting state instead of an empty screen:
   - Headline: **"Today's storylines are on the way"** (no publish time in the copy, so it survives schedule changes)
   - Today's slate from ESPN: e.g. "9 games tonight · first game 7:00 PM"
-  - The "Collect $10" prompt, if the grant is still claimable, so the visit is worth something even before the cards arrive
+  - The daily claim stays reachable: the header's balance pill glows gold while the grant is claimable (`docs/design.md` §6), so the visit is worth something even before the cards arrive
 - If the pipeline fails or runs late, the same state remains, with the copy changed to "Today's storylines are running late" (exact copy in `docs/design.md` §3). It never shows an error or a blank screen.
 - On no-game days: "No games today. Back tomorrow."
 

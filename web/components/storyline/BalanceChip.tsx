@@ -3,16 +3,43 @@ import { cn } from "@/lib/utils";
 
 // Why: the balance is its own pill, sized to the amount (design.md §6). The name used to live inside it, so a long name
 // stretched the pill and left empty space beside the number. The pill is 48px tall, like the avatar beside it.
-// Not a button: the only thing to do with a balance is read it. Not a live region either (§7): the sr-only word makes it
-// read "Balance $12.50" when a user reaches it, and a change after a pick isn't announced on top of the pick confirmation.
-export function BalanceChip({ balanceCents, className }: { balanceCents: number; className?: string }) {
+// Not a live region (§7): the sr-only word makes it read "Balance $12.50" when a user reaches it, and a change after a
+// pick isn't announced on top of the pick confirmation.
+// While the daily claim is ready (STO-22), the same pill turns gold with a steady glow and becomes a button that opens
+// the claim modal. It replaces the gold "Collect" chip, so the header row keeps its width at 320px. Steady, not
+// pulsing: only the Live dot loops (§2 Motion). Otherwise it stays a plain div: the only thing to do with it is read it.
+export function BalanceChip({
+  balanceCents,
+  claimCents,
+  onClaim,
+  className,
+}: {
+  balanceCents: number;
+  /** The claim's size, shown in the button's name. */
+  claimCents?: number;
+  /** Set while the daily claim is ready: the pill glows and opens the claim modal. */
+  onClaim?: () => void;
+  className?: string;
+}) {
+  const base = "inline-flex min-h-12 items-center rounded-pill border px-4 font-display text-[22px] leading-none font-extrabold";
+  if (onClaim) {
+    return (
+      <button
+        type="button"
+        onClick={onClaim}
+        aria-label={`Balance ${formatBalance(balanceCents)}. Your daily ${formatBalance(claimCents ?? 0)} is ready`}
+        className={cn(
+          base,
+          "cursor-pointer border-reward bg-reward-soft text-reward-light shadow-reward-glow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-reward",
+          className,
+        )}
+      >
+        {formatBalance(balanceCents)}
+      </button>
+    );
+  }
   return (
-    <div
-      className={cn(
-        "inline-flex min-h-12 items-center rounded-pill border border-border bg-surface-2 px-4 font-display text-[22px] leading-none font-extrabold text-text",
-        className,
-      )}
-    >
+    <div className={cn(base, "border-border bg-surface-2 text-text", className)}>
       <span className="sr-only">Balance </span>
       {formatBalance(balanceCents)}
     </div>
