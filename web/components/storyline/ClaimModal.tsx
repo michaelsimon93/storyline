@@ -28,10 +28,11 @@ export function ClaimModal({
   const amount = formatBalance(amountCents);
   return (
     <Dialog open={open} onOpenChange={(next) => { onOpenChange(next); if (!next) onDismiss?.(); }}>
-      <DialogContent className="items-center border-reward-border text-center">
+      {/* The gold light from the top edge and the shaded, haloed coin follow the canvas's DailyClaim modal (STO-22). */}
+      <DialogContent className="items-center gap-4 border-reward-border bg-[radial-gradient(circle_at_50%_0%,var(--reward-glow)_0%,var(--surface)_62%)] text-center">
         <span
           aria-hidden="true"
-          className="grid size-20 place-items-center rounded-pill bg-reward font-display text-[32px] font-extrabold text-reward-ink"
+          className="grid size-24 place-items-center rounded-pill border-4 border-reward-light bg-[radial-gradient(circle_at_35%_30%,var(--reward-light)_0%,var(--reward)_55%,var(--reward-shade)_100%)] font-display text-[38px] leading-none font-extrabold text-reward-ink shadow-reward-coin"
         >
           {amount}
         </span>

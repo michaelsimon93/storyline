@@ -40,6 +40,8 @@
   --reward-soft: #1f1a0a;
   --reward-border: #5c4e22;
   --reward-deep: #3a3320;
+  --reward-glow: #3a2f0e; /* the claim modal's gold light at its top edge (canvas DailyClaim) */
+  --reward-shade: #b9831a; /* the claim coin's shaded edge */
 
   /* Results: always paired with a text label */
   --win: #7bd88f;
@@ -79,6 +81,8 @@
   --shadow-pill: 0 8px 24px rgba(0, 0, 0, 0.45);
   /* The balance pill while the daily claim is ready (STO-22): a steady gold ring and halo, no pulse (§2 Motion). */
   --shadow-reward-glow: 0 0 0 3px rgba(245, 184, 46, 0.18), 0 0 22px rgba(245, 184, 46, 0.4);
+  /* The claim modal's $10 coin halo. */
+  --shadow-reward-coin: 0 0 40px rgba(245, 184, 46, 0.35);
 
   /* Motion */
   --motion-fast: 150ms;
@@ -120,6 +124,8 @@
   --color-reward-soft: var(--reward-soft);
   --color-reward-border: var(--reward-border);
   --color-reward-deep: var(--reward-deep);
+  --color-reward-glow: var(--reward-glow);
+  --color-reward-shade: var(--reward-shade);
   --color-win: var(--win);
   --color-loss: var(--loss);
   --color-void: var(--void);
@@ -143,6 +149,7 @@
   --shadow-modal: var(--shadow-modal);
   --shadow-pill: var(--shadow-pill);
   --shadow-reward-glow: var(--shadow-reward-glow);
+  --shadow-reward-coin: var(--shadow-reward-coin);
 
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
