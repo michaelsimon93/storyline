@@ -97,6 +97,7 @@ create function log_claim_modal(p_event text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then raise exception 'not_authenticated'; end if;
+  if not exists (select 1 from profiles where user_id = auth.uid()) then raise exception 'no_profile'; end if;
   if p_event not in ('claim_modal_shown', 'claim_modal_dismissed') then raise exception 'invalid_event'; end if;
   insert into events (user_id, event, props)
   values (auth.uid(), p_event, jsonb_build_object('grant_date', storyline_today()));

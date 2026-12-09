@@ -19,6 +19,11 @@ select t_eq('claim day: the end instant is the next storyline day',
 select t_eq('claim day: one microsecond earlier is still the same day',
   storyline_day(storyline_day_ends_at('2026-11-01') - interval '1 microsecond'), '2026-11-01'::date);
 
+-- attacks the fall-back day (25 hours long): the offer must still end at 03:00 EST, not 02:00 or 04:00
+select t_eq('claim day: ends at 03:00 ET the morning clocks fall back (UTC-5), so that day is 25 hours long',
+  (storyline_day_ends_at('2026-10-31'), extract(epoch from storyline_day_ends_at('2026-10-31') - storyline_day_ends_at('2026-10-30'))::int / 3600)::text,
+  ('2026-11-01 08:00:00+00'::timestamptz, 25)::text);
+
 select t_eq('claim day: storyline_day() still rolls over at 03:00 ET after moving the hour into storyline_rollover()',
   storyline_day('2026-12-10 07:59:59+00'), '2026-12-09'::date);
 set role authenticated;
@@ -103,6 +108,7 @@ select t_eq('modal: a showing before today''s rollover doesn''t count', (select 
 select as_user('a8000000-0000-0000-0000-0000000000a4');
 select t_eq('claim: no profile yet = no status row', (select count(*)::int from claim_status()), 0);
 select t_err('claim: no profile yet = no wallet', $q$select claim_daily()$q$, 'no_wallet');
+select t_err('modal: no profile yet = a named error, not a raw foreign-key one', $q$select log_claim_modal('claim_modal_shown')$q$, 'no_profile');
 select as_user('a8000000-0000-0000-0000-0000000000a2');
 select t_err('claim: a user can''t write a daily_grant row directly',
   $q$insert into ledger_entries (user_id, wallet_id, type, amount_cents, grant_date)
@@ -115,4 +121,58 @@ reset role;
 set role anon;
 select t_err('claim: anon can''t collect', $q$select claim_daily()$q$, '%permission denied%');
 select t_err('claim: anon can''t read status', $q$select * from claim_status()$q$, '%permission denied%');
+reset role;
+
+-- ---------------------------------------------------------------- qa: more of the rules
+-- attacks the "including days with no games" rule: the claim must not depend on today's slate
+reset role;
+begin;
+update games set slate_date = slate_date - 4000 where slate_date = storyline_today();
+set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a5');
+select create_profile('Claimer_Five') \g /dev/null
+reset role;
+update profiles set created_at = now() - interval '3 days' where user_id = 'a8000000-0000-0000-0000-0000000000a5';
+set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a5');
+select t_eq('claim: claimable and collectable on a day with no games',
+  ((select count(*) from games where slate_date = storyline_today()) = 0
+   and (select claimable from claim_status()) and (select amount_cents from claim_daily()) = 1000), true);
+reset role;
+rollback;
+
+-- attacks expiry: a user who skipped past days gets today's $10 only; missed days are never back-filled
+set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a5');
+select create_profile('Claimer_Five') \g /dev/null
+reset role;
+update profiles set created_at = now() - interval '5 days' where user_id = 'a8000000-0000-0000-0000-0000000000a5';
+set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a5');
+select claim_daily() \g /dev/null
+select t_eq('claim: after skipped days, one grant, dated today (unclaimed days expired)',
+  (select string_agg(grant_date::text, ',') from ledger_entries where type = 'daily_grant'), storyline_today()::text);
+select t_eq('claim: status grant_date is today''s storyline day', (select grant_date from claim_status()), storyline_today());
+
+-- attacks the sign-up-day rule from the client: a user can't backdate their own profile to claim on day one
+select t_err('claim: a user can''t backdate profiles.created_at',
+  $q$update profiles set created_at = now() - interval '2 days' where user_id = auth.uid()$q$, '%permission denied%');
+
+-- attacks the "Not now" event: claim_modal_dismissed must be loggable and must not count as a showing
+select log_claim_modal('claim_modal_dismissed') \g /dev/null
+reset role;
+select t_eq('modal: claim_modal_dismissed is logged with today''s storyline day',
+  (select count(*)::int from events where user_id = 'a8000000-0000-0000-0000-0000000000a5'
+     and event = 'claim_modal_dismissed' and props->>'grant_date' = storyline_today()::text), 1);
+set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a5');
+select t_eq('modal: a dismissal alone doesn''t mark the modal shown', (select modal_shown_today from claim_status()), false);
+
+-- attacks cross-user leakage in the definer function: another user's showing must not hide my modal
+select as_user('a8000000-0000-0000-0000-0000000000a3');
+select log_claim_modal('claim_modal_shown') \g /dev/null
+select as_user('a8000000-0000-0000-0000-0000000000a5');
+select t_eq('modal: another user''s showing doesn''t count as mine', (select modal_shown_today from claim_status()), false);
+
+-- attacks the grants on log_claim_modal: signed out and anon can't write modal events
+select as_user('');
+select t_err('modal: signed out = not authenticated', $q$select log_claim_modal('claim_modal_shown')$q$, 'not_authenticated');
+reset role;
+set role anon;
+select t_err('modal: anon can''t log modal events', $q$select log_claim_modal('claim_modal_shown')$q$, '%permission denied%');
 reset role;
