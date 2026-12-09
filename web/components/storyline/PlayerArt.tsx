@@ -34,6 +34,12 @@ export function initialsOf(name: string): string {
   return (first + last).toUpperCase();
 }
 
+/** The name a ticker chip shows: the last word, skipping suffixes ("Jaren Jackson Jr." is JACKSON). */
+export function lastNameOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter((w) => w && !SUFFIXES.has(w.toLowerCase().replace(/\./g, "")));
+  return words.length ? words[words.length - 1] : name.trim();
+}
+
 /** The color to paint and the token ink to put on it. */
 export function teamInk(teamHex: string): { background: string; color: string } {
   const r = textOnTeamColor(teamHex, TEXT_COLOR, BG_COLOR);
