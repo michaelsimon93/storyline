@@ -250,6 +250,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
           playerName: c.story.playerName,
           lineLabel: c.story.lineLabel,
           jerseyNumber: c.story.jerseyNumber,
+          headshotUrl: c.story.headshotUrl,
           primaryColor: c.story.primaryColor,
           secondaryColor: c.story.secondaryColor,
           pick: c.pick?.side ?? null,

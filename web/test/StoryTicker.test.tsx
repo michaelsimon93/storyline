@@ -4,7 +4,7 @@ import { lastNameOf } from "@/components/storyline/PlayerArt";
 import { StoryTicker, loopOffset, type TickerStory } from "@/components/storyline/StoryTicker";
 
 const story = (n: number, over: Partial<TickerStory> = {}): TickerStory => ({
-  id: `c${n}`, playerName: `Jay Player${n}`, lineLabel: `${n}+ PTS`, jerseyNumber: String(n),
+  id: `c${n}`, playerName: `Jay Player${n}`, lineLabel: `${n}+ PTS`, jerseyNumber: String(n), headshotUrl: null,
   primaryColor: "#007A33", secondaryColor: "#BA9653", pick: null, skipped: false, ...over,
 });
 const offsets = () => screen.getAllByRole("button", { hidden: true }).map((b) => Number(b.dataset.offset));
@@ -76,6 +76,19 @@ describe("StoryTicker", () => {
     render(<StoryTicker stories={[1, 2, 3].map((n) => story(n))} active={0} onSelect={onSelect} />);
     fireEvent.click(screen.getByRole("button", { name: "Wrap up" }));
     expect(onSelect).toHaveBeenCalledWith(3);
+  });
+});
+
+describe("chip disc", () => {
+  it("shows the headshot, and the jersey number when there is none or it fails to load", () => {
+    render(<StoryTicker stories={[story(1, { headshotUrl: "https://a.example/1.png" }), story(2)]} active={0} onSelect={() => {}} />);
+    const [withImage, without] = screen.getAllByRole("button").slice(0, 2).map((b) => b.querySelector("[data-kind]")!);
+    expect(withImage).toHaveAttribute("data-kind", "headshot");
+    expect(without).toHaveAttribute("data-kind", "number");
+    expect(without).toHaveTextContent("2");
+    fireEvent.error(withImage.querySelector("img")!);
+    expect(withImage).toHaveAttribute("data-kind", "number");
+    expect(withImage).toHaveTextContent("1");
   });
 });
 

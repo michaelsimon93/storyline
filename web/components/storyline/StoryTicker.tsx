@@ -14,10 +14,11 @@ import { lastNameOf, teamInk } from "./PlayerArt";
 // on-screen spots animate. A chip that wraps from one end of the loop to the other jumps instead of sliding across
 // the strip; that matters on a short day (5 slots or fewer), where every chip is near the center.
 // Compact for v1 (Michael, Dec 8: "sneak it in"): the card has to keep fitting above the tab bar (STO-185), so the
-// chips are 32px tall, not the canvas's 48px, and a ::before stretches each button's tap area to 44px. Below 684px
+// chips are 32px tall, not the canvas's 48px, and show only the headshot and the line (Michael, Dec 8: the name is
+// already on the card above; it stays in each chip's accessible label), and a ::before stretches each button's tap area to 44px. Below 684px
 // of viewport height there is no room at all, so the strip hides and the cards alone remain (design.md §3).
-const CHIP_W = 120;
-const STEP = 128;
+const CHIP_W = 100;
+const STEP = 108;
 /** Chips further than this from the center are off screen on every phone, so they don't take focus. */
 const VISIBLE = 2;
 
@@ -26,6 +27,7 @@ export interface TickerStory {
   playerName: string;
   lineLabel: string;
   jerseyNumber: string | null;
+  headshotUrl: string | null;
   primaryColor: string;
   secondaryColor: string;
   pick: Side | null;
@@ -41,6 +43,30 @@ export function loopOffset(slot: number, active: number, n: number): number {
 function label(s: TickerStory): string {
   const state = s.pick ? `picked ${s.pick.toUpperCase()}` : s.skipped ? "skipped" : "open";
   return `${lastNameOf(s.playerName)}, ${s.lineLabel}, ${state}`;
+}
+
+/** The player's headshot on his team colors, like the pick cells; the jersey number (or initial) when there is no image or it fails. */
+function ChipDisc({ story }: { story: TickerStory }) {
+  const [brokenUrl, setBrokenUrl] = React.useState<string | null>(null);
+  const fill = teamInk(story.secondaryColor);
+  const ring = teamInk(story.primaryColor);
+  const url = story.headshotUrl;
+  const showImage = url !== null && brokenUrl !== url;
+  return (
+    <span
+      aria-hidden="true"
+      data-kind={showImage ? "headshot" : "number"}
+      className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-pill border-[1.5px] font-display text-[11px] leading-none font-extrabold"
+      style={{ background: showImage ? fill.background : ring.background, color: ring.color, borderColor: ring.background }}
+    >
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt="" onError={() => setBrokenUrl(url)} className="size-full object-cover object-top" />
+      ) : (
+        story.jerseyNumber ?? lastNameOf(story.playerName)[0]
+      )}
+    </span>
+  );
 }
 
 export function StoryTicker({ stories, active, onSelect }: { stories: TickerStory[]; active: number; onSelect: (slot: number) => void }) {
@@ -72,7 +98,7 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
           "data-wrapped": wrapped || undefined,
           style: { transform: `translateX(${d * STEP}px)`, width: CHIP_W, left: `calc(50% - ${CHIP_W / 2}px)` },
           className: cn(
-            "absolute top-1.5 flex h-8 items-center gap-1.5 rounded-control border px-2 text-left",
+            "absolute top-1.5 flex h-8 items-center gap-2 rounded-control border pr-2.5 pl-0.5 text-left",
             // the tap area: 44px tall, reaching 6px into the gaps above and below the chip
             "before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']",
             wrapped ? "transition-none" : "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
@@ -91,7 +117,6 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
             </button>
           );
         }
-        const disc = teamInk(story.primaryColor);
         const glow = teamGlow(story.primaryColor, SURFACE_COLOR, TEXT_MUTED_COLOR).color;
         const glowEnd = teamGlow(story.secondaryColor, SURFACE_COLOR, TEXT_MUTED_COLOR).color;
         return (
@@ -109,16 +134,9 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
             )}
             style={{ ...common.style, backgroundImage: `linear-gradient(110deg, ${glow} 0%, var(--surface) 60%, ${glowEnd} 100%)` }}
           >
-            <span
-              aria-hidden="true"
-              className="grid size-5 shrink-0 place-items-center rounded-pill font-display text-[11px] leading-none font-extrabold"
-              style={{ background: disc.background, color: disc.color }}
-            >
-              {story.jerseyNumber ?? lastNameOf(story.playerName)[0]}
-            </span>
-            <span aria-hidden="true" className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate font-display text-[13px] leading-none font-extrabold tracking-[0.02em] text-text uppercase">{lastNameOf(story.playerName)}</span>
-              <span className="truncate text-[11px] leading-none font-medium text-text-muted">{story.lineLabel}</span>
+            <ChipDisc story={story} />
+            <span aria-hidden="true" className="truncate font-display text-[15px] leading-none font-extrabold tracking-[0.02em] text-text uppercase">
+              {story.lineLabel}
             </span>
             {story.pick && (
               <span
