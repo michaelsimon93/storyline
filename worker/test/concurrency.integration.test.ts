@@ -153,3 +153,33 @@ test("two simultaneous renames to the same name: the loser gets display_name_tak
   const { rows } = await db!.query(`select display_name from profiles where user_id in ('${U1}','${U2}') order by user_id`);
   assert.deepEqual(rows.map((r) => r.display_name), ["Contested", "Rename_Two"]);
 });
+
+test("two simultaneous daily claims: exactly one $10, the other gets already_claimed", { skip }, async () => {
+  // The guarantee is the ledger's unique index on (user_id, grant_date): claim_daily inserts and lets the index
+  // decide, so the second insert waits on the first's uncommitted row, then fails. Drop ledger_one_daily and this fails.
+  const U = "55555555-5555-5555-5555-555555555551";
+  await db!.query(`insert into auth.users (id) values ('${U}')`);
+  await asUser((c) => c.query(`select create_profile('Claim_Racer')`), undefined, U);
+  await db!.query(`update profiles set created_at = now() - interval '2 days' where user_id = '${U}'`); // not the sign-up day
+
+  const release = gate();
+  let aClaimed!: () => void;
+  const aDone = new Promise<void>((r) => (aClaimed = r));
+  const a = asUser(async (c) => { const r = await c.query(`select * from claim_daily()`); aClaimed(); return r; }, release.p, U);
+  await aDone;
+  const b = asUser((c) => c.query(`select * from claim_daily()`), undefined, U);
+  const settled = Promise.allSettled([a, b]);
+  const bBlocked = await waitForLockWait();
+  release.open();
+  const [ra, rb] = await settled;
+
+  assert.ok(bBlocked, "B should wait on A's uncommitted grant row (if not, the unique index is missing)");
+  assert.equal(ra.status, "fulfilled");
+  assert.equal(rb.status, "rejected", "the second claim must not also pay");
+  assert.match(String((rb as PromiseRejectedResult).reason), /already_claimed/);
+  const { rows: [r] } = await db!.query(`
+    select (select count(*)::int from ledger_entries where user_id = '${U}' and type = 'daily_grant') grants,
+           (select count(*)::int from events where user_id = '${U}' and event = 'grant_claimed') logged,
+           (select balance_cents from wallet_balances where user_id = '${U}') balance`);
+  assert.deepEqual(r, { grants: 1, logged: 1, balance: 11000 });
+});

@@ -168,7 +168,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 |---|---|
 | Starting balance | **$100** on first visit |
 | Pick size | **$5 fixed** (user-chosen amounts in v2/v3) |
-| Daily claim | **$10** (`daily_grant_cents`), once per storyline day, any time that day. Opens at the day rollover (03:00 ET by default) and expires at the next one. Unclaimed claims don't carry over. |
+| Daily claim | **$10** (`daily_grant_cents`), once per storyline day, any time that day. Opens at the day rollover (03:00 ET by default) and expires at the next one. Unclaimed claims don't carry over. Not on the storyline day the user signed up: they already have the full $100 (Michael, Dec 9). `claim_daily()` pays it; `claim_status()` tells the UI. |
 | Out of funds | User can browse but can't pick until they have ≥ $5. The daily claim is the way back in. |
 
 **Payout math (Kalshi-style):** a $5 pick at ask price *p* buys 5/*p* contracts. Each contract pays $1 if it wins. Shown before a pick as "$5 pick · YES pays $8.62 · NO pays $11.90" (`docs/design.md` §4).
@@ -195,6 +195,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 **Acceptance criteria**
 - [ ] A new ID gets exactly one `signup_grant`.
 - [ ] The daily claim can be collected only once per storyline day, and an unclaimed one can't be collected after the next rollover.
+- [ ] The daily claim can't be collected on the storyline day the user signed up; the first one opens at the next rollover.
 - [ ] The "Collect $10" prompt is visible and obvious while a grant is claimable.
 - [ ] A pick and its `pick_stake` entry are written in a single transaction. A pick never exists without its stake, and vice versa.
 - [ ] The balance can never go below $0.
