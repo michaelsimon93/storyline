@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatBalance, formatMoney, formatPct, payoutCents } from "@/lib/money";
 import { tipoffLabel } from "@/lib/deck";
 import { cn } from "@/lib/utils";
@@ -208,10 +209,6 @@ function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
     case "final-no-pick":
       return <PickButtons yesCents={null} noCents={null} mode="dimmed" showPrices={false} />;
   }
-}
-
-function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("rounded-control bg-surface-2", className)} />;
 }
 
 const FRAME = "relative h-[488px] w-[300px] shrink-0 overflow-hidden rounded-card shadow-card";

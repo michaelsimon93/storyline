@@ -1,15 +1,7 @@
-import { ComingSoon } from "@/components/ComingSoon";
-import { loadProfile } from "@/lib/load-profile";
+import { LeadersComingSoon } from "@/components/LeadersComingSoon";
 
-// Why: a server component so the user's name is in the line on first paint. loadProfile() is cached per request,
-// so this reuses the layout's query (STO-161). The layout shows the name screen when there's no profile.
-export default async function LeaderboardPage() {
-  const profile = await loadProfile();
-  if (!profile) return null;
-  return (
-    <ComingSoon
-      title="Leaderboard"
-      line={`Don't worry, ${profile.displayName} will be on it. Keep making picks: your stats count from day one.`}
-    />
-  );
+// Why (STO-216): no data load here. The name comes from the layout's profile through ProfileProvider, so the tab
+// costs no database calls and its prefetched loading state (loading.tsx) is the finished screen.
+export default function LeaderboardPage() {
+  return <LeadersComingSoon />;
 }

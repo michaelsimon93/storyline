@@ -58,6 +58,22 @@ function cardProps(c: DeckCard, ctx: { stakeCents: number; balanceCents: number 
   }
 }
 
+// Where the deck was when you left the tab, for today only (STO-216). Module memory, not storage: it lives as long as
+// the page does, so tab switches keep your place, while a reload, a new day or a new device starts at card 1. A server
+// render never sees it, so the first paint and hydration always agree.
+let lastSlot: { day: string; slot: number } | null = null;
+
+/** The slot to open on: where this day's deck was left, or 0. Clamped, since a refreshed deck can have fewer cards. */
+export function resumeSlot(day: string, cardCount: number): number {
+  if (!lastSlot || lastSlot.day !== day) return 0;
+  return Math.min(lastSlot.slot, cardCount); // cardCount is the end card's slot
+}
+
+/** Test hook: forget the remembered place. */
+export function forgetSlot() {
+  lastSlot = null;
+}
+
 export function StoryDeck({ deck }: { deck: LoadedDeck }) {
   const { day, stakeCents } = deck;
   const router = useRouter();
@@ -152,8 +168,10 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
     [router, wallet, stakeCents],
   );
 
-  const [viewportRef, api] = useEmblaCarousel({ loop: true, align: "center" });
-  const [active, setActive] = React.useState(0);
+  // Start where this tab left off today (STO-216): read once at mount so the carousel opens on that card.
+  const [startSlot] = React.useState(() => resumeSlot(day, cards.length));
+  const [viewportRef, api] = useEmblaCarousel({ loop: true, align: "center", startIndex: startSlot });
+  const [active, setActive] = React.useState(startSlot);
   const { seen, markSeen } = useSeen(day);
   const endIndex = cards.length;
 
@@ -166,8 +184,9 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
     if (!api) return;
     const i = api.selectedScrollSnap();
     setActive(i);
+    lastSlot = { day, slot: i };
     if (i < cards.length) markSeen(cards[i].id);
-  }, [api, cards, markSeen]);
+  }, [api, cards, markSeen, day]);
 
   React.useEffect(() => {
     if (!api) return;
@@ -178,10 +197,10 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
     };
   }, [api, onSelect]);
 
-  // Before Embla is ready (server render, first paint) card 1 is the active card.
+  // Before Embla is ready (server render, first paint) the start card is the active card.
   React.useEffect(() => {
-    if (cards.length) markSeen(cards[0].id);
-  }, [cards, markSeen]);
+    if (startSlot < cards.length) markSeen(cards[startSlot].id);
+  }, [cards, markSeen, startSlot]);
 
   const unseen = cards.map((c, i) => ({ c, i })).filter(({ c }) => !seen.has(c.id));
 
@@ -201,7 +220,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
     >
       <p role="status" data-testid="pick-announcement" className="sr-only">{announcement}</p>
       <div ref={viewportRef} className="overflow-hidden pt-4 pb-1">
-        <div className={cn("flex", !api && "ml-[calc(50%-156px)]")}>
+        <div className="flex" style={api ? undefined : { marginLeft: `calc(50% - ${156 + startSlot * 312}px)` }}>
           {[...cards.map((card) => ({ card })), { card: null }].map((slot, i) => (
             <div
               key={slot.card?.id ?? "end"}

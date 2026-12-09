@@ -2,7 +2,7 @@ import * as React from "react";
 import { act, render as rtlRender, screen, within, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BalanceProvider, useBalance } from "@/components/BalanceProvider";
-import { StoryDeck } from "@/components/storyline/StoryDeck";
+import { StoryDeck, forgetSlot } from "@/components/storyline/StoryDeck";
 import { cardView, type CardFacts, type DeckCard } from "@/lib/deck";
 import type { LoadedDeck } from "@/lib/load-deck";
 import { STORY } from "@/app/dev/components/sample-data";
@@ -46,7 +46,8 @@ const embla = vi.hoisted(() => {
   };
   return api;
 });
-vi.mock("embla-carousel-react", () => ({ default: () => [() => {}, embla] }));
+const emblaOptions = vi.hoisted(() => ({ last: null as null | { startIndex?: number } }));
+vi.mock("embla-carousel-react", () => ({ default: (opts: { startIndex?: number }) => { emblaOptions.last = opts; return [() => {}, embla]; } }));
 
 // Every deck lives under the layout's BalanceProvider; `Balance` shows what the header chip would.
 function Balance() { return <output data-testid="balance">{useBalance()!.balanceCents}</output>; }
@@ -69,6 +70,7 @@ const deck = (n = 3): LoadedDeck => ({
 
 beforeEach(() => {
   localStorage.clear();
+  forgetSlot();
   embla.selected = 0;
   push.mockClear(); refresh.mockClear();
   rt.filter = null; rt.onUpdate = null; rt.onStatus = null; rt.channels = 0; rt.removed = 0; rt.rpc.mockReset();
@@ -249,6 +251,28 @@ describe("StoryDeck", () => {
     const ticker = screen.getByTestId("story-ticker");
     expect(within(ticker).getByRole("button", { name: "1, 1+ PTS, skipped" })).toBeInTheDocument();
     expect(within(ticker).getByRole("button", { name: "2, 2+ PTS, picked YES" })).toBeInTheDocument();
+  });
+
+  it("coming back to the Stories tab opens on the card you left, for today only (STO-216)", () => {
+    const first = render(<StoryDeck deck={deck(5)} />);
+    expect(emblaOptions.last?.startIndex).toBe(0);
+    act(() => embla.scrollTo(3));
+    first.unmount();
+    embla.selected = 3; // Embla honors startIndex; the fake just reports it
+    render(<StoryDeck deck={deck(5)} />);
+    expect(emblaOptions.last?.startIndex).toBe(3);
+    expect(screen.getByRole("group", { name: "4 of 5" })).not.toHaveAttribute("inert");
+  });
+
+  it("a new day, or a deck that shrank, doesn't open past the right place", () => {
+    const first = render(<StoryDeck deck={deck(5)} />);
+    act(() => embla.scrollTo(4));
+    first.unmount();
+    const shorter = render(<StoryDeck deck={deck(2)} />);
+    expect(emblaOptions.last?.startIndex).toBe(2); // the end card of a 2-card deck
+    shorter.unmount();
+    render(<StoryDeck deck={{ ...deck(5), day: "2026-12-08" }} />);
+    expect(emblaOptions.last?.startIndex).toBe(0);
   });
 
   it("arrow keys move the carousel the right way", () => {
