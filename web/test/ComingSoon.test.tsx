@@ -1,17 +1,16 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
-
-const loadProfile = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/load-profile", () => ({ loadProfile }));
-
+import { expect, it } from "vitest";
+import { ProfileProvider } from "@/components/ProfileProvider";
 import LeaderboardPage from "@/app/(app)/leaderboard/page";
 import { screenTitle } from "@/lib/tabs";
 
-beforeEach(() => loadProfile.mockReset());
-
-it("shows the coming-soon headline under the header's title, with the user's name and a way back to Stories", async () => {
-  loadProfile.mockResolvedValue({ displayName: "SwishFan482", balanceCents: 10000, createdAt: "2026-11-14T00:00:00Z" });
-  render(await LeaderboardPage());
+it("shows the coming-soon headline under the header's title, with the user's name and a way back to Stories", () => {
+  // The name comes from the layout's profile (STO-216), so the page itself loads nothing.
+  render(
+    <ProfileProvider displayName="SwishFan482">
+      <LeaderboardPage />
+    </ProfileProvider>,
+  );
   // The header owns the <h1> (STO-172); the headline is the §5 fixed string "[Feature] coming soon".
   expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   expect(screen.getByRole("heading", { level: 2, name: `${screenTitle("/leaderboard")} coming soon` })).toBeInTheDocument();
@@ -21,7 +20,7 @@ it("shows the coming-soon headline under the header's title, with the user's nam
   expect(screen.getByRole("link", { name: "Open today's stories" })).toHaveAttribute("href", "/");
 });
 
-it("renders nothing for someone without a profile, so the layout's name screen is all that shows", async () => {
-  loadProfile.mockResolvedValue(null);
-  expect(await LeaderboardPage()).toBeNull();
+it("renders nothing outside the app layout, so the name screen is all that shows", () => {
+  const { container } = render(<LeaderboardPage />);
+  expect(container).toBeEmptyDOMElement();
 });

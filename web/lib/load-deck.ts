@@ -40,10 +40,12 @@ export async function loadDeck(): Promise<LoadedDeck> {
     return r.data as T;
   };
 
-  const [day, teams, config] = await Promise.all([
+  // The balance read joins the first batch (STO-216): it's cached per request, so it's usually the page's own read.
+  const [day, teams, config, profile] = await Promise.all([
     db.rpc("storyline_today"),
     db.from("teams").select(COLUMNS.teams),
     db.from("app_config").select("key, value").in("key", ["pick_stake_cents", "max_price_age_seconds"]),
+    loadProfile(),
   ]);
   const today = must(day, "storyline_today") as unknown as string;
   const settings = new Map(must(config, "app_config").map((r) => [r.key, Number(r.value)]));
@@ -52,8 +54,7 @@ export async function loadDeck(): Promise<LoadedDeck> {
   // No defaults in code (ADR-018): a missing setting is a broken deploy, so fail loudly.
   if (stakeCents === undefined || maxPriceAgeSeconds === undefined) throw new Error("app_config: pick_stake_cents or max_price_age_seconds is not readable");
 
-  // Cached per request (STO-161), so this is the layout's read, not a second one.
-  const balanceCents = (await loadProfile())?.balanceCents ?? 0;
+  const balanceCents = profile?.balanceCents ?? 0;
 
   const feed = must(
     await db.from("card_feed").select(COLUMNS.card_feed).eq("slate_date", today).eq("placement", "core").order("sort_key"),

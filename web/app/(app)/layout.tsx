@@ -1,4 +1,5 @@
 import { BalanceProvider } from "@/components/BalanceProvider";
+import { ProfileProvider } from "@/components/ProfileProvider";
 import { AppHeader } from "@/components/AppHeader";
 import { TabBar } from "@/components/TabBar";
 import { WelcomeScreen } from "@/components/storyline/WelcomeScreen";
@@ -9,9 +10,11 @@ import { loadRecord } from "@/lib/record";
 import { createProfileAction } from "../actions";
 
 // Why: the server decides gate or app from the cookie session, so there is no flash of cards before the
-// name screen (STO-35). The dev catalog lives outside this group and needs no user.
+// name screen (STO-35). The dev catalog lives outside this group and needs no user. ProfileProvider hands the name to
+// screens that need nothing else (Leaders, STO-216). The date and record load alongside the profile, not after it:
+// both fail soft, so starting them for someone on the name screen costs a read and risks nothing.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const profile = await loadProfile();
+  const [profile, day, record] = await Promise.all([loadProfile(), loadStorylineDay(), loadRecord()]);
   if (!profile) {
     return (
       <main className="mx-auto max-w-[390px] px-6 pt-[env(safe-area-inset-top)]">
@@ -19,20 +22,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </main>
     );
   }
-  const [day, record] = await Promise.all([loadStorylineDay(), loadRecord()]);
   return (
-    <BalanceProvider serverCents={profile.balanceCents}>
-      <main className="mx-auto max-w-[390px] px-6 pt-[env(safe-area-inset-top)] pb-28">
-        <AppHeader
-          name={profile.displayName}
-          balanceCents={profile.balanceCents}
-          since={profile.createdAt}
-          record={record}
-          day={day}
-        />
-        {children}
-      </main>
-      <TabBar />
-    </BalanceProvider>
+    <ProfileProvider displayName={profile.displayName}>
+      <BalanceProvider serverCents={profile.balanceCents}>
+        <main className="mx-auto max-w-[390px] px-6 pt-[env(safe-area-inset-top)] pb-28">
+          <AppHeader
+            name={profile.displayName}
+            balanceCents={profile.balanceCents}
+            since={profile.createdAt}
+            record={record}
+            day={day}
+          />
+          {children}
+        </main>
+        <TabBar />
+      </BalanceProvider>
+    </ProfileProvider>
   );
 }
