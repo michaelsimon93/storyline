@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { MessageIcon, MessageScreen } from "@/components/storyline/MessageScreen";
 
 // Why: empty states replace the carousel and never show an error or a blank screen (design.md §3). Three
 // situations, each with its own words. Layout follows the canvas board "Storylines running late" (STO-196): an icon
 // tile, headline and line centered between the header and the tab bar, like the Leaders coming-soon screen.
 // The canvas draws a gold clock; gold is reserved (§2), so the icon is neutral. No copy names a publish time: the
 // schedule moves (STO-194), and the waiting state shows until STO-18 picks a state by time. No claim box here: the
-// claim lives in the header (§6, STO-22). min-h centers it between header and tab bar; see ComingSoon for the 12rem.
+// claim lives in the header (§6, STO-22). The frame is shared with My Picks and Leaders (MessageScreen).
 export type EmptyStateVariant = "waiting" | "running-late" | "no-games";
 
 const COPY: Record<EmptyStateVariant, { headline: string; line: string; openPicks?: boolean }> = {
@@ -22,7 +22,7 @@ const COPY: Record<EmptyStateVariant, { headline: string; line: string; openPick
 
 function Icon({ variant }: { variant: EmptyStateVariant }) {
   return (
-    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <MessageIcon>
       {variant === "no-games" ? (
         <>
           <rect x="3" y="5" width="18" height="16" rx="2" />
@@ -36,7 +36,7 @@ function Icon({ variant }: { variant: EmptyStateVariant }) {
           <path d="M12 7v5l3 2" />
         </>
       )}
-    </svg>
+    </MessageIcon>
   );
 }
 
@@ -52,20 +52,19 @@ export function EmptyState({
 }) {
   const { headline, line, openPicks } = COPY[variant];
   return (
-    <section
+    <MessageScreen
       data-variant={variant}
-      className={cn("flex min-h-[calc(100dvh-12rem)] flex-col items-center justify-center gap-5 px-4 text-center", className)}
-    >
-      <div aria-hidden="true" className="flex size-[88px] items-center justify-center rounded-card border border-border bg-surface-2 text-text-2">
-        <Icon variant={variant} />
-      </div>
-      <h2 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-text">{headline}</h2>
-      <p className="max-w-[290px] text-sm leading-normal text-text-3">{(variant === "waiting" && slateLine) || line}</p>
-      {openPicks && (
-        <Link href="/picks" className={buttonVariants({ variant: "secondary" })}>
-          See my open picks
-        </Link>
-      )}
-    </section>
+      className={className}
+      icon={<Icon variant={variant} />}
+      headline={headline}
+      line={(variant === "waiting" && slateLine) || line}
+      action={
+        openPicks && (
+          <Link href="/picks" className={buttonVariants({ variant: "secondary" })}>
+            See my open picks
+          </Link>
+        )
+      }
+    />
   );
 }
