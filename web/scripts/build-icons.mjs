@@ -1,10 +1,12 @@
 // Builds the app icons from the brand book (STO-229, design.md §2): the favicon (app/icon.svg), the
 // apple-touch-icon (app/apple-icon.png, also what iMessage shows for a link with no og:image) and the PWA icons.
-// Run from web/ after changing the mark or a color: node scripts/build-icons.mjs
+// Run after changing the mark or a color: npm run icons (from web/)
 // Why a script: hand-made PNGs drift from the brand (the STO-15 placeholder bolt outlived the Dec 8 book).
 // Colors come from app/tokens.css, so this file holds no hex. sharp ships with Next, so no extra dependency.
 import { readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
+
+process.chdir(new URL("..", import.meta.url).pathname); // paths below are relative to web/, wherever this runs from
 
 const tokens = readFileSync("app/tokens.css", "utf8");
 const token = (name) => {
@@ -33,7 +35,8 @@ function iconSvg({ scale, radius = 0 }) {
 }
 
 // Home screen and share icons: iOS and Android round the corners themselves. 56% keeps the whole book inside
-// the maskable safe zone (a circle 80% wide), so one drawing serves every size.
+// the maskable safe zone (a circle 80% wide), so one drawing serves every size. The margin is under 1px once the
+// stroke is counted: raising the scale or the stroke clips the book on Android.
 const full = Buffer.from(iconSvg({ scale: 0.56 }));
 // The favicon is seen at 16-32px, so the book fills more of it and the tile rounds its own corners.
 writeFileSync("app/icon.svg", iconSvg({ scale: 0.72, radius: 112 }));
