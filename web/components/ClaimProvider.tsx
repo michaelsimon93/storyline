@@ -21,6 +21,10 @@ export interface Claim {
   open: () => void;
   /** Collects right away (the Out of funds card's button, and the modal's Collect). */
   collect: () => Promise<void>;
+  /** Right after a collect, the balance before it: the header pill rolls up from here (STO-224). */
+  rollFromCents?: number;
+  /** The pill calls this when the roll has landed. */
+  endRoll: () => void;
 }
 const Ctx = React.createContext<Claim | null>(null);
 
@@ -40,6 +44,10 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
   }
   const [isOpen, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  const [rollFrom, setRollFrom] = React.useState<number>();
+  // A collect used to say "$10 added" in a toast, which sat over the ticker and tab bar on iPhone. The pill's roll
+  // shows it now (STO-224); this hidden status still says it to screen readers, once.
+  const [announce, setAnnounce] = React.useState("");
   const autoOpened = React.useRef(false);
   // Shown and dismissed events pair up: only the automatic showing is logged, so only its dismissal is too.
   const autoShowing = React.useRef(false);
@@ -68,8 +76,11 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
     setStatus({ ...status, claimable: false });
     setOpen(false);
     if (r.kind === "collected") {
-      balance?.adjust(r.amountCents);
-      toast(`${formatBalance(r.amountCents)} added`);
+      if (balance) {
+        setRollFrom(balance.balanceCents);
+        balance.adjust(r.amountCents);
+      }
+      setAnnounce(`${formatBalance(r.amountCents)} added`);
     }
     router.refresh(); // brings the ledger's balance and today's status; "gone" means another tab or device got there first
   }, [status, busy, balance, router]);
@@ -77,14 +88,25 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
   const value = React.useMemo<Claim | null>(
     () =>
       status
-        ? { available: status.claimable, amountCents: status.amountCents, busy, open: () => { autoShowing.current = false; setOpen(true); }, collect }
+        ? {
+            available: status.claimable,
+            amountCents: status.amountCents,
+            busy,
+            open: () => { autoShowing.current = false; setOpen(true); },
+            collect,
+            rollFromCents: rollFrom,
+            endRoll: () => setRollFrom(undefined),
+          }
         : null,
-    [status, busy, collect],
+    [status, busy, collect, rollFrom],
   );
 
   return (
     <Ctx.Provider value={value}>
       {children}
+      <span role="status" className="sr-only">
+        {announce}
+      </span>
       {status && (
         <ClaimModal
           open={isOpen && status.claimable}
