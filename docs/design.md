@@ -15,7 +15,7 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 - **Must not look like** a sportsbook or DFS app (no odds ladders, no "lock it in", no real-money cues), or a stock-trading app. It feels like a prediction market: YES/NO, % prices, a payout line.
 - **Principles:** story first, line second. Fewer, better (a set you can finish). The market is the source of truth. A community, not just a product.
 - **Voice:** a group chat with betting buddies, or a friend at the bar. Casual but informative, a little shit-talking, hype for players. Not AI-sounding. Copy rules are in §5.
-- **Surfaces:** foil for cards (style A, "modern foil"), glass for navigation and sheets (tab bar, half sheet, profile sheet).
+- **Surfaces:** foil for cards (style A, "modern foil"), glass for sheets (half sheet, profile sheet), liquid glass for the tab bar (STO-230).
 
 ---
 
@@ -57,7 +57,10 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 | `--reward-glow` / `--reward-shade` / `--shadow-reward-coin` | #3A2F0E / #B9831A / gold halo | The claim modal's top light and its $10 coin (STO-22) |
 | `--reward-deep` | #3A3320 | End card foil (gradient ends) and icon-tile edge, Wrap up chip |
 | `--divider-idle` | #3A3F4D | The YES/NO divider when idle |
-| `--glass-bg` / `--glass-border` / `--glass-blur` | rgba(21,24,33,.72) / rgba(255,255,255,.10) / 20px | Glass surfaces: tab bar, half sheet, profile sheet |
+| `--glass-bg` / `--glass-border` / `--glass-blur` | rgba(21,24,33,.72) / rgba(255,255,255,.10) / 20px | Glass surfaces: half sheet, profile sheet |
+| `--liquid-bg` / `--liquid-blur` / `--liquid-saturate` | rgba(21,24,33,.30) / 10px / 200% | Liquid glass: the tab bar (STO-230) |
+| `--liquid-rim` / `--liquid-shine` | white gradient rim, .55 top-left to .04 mid to .30 bottom-right / inset top highlight | The tab bar's light-catching edge |
+| `--liquid-lens` / `--liquid-lens-shine` | rgba(255,255,255,.15) / inset top highlight | The current tab's lens |
 | `--scrim` | rgba(4,5,8,.72) (.62 for a sheet over the list) | Behind modals and sheets |
 | `--sheen` | linear-gradient(115deg, transparent 32%, rgba(255,255,255,.10) 46%, rgba(255,255,255,.03) 54%, transparent 68%) | Overlay on every card. Shifts with device tilt in the app |
 | `--win` | #7BD88F | Won |
@@ -116,7 +119,9 @@ From the STO-58 brand review (canvas above). Rationale for card style and imager
 
 ### Glass
 
-Glass surfaces (tab bar, half sheet, profile sheet) use `--glass-bg`, `--glass-border` and a `--glass-blur` backdrop blur, with `--scrim` behind sheets.
+Glass surfaces (half sheet, profile sheet) use `--glass-bg`, `--glass-border` and a `--glass-blur` backdrop blur, with `--scrim` behind sheets.
+
+**Liquid glass** (Michael, Dec 10, STO-230: "more like Apple's liquid glass") is the tab bar only. A thin tint (`--liquid-bg`) over a short, saturated blur lets what scrolls under the bar show through as color, not shapes. A 1px gradient rim (`--liquid-rim`) catches light on the top-left and bottom-right, with a soft inner highlight on top (`--liquid-shine`). The current tab sits in a clear lens (`--liquid-lens`). Sheets keep the heavier glass: they hold text to read, so they need the darker tint. Under `prefers-reduced-transparency` the bar's fill is solid `--surface` with no blur; the rim and inner highlight stay, since they're edges, not see-through (Safari doesn't report that setting yet; Chrome does). Real refraction (bending what's underneath) is left out: it needs an SVG backdrop filter that Safari doesn't support.
 
 ### Motion
 
@@ -124,8 +129,9 @@ Glass surfaces (tab bar, half sheet, profile sheet) use `--glass-bg`, `--glass-b
 |---|---|---|
 | `--motion-fast` | 150ms | Button press, fades |
 | `--motion-base` | 200ms | Card swipe, scaling the peeking cards, state changes |
-| `--motion-sheet` | 250ms | Modal and sheet open and close |
+| `--motion-sheet` | 250ms | Modal and sheet open and close; the tab bar lens sliding to the new tab (with `--ease-lens`, a slight overshoot) |
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | All of the above |
+| `--ease-lens` | `cubic-bezier(0.3, 1.35, 0.5, 1)` | The tab bar lens: settles with a slight overshoot (STO-230) |
 | `--motion-pulse` | 2400ms | One breath of the claim pill's glow |
 | `--motion-roll` | 700ms | One reel of the balance roll after the daily claim (STO-224) |
 | `--motion-roll-stagger` | 120ms | Extra time for each reel to the right, so they stop left to right |
@@ -279,7 +285,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
 - **First open:** the welcome and name screen comes before any cards (STO-35).
 - **Header:** one row. The screen title on the left (26px, 800); on Stories, a date line above it (12px, 600, uppercase, 0.12em tracking, muted) showing the storyline day from the database (`storyline_today()`), e.g. "SAT, NOV 14". The storyline day and the calendar day match because the stories are for that day's games. On the right, a balance pill and an avatar, 8px apart, both 48px tall (the avatar's tap area clears §7's 44px). The balance pill (22px, display font) is sized to the amount and is not a live region; it reads "Balance $X". It's not tappable, except while the daily claim is ready (see Daily claim below). The avatar is a glass ring (`--surface-2`, `--border`) around a 36px neutral disc (`--surface-raised`, text `--text`; gold stays reserved, §2) holding the first two characters of the name, uppercased. It opens the profile sheet, which shows the full name; its label is "{name}. Your profile". The sheet is read-only (STO-207; it replaced STO-184's edit-name sheet): names are permanent for now. It hugs its content: the drag handle, then the name as plain text (26px, 800, the dialog's title; no "Your name" title, no field, no hint); a row of stat tiles: Balance, Record (settled won–lost, voids left out, the same count as My Picks), and Playing since (the profile's created date in ET, e.g. "Nov 14"); and the note "Your picks and balance live in this browser. Clearing it or switching phones starts you over." No close button and no Save name: it closes by tapping the scrim, swiping down or Escape. A tile whose data can't be loaded is left out. The name itself is not shown in the header, so a long name can't crowd the title or stretch the pill.
 - **No Cards / List row (STO-185):** the card sits right under the header. The "Cards | List" switch and the "N of 10 picked" count were cut because on a phone (iPhone Safari with its toolbars, about 683px tall) they pushed the card under the tab bar. When the list view ships after v1, its way in comes back with it.
-- **Tab bar:** a floating glass pill, not a full-width bar: an 18px icon beside a label for each of the three tabs, the current one on `--surface-raised` with a gold icon. Icons: Stories an open book (Lucide `book-open`, the brand mark's book; Michael, Dec 10, STO-227, over the old speech bubble), Picks a receipt with a dollar sign (Lucide `receipt`; Michael, Dec 10, STO-226, over the old check), Leaders bars. The icon paths live once in `web/lib/tabs.ts`.
+- **Tab bar:** a floating liquid-glass pill (§2 Glass), not a full-width bar: an 18px icon beside a label for each of the three tabs, all three the same width. The current tab sits in a clear glass lens with a gold icon and `--text` label; the others are `--text-2` (brighter than `--text-muted`, since the thinner glass lets color through). Switching tabs slides the lens across (§2 Motion); under reduced motion it moves at once. Icons: Stories an open book (Lucide `book-open`, the brand mark's book; Michael, Dec 10, STO-227, over the old speech bubble), Picks a receipt with a dollar sign (Lucide `receipt`; Michael, Dec 10, STO-226, over the old check), Leaders bars. The icon paths live once in `web/lib/tabs.ts`.
 - **Width:** the app is one centered 390px column on any window; the card carousel shows its neighbors as a ~33px peek.
 - **Daily claim (STO-22):** once per storyline day (03:00 ET rollover), any time that day, never on the storyline day the user signed up (they start with the full $100; Michael, Dec 9). The rules live in `claim_status()` and `claim_daily()`; the app does no time math.
   - **Modal:** on the first visit to Stories of the storyline day while the claim is available, a modal opens over the Stories screen: a gold $10 coin, "Your daily $10", one line of copy, "Collect $10" and "Not now". It follows the canvas DailyClaim modal (Michael, Dec 9): a `--reward-glow` light from the top edge fading to `--surface` by 62%, and a 96px coin shaded from `--reward-light` through `--reward` to `--reward-shade`, with a 4px `--reward-light` edge, the 38px amount and the `--shadow-reward-coin` halo. The coin's halo is still (only the balance pill's glow loops, §2). It shows at most once per day across devices (`claim_modal_shown` in the events log, not browser storage). Escape, the scrim and "Not now" all count as Not now (`claim_modal_dismissed`).

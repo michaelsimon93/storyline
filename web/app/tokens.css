@@ -55,6 +55,21 @@
   --glass-bg: rgba(21, 24, 33, 0.72);
   --glass-border: rgba(255, 255, 255, 0.1);
   --glass-blur: 20px;
+  /* Liquid glass: the tab bar only. A thinner tint and a saturated blur let what's under it show through, a light
+     rim catches the top-left and bottom-right edges, and the current tab sits in a clear lens. */
+  --liquid-bg: rgba(21, 24, 33, 0.3);
+  --liquid-blur: 10px;
+  --liquid-saturate: 200%;
+  --liquid-rim: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.55),
+    rgba(255, 255, 255, 0.08) 35%,
+    rgba(255, 255, 255, 0.04) 65%,
+    rgba(255, 255, 255, 0.3)
+  );
+  --liquid-shine: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -8px 16px rgba(255, 255, 255, 0.03);
+  --liquid-lens: rgba(255, 255, 255, 0.15);
+  --liquid-lens-shine: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
   --scrim: rgba(4, 5, 8, 0.72);
   --sheen: linear-gradient(
     115deg,
@@ -91,6 +106,8 @@
   --motion-base: 200ms;
   --motion-sheet: 250ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* The tab bar lens settles with a slight overshoot, like a drop of glass (STO-230). */
+  --ease-lens: cubic-bezier(0.3, 1.35, 0.5, 1);
   --toast-duration: 2600ms;
   --motion-pulse: 2400ms; /* one breath of the claim pill's glow, in and out */
   /* The balance rolling up after the daily claim (STO-224): one reel's spin, the extra time each reel to its right
@@ -142,6 +159,7 @@
   --color-error: var(--error);
   --color-glass: var(--glass-bg);
   --color-glass-border: var(--glass-border);
+  --color-liquid-lens: var(--liquid-lens);
   --color-scrim: var(--scrim);
   --color-ring: var(--ring);
   --color-transparent: transparent;
@@ -157,6 +175,7 @@
   --shadow-card: var(--shadow-card);
   --shadow-modal: var(--shadow-modal);
   --shadow-pill: var(--shadow-pill);
+  --shadow-liquid-lens: var(--liquid-lens-shine);
   --shadow-reward-glow: var(--shadow-reward-glow);
   --shadow-reward-coin: var(--shadow-reward-coin);
 
@@ -182,7 +201,31 @@
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+/* Liquid glass (STO-230): the rim is a 1px gradient ring drawn by masking ::before down to its padding box. Under
+   prefers-reduced-transparency it falls back to the solid raised surface (Safari doesn't report that setting yet). */
+@utility liquid-glass {
+  position: relative;
+  background: var(--liquid-bg);
+  backdrop-filter: blur(var(--liquid-blur)) saturate(var(--liquid-saturate));
+  box-shadow: var(--liquid-shine), var(--shadow-pill);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: var(--liquid-rim);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    -webkit-mask-composite: xor;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
 }
 
 @utility sheen {

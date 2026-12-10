@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TabBar } from "@/components/TabBar";
+import { TabBar, TabBarView } from "@/components/TabBar";
 import { TAB_ICONS, isActiveTab, screenTitle } from "@/lib/tabs";
 
 const pathname = vi.hoisted(() => ({ value: "/" }));
@@ -34,6 +34,22 @@ describe("TabBar", () => {
     render(<TabBar />);
     expect(screen.getByRole("link", { name: "Picks" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Stories" })).not.toHaveAttribute("aria-current");
+  });
+});
+
+describe("TabBarView lens (STO-230)", () => {
+  it.each([
+    ["/", 0],
+    ["/picks", 1],
+    ["/leaderboard", 2],
+  ])("slides the lens under the current tab (%s)", (path, index) => {
+    const { getByTestId } = render(<TabBarView pathname={path} />);
+    expect(getByTestId("tab-lens").style.transform).toBe(`translateX(calc(${index} * (100% + var(--tab-gap))))`);
+  });
+
+  it("draws no lens off the tabs, so no tab looks current", () => {
+    const { queryByTestId } = render(<TabBarView pathname="/dev/components" />);
+    expect(queryByTestId("tab-lens")).toBeNull();
   });
 });
 
