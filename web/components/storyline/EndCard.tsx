@@ -54,7 +54,7 @@ function Frame({ variant, className, icon, title, sub, children }: {
       data-variant={variant}
       aria-label="End of today's storylines"
       className={cn(
-        "relative h-[488px] w-[300px] shrink-0 overflow-hidden rounded-card p-[7px] shadow-card",
+        "relative h-(--card-h) w-[300px] shrink-0 overflow-hidden rounded-card p-[7px] shadow-card",
         "bg-[linear-gradient(135deg,var(--reward-deep)_0%,var(--reward)_50%,var(--reward-deep)_100%)]",
         className,
       )}

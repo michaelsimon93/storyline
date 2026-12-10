@@ -26,3 +26,22 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Story card height (STO-223, a height-only slice of STO-186). The card used to be a fixed 488px under a top-anchored
+   header while the tab bar is pinned to the bottom, so a taller viewport (Safari's floating bar vs Chrome iOS) put all
+   its extra height between the ticker and the tab bar. Now the card takes the space between them: 100dvh less the safe
+   areas; above the card, 76.5px (header padding 12, title row 48.5, carousel 16); below it, 54px (carousel 4, the 44px
+   ticker strip, a 6px top-up so the chips end 12px above the tab bar, design.md §2's default gap) and the 58px tab bar
+   pill with its bottom padding. The extra height lands in the card's spacer above the pick buttons. Min 488px keeps
+   short phones as they were; past 560px the card starts to look hollow, so it stops there. Change the TabBar or
+   AppHeader height and this calc must follow. Only the Stories carousel sets it, so other screens keep the 488px default. */
+:root {
+  --card-h: 488px;
+}
+.story-carousel {
+  --card-h: clamp(
+    488px,
+    calc(100dvh - env(safe-area-inset-top) - 76.5px - 54px - 58px - max(12px, env(safe-area-inset-bottom))),
+    560px
+  );
+}
