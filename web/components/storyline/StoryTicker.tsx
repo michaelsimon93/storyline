@@ -111,7 +111,7 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
           return (
             <button key="wrap-up" {...common} aria-label="Wrap up" className={cn(common.className, "justify-center bg-reward-deep", current ? "border-reward" : "border-reward-border")}>
               {/* the end card's stacked-cards icon, so the chip reads as that slot (the open book is the brand mark) */}
-              <svg aria-hidden="true" width="14" height="14" style={{ width: "calc(var(--chip-h) * 0.44)", height: "calc(var(--chip-h) * 0.44)" }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-reward">
+              <svg aria-hidden="true" style={{ width: "calc(var(--chip-h) * 0.44)", height: "calc(var(--chip-h) * 0.44)" }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-reward">
                 <rect x="4" y="3" width="13" height="18" rx="2" />
                 <path d="M20 6v13a2 2 0 0 1-2 2" />
               </svg>
