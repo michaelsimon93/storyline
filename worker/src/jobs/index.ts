@@ -22,6 +22,7 @@ import { runSettlement, JOB as SETTLE_JOB } from "./settle.js";
 import { runPublish, JOB as PUBLISH_JOB } from "./publish.js";
 import { runGameStatus, JOB as GAME_STATUS_JOB } from "./gameStatus.js";
 import { postPublish } from "../lib/publishText.js";
+import { runPickFeed, JOB as PICK_FEED_JOB, type PostPicks } from "./pickFeed.js";
 import type { CurationRequest } from "../sources/curate.js";
 import type { BlurbRequest } from "../sources/claudeBlurbs.js";
 import type { Curator } from "../sources/types.js";
@@ -208,9 +209,14 @@ export function settleJob(alert: Alert, feed: TestFeed, date?: string): Job {
   };
 }
 
+/** The Discord pick feed (STO-57): post new picks to the picks channel. By hand: `npm run job -- pick_feed`. */
+export function pickFeedJob(post: PostPicks | null, alert?: Alert): Job {
+  return { name: PICK_FEED_JOB, run: (db) => runPickFeed(db, post, alert) };
+}
+
 /** Jobs that run only when asked (`npm run job -- <name>`), not on a schedule. */
-export function onDemandJobs(feed: TestFeed, alert: Alert): Job[] {
-  return [ingestWatchJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed), gameStatusJob()];
+export function onDemandJobs(feed: TestFeed, alert: Alert, picks: PostPicks | null = null): Job[] {
+  return [ingestWatchJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed), gameStatusJob(), pickFeedJob(picks, alert)];
 }
 
 export function scheduledJobs(config: Config, feed: TestFeed, alert: Alert): Scheduled[] {
@@ -226,8 +232,8 @@ export function gameStatusJob(date?: string): Job {
   return { name: GAME_STATUS_JOB, run: (db) => runGameStatus(db, { date }) };
 }
 
-/** The X search, story, curate, publish, settlement and game-status steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
-export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert): Promise<Scheduled[]> {
+/** The X search, story, curate, publish, settlement, game-status and pick-feed steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
+export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert, picks: PostPicks | null = null): Promise<Scheduled[]> {
   return loadOptionalSchedules(db, alert, [
     { key: "ingest_watch_schedule_et", job: ingestWatchJob(alert) },
     { key: "context_x_schedule_et", job: contextXJob(alert, feed) },
@@ -236,5 +242,6 @@ export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert): Pro
     { key: "publish_schedule_et", job: publishJob(alert, feed) },
     { key: "settlement_schedule_et", job: settleJob(alert, feed) },
     { key: "game_status_schedule_et", job: gameStatusJob() },
+    { key: "pick_feed_schedule_et", job: pickFeedJob(picks, alert) },
   ]);
 }
