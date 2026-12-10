@@ -7,6 +7,7 @@ import { connect } from "./lib/db.js";
 import { loadConfig } from "./lib/config.js";
 import { webhookAlert } from "./lib/alert.js";
 import { testFeed } from "./lib/testFeed.js";
+import { picksWebhook } from "./lib/notify.js";
 import { alertText } from "./lib/alertText.js";
 import { waitForSchema } from "./lib/schema.js";
 import { ingestJob, scheduledJobs, optionalScheduledJobs, onDemandJobs } from "./jobs/index.js";
@@ -15,6 +16,7 @@ import { runJob, startScheduler, type RunOutcome } from "./scheduler.js";
 const [command, arg] = process.argv.slice(2);
 const alert = webhookAlert();
 const feed = testFeed();
+const picks = picksWebhook();
 
 /** One-off commands exit non-zero unless the job actually ran and succeeded. */
 function report(outcome: RunOutcome) {
@@ -30,7 +32,7 @@ async function main() {
   switch (command) {
     case "run": {
       const config = await loadConfig(db);
-      const scheduler = startScheduler(db, [...scheduledJobs(config, feed, alert), ...await optionalScheduledJobs(db, feed, alert)], alert);
+      const scheduler = startScheduler(db, [...scheduledJobs(config, feed, alert), ...await optionalScheduledJobs(db, feed, alert, picks)], alert);
       for (const { job, next } of scheduler.nextRuns()) {
         console.log(`scheduled ${job}: next run ${next?.toISOString() ?? "never"}`);
       }
@@ -51,7 +53,7 @@ async function main() {
     }
     case "job": {
       const config = await loadConfig(db);
-      const job = [...scheduledJobs(config, feed, alert).map((s) => s.job), ...onDemandJobs(feed, alert)].find((j) => j.name === arg);
+      const job = [...scheduledJobs(config, feed, alert).map((s) => s.job), ...onDemandJobs(feed, alert, picks)].find((j) => j.name === arg);
       if (!job) throw new Error(`Unknown job: ${arg}`);
       report(await runJob(db, job, alert));
       break;
