@@ -10,15 +10,15 @@ import { lastNameOf, teamInk } from "./PlayerArt";
 // Why (STO-147): a strip of mini story chips under the cards shows where you are and lets you jump. It is not a
 // second carousel: every chip's position comes from the active card's index, so the strip can't drift out of sync
 // with the cards, including across the loop (last story → Wrap up → #1). The chip at distance d from the active
-// slot sits d × STEP from the center, measured the short way round the loop. Only chips that slide between two
+// slot sits d × --chip-step from the center, measured the short way round the loop. Only chips that slide between two
 // on-screen spots animate. A chip that wraps from one end of the loop to the other jumps instead of sliding across
 // the strip; that matters on a short day (5 slots or fewer), where every chip is near the center.
 // Compact for v1 (Michael, Dec 8: "sneak it in"): the card has to keep fitting above the tab bar (STO-185), so the
-// chips are 32px tall, not the canvas's 48px, and a ::before stretches each button's tap area to 44px. They show only
+// chips are 32px tall on a short screen, and a ::before stretches each button's tap area to 44px. On a taller screen
+// they grow toward the canvas's size, with the gaps around them (STO-223). Sizes come from CSS variables in globals.css
+// (--chip-h, --chip-w, --chip-step, --gap-above), so the card, chips and gaps share the space in one place. They show only
 // the headshot and the line (Michael, Dec 8): the name is already on the card above, and it stays in each chip's
 // accessible label. Below 684px of viewport height there is no room at all, so the strip hides (design.md §3).
-const CHIP_W = 100;
-const STEP = 108;
 /** Chips further than this from the center are off screen on every phone, so they don't take focus. */
 const VISIBLE = 2;
 
@@ -56,8 +56,8 @@ function ChipDisc({ story }: { story: TickerStory }) {
     <span
       aria-hidden="true"
       data-kind={showImage ? "headshot" : "number"}
-      className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-pill border-2 font-display text-[11px] leading-none font-extrabold"
-      style={{ background: showImage ? fill.background : ring.background, color: ring.color, borderColor: ring.background }}
+      className="grid shrink-0 place-items-center overflow-hidden rounded-pill border-2 font-display text-[11px] leading-none font-extrabold"
+      style={{ width: "calc(var(--chip-h) - 4px)", height: "calc(var(--chip-h) - 4px)", background: showImage ? fill.background : ring.background, color: ring.color, borderColor: ring.background }}
     >
       {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -80,7 +80,9 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
     <nav
       aria-label="Storylines"
       data-testid="story-ticker"
-      className="relative h-11 overflow-hidden [mask-image:linear-gradient(90deg,transparent_0,black_9%,black_91%,transparent_100%)] [@media(max-height:683px)]:hidden"
+      // 6px of padding above and below the chips keeps the Y/N badge inside; the carousel above already adds 4px.
+      style={{ height: "calc(var(--chip-h) + 12px)", marginTop: "calc(var(--gap-above) - 10px)" }}
+      className="relative overflow-hidden [mask-image:linear-gradient(90deg,transparent_0,black_9%,black_91%,transparent_100%)] [@media(max-height:683px)]:hidden"
     >
       {Array.from({ length: n }, (_, slot) => {
         const d = loopOffset(slot, active, n);
@@ -96,10 +98,10 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
           "aria-current": current ? ("true" as const) : undefined,
           "data-offset": d,
           "data-wrapped": wrapped || undefined,
-          style: { transform: `translateX(${d * STEP}px)`, width: CHIP_W, left: `calc(50% - ${CHIP_W / 2}px)` },
+          style: { transform: `translateX(calc(${d} * var(--chip-step)))`, width: "var(--chip-w)", height: "var(--chip-h)", left: "calc(50% - var(--chip-w) / 2)" },
           className: cn(
-            "absolute top-1.5 flex h-8 items-center gap-2 rounded-control border pr-2.5 pl-0.5 text-left",
-            // the tap area: 44px tall, reaching 6px into the gaps above and below the chip
+            "absolute top-1.5 flex items-center gap-2 rounded-control border pr-2.5 pl-0.5 text-left",
+            // the tap area: at least 44px tall, reaching 6px into the gaps above and below the chip
             "before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']",
             wrapped ? "transition-none" : "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
             current && "shadow-card",
@@ -109,11 +111,11 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
           return (
             <button key="wrap-up" {...common} aria-label="Wrap up" className={cn(common.className, "justify-center bg-reward-deep", current ? "border-reward" : "border-reward-border")}>
               {/* the end card's stacked-cards icon, so the chip reads as that slot (the open book is the brand mark) */}
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-reward">
+              <svg aria-hidden="true" style={{ width: "calc(var(--chip-h) * 0.44)", height: "calc(var(--chip-h) * 0.44)" }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-reward">
                 <rect x="4" y="3" width="13" height="18" rx="2" />
                 <path d="M20 6v13a2 2 0 0 1-2 2" />
               </svg>
-              <span className="text-xs font-bold whitespace-nowrap text-text">Wrap up</span>
+              <span className="font-bold whitespace-nowrap text-text" style={{ fontSize: "calc(var(--chip-h) * 0.375)" }}>Wrap up</span>
             </button>
           );
         }
@@ -135,7 +137,7 @@ export function StoryTicker({ stories, active, onSelect }: { stories: TickerStor
             style={{ ...common.style, backgroundImage: `linear-gradient(110deg, ${glow} 0%, var(--surface) 60%, ${glowEnd} 100%)` }}
           >
             <ChipDisc story={story} />
-            <span aria-hidden="true" className="truncate font-display text-[15px] leading-none font-extrabold tracking-[0.02em] text-text uppercase">
+            <span aria-hidden="true" style={{ fontSize: "calc(var(--chip-h) * 0.47)" }} className="truncate font-display leading-none font-extrabold tracking-[0.02em] text-text uppercase">
               {story.lineLabel}
             </span>
             {story.pick && (

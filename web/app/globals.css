@@ -26,3 +26,41 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Stories sizing (STO-223; a slice of STO-186). The card used to be a fixed 488px under a top-anchored header while the
+   tab bar is pinned to the bottom, so a taller viewport (Safari's floating bar vs Chrome iOS) put all its extra height
+   between the ticker and the tab bar. Now that extra height is shared out, so the card doesn't fill with dead space:
+   - Baseline: the viewport (less safe areas) fits header 76.5px (padding 12, title row 48.5, carousel 16), the 488px
+     card, 10px, the 32px chips, 12px, and the tab bar (58px pill plus its bottom padding). --ticker-extra is the rest.
+   - A quarter of it grows the chips (up to 40 × 125px, toward the canvas's 140 × 48), an eighth each widens the gaps
+     above and below them (up to 16 and 20px), and the card takes the rest, from 488px up to 520px. Nothing inside the
+     card scales: its extra height is empty space above the pick buttons, so the cap keeps that small.
+   - Past the cap, the leftover (--card-slack) is split above the card and below the ticker, so the stack stays centered.
+   Short phones (no extra) keep today's layout. Change the TabBar or AppHeader height and these numbers must follow.
+   Only the Stories carousel and its loading skeleton set these; other screens get the :root defaults. */
+:root {
+  --card-h: 488px;
+  --chip-h: 32px;
+  --chip-w: 100px;
+  --chip-step: 108px;
+  --gap-above: 10px;
+  --gap-below: 12px;
+}
+.story-card-size {
+  --ticker-extra: max(
+    0px,
+    calc(100dvh - env(safe-area-inset-top) - max(12px, env(safe-area-inset-bottom)) - 676.5px)
+  );
+  --chip-h: min(calc(32px + var(--ticker-extra) * 0.25), 40px);
+  --chip-w: calc(var(--chip-h) * 3.125);
+  --chip-step: calc(var(--chip-w) + 8px);
+  --gap-above: min(calc(10px + var(--ticker-extra) * 0.125), 16px);
+  --gap-below: min(calc(12px + var(--ticker-extra) * 0.125), 20px);
+  --card-room: calc(
+    100dvh - env(safe-area-inset-top) - 76.5px - var(--gap-above) - var(--chip-h) - var(--gap-below) - 58px -
+      max(12px, env(safe-area-inset-bottom))
+  );
+  --card-h: clamp(488px, var(--card-room), 520px);
+  --card-slack: max(0px, calc(var(--card-room) - 520px));
+  margin-top: calc(var(--card-slack) / 2);
+}
