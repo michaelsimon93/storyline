@@ -47,6 +47,7 @@ beforeEach(async () => {
   alerts = [];
   await db.query(`delete from signal_sightings; delete from signals; delete from pipeline_runs; delete from x_accounts;
     update feature_flags set enabled = true where key in ('context_x', 'context_x_report_only');
+    update feature_flags set enabled = false where key = 'x_follower_filter';
     update app_config set value = '25' where key = 'x_max_posts_per_run';`);
 });
 afterEach(() => restore());
@@ -370,4 +371,35 @@ test("an unreadable open answer doesn't lose the stories the approved-accounts s
   const r = await run();
   assert.ok(r.status === "ok");
   assert.deepEqual((await signals()).map((s) => s.evidence.handle), ["shams"]);
+});
+
+// ---------------------------------------------------------------- the follower line (STO-222)
+
+const followersAnswer = (posts: [handle: string, id: string, followers: number | null][]) => {
+  const st = story("Detroit Pistons", "team", posts.map(([h, id]) => [h, id, `Cade is out ${id}`]));
+  return { stories: [{ ...st, posts: st.posts.map((p, i) => ({ ...p, author_followers: posts[i]![2] })) }] };
+};
+
+test("follower counts are stored and dated; a run with no count keeps the last known one", { skip }, async () => {
+  let n = grok(xaiResponse(followersAnswer([["big", "1", 90000], ["unknown", "2", null]]))); restore = n.restore;
+  await run(); restore();
+  n = grok(xaiResponse(followersAnswer([["big", "3", null]]))); restore = n.restore;
+  const r = await run();
+  assert.ok(r.status === "ok");
+  assert.deepEqual(r.summary.accounts.map((a) => [a.handle, a.followers]), [["big", 90000]], "the report shows the stored count");
+  const rows = await q(`select handle, followers, followers_seen_at is not null as dated from x_accounts order by handle`);
+  assert.deepEqual(rows.map((a) => [a.handle, a.followers, a.dated]), [["big", 90000, true], ["unknown", null, false]]);
+});
+
+test("follower filter on: only unapproved accounts at or over the line store signals; approved ones are exempt", { skip }, async () => {
+  await live();
+  await db!.query(`update feature_flags set enabled = true where key = 'x_follower_filter';
+    insert into x_accounts (handle, status, followers, followers_seen_at) values ('shams', 'approved', 10, now()), ('known', 'unreviewed', 20000, now())`);
+  const answer = followersAnswer([["big", "1", 90000], ["small", "2", 40], ["unknown", "3", null], ["known", "4", null], ["shams", "5", null]]);
+  const n = installFetch((u) => (u.hostname === "api.x.ai" ? json(xaiResponse(answer)) : undefined)); restore = n.restore;
+  const r = await run();
+  assert.ok(r.status === "ok");
+  assert.deepEqual(r.summary.followerFilter, { on: true, minFollowers: 5000 });
+  assert.deepEqual([...new Set((await signals()).map((x) => x.evidence.handle))].sort(), ["big", "known", "shams"]);
+  assert.deepEqual((await q(`select handle from x_accounts order by handle`)).map((a) => a.handle), ["big", "known", "shams", "small", "unknown"], "filtered accounts are still recorded");
 });

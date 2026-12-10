@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fixture } from "./helpers/mockFetch.js";
 import { story } from "./helpers/xai.js";
-import { parsePost, parseStories, resolveSubject, buildX, storiesPrompt, handlesPrompt, type XSlateRef } from "../src/domain/xStories.js";
+import { parsePost, parseStories, resolveSubject, buildX, storiesPrompt, handlesPrompt, STORIES_SCHEMA, type XSlateRef } from "../src/domain/xStories.js";
 import { askGrok, XAI_MAX_ALLOWED_HANDLES } from "../src/sources/grok.js";
 
 // Tonight's slate as the recorded answer needs it: Pistons-Celtics, Mavericks-Nuggets. Ids are made up.
@@ -239,4 +239,37 @@ test("the client refuses 0 or more than xAI's 10 handles before spending anythin
     for (const h of [[], Array.from({ length: XAI_MAX_ALLOWED_HANDLES + 1 }, (_, i) => `h${i}`)]) await assert.rejects(askGrok(opts, { ...call, allowedHandles: h }), /1 to 10 handles/);
     assert.equal(n.calls.length, 0);
   } finally { n.restore(); }
+});
+
+// ---------------------------------------------------------------- the follower line (STO-222)
+
+/** A story whose posts carry Grok's follower counts. */
+const withFollowers = (posts: [handle: string, id: string, followers: unknown][]) => {
+  const st = story("Detroit Pistons", "team", posts.map(([h, id]) => [h, id, `post ${id}`]));
+  return { stories: [{ ...st, posts: st.posts.map((p, i) => ({ ...p, author_followers: posts[i]![2] })) }] };
+};
+
+test("a follower count is kept only when it is a whole, non-negative number; anything else is unknown", () => {
+  const f = (v: unknown) => parsePost({ url: "https://x.com/a/status/1", handle: "@a", excerpt: "x", author_followers: v })!.followers;
+  assert.equal(f(12000), 12000); assert.equal(f(0), 0);
+  for (const bad of [null, undefined, -5, 1.5, "12k", 3_000_000_000, Number.MAX_VALUE]) assert.equal(f(bad), null, String(bad));
+  const posts = (STORIES_SCHEMA.properties.stories.items.properties.posts.items) as { required: readonly string[] };
+  assert.ok(posts.required.includes("author_followers"), "strict mode needs every field required");
+});
+
+test("the account list carries the first follower count Grok gave for it", () => {
+  const b = buildX({ ...base, answer: withFollowers([["a", "1", null], ["a", "2", 8000], ["b", "3", 300]]) });
+  assert.deepEqual(b.accounts.map((x) => [x.handle, x.followers]), [["a", 8000], ["b", 300]]);
+});
+
+test("filter off: every post stores a signal whatever its follower count", () => {
+  const b = buildX({ ...base, answer: withFollowers([["big", "1", 90000], ["small", "2", 40], ["unknown", "3", null]]) });
+  assert.equal(b.signals.length, 3);
+});
+
+test("filter on: unapproved posts under the line or with no count store no signal; approved accounts are exempt; earlier counts fill a gap", () => {
+  const answer = withFollowers([["big", "1", 90000], ["edge", "2", 5000], ["small", "3", 40], ["unknown", "4", null], ["known", "5", null], ["shams", "6", 12]]);
+  const b = buildX({ ...base, answer, approved: new Set(["shams"]), minFollowers: 5000, knownFollowers: new Map([["known", 20000], ["small", 99999]]) });
+  assert.deepEqual(b.signals.map((x) => x.evidence.handle).sort(), ["big", "edge", "known", "shams"], "this run's count beats a stored one (small)");
+  assert.equal(b.accounts.length, 6, "every account is still recorded, so its count is kept and it can be reviewed");
 });

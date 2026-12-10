@@ -19,11 +19,16 @@ export const STORIES_SCHEMA = {
     properties: {
       subject: { type: "string" }, kind: { type: "string", enum: ["player", "team", "game"] },
       why_care: { type: "string" }, chatter: { type: "string", enum: [...CHATTER] }, chatter_basis: { type: "string" },
-      posts: { type: "array", items: { type: "object", additionalProperties: false, required: ["url", "handle", "excerpt"],
-        properties: { url: { type: "string" }, handle: { type: "string" }, excerpt: { type: "string" } } } },
+      posts: { type: "array", items: { type: "object", additionalProperties: false, required: ["url", "handle", "excerpt", "author_followers"],
+        properties: { url: { type: "string" }, handle: { type: "string" }, excerpt: { type: "string" },
+          // STO-222: Grok's word for the author's follower count. xAI documents anyOf as enforced; a nullable type array is not documented.
+          author_followers: { anyOf: [{ type: "integer", minimum: 0 }, { type: "null" }] } } } },
     },
   } } },
 } as const;
+
+/** STO-222: the follower count is asked for, never guessed. Null when Grok didn't see the author's profile. */
+const FOLLOWERS_RULE = "- author_followers: the post author's current X follower count as a whole number, from their profile. Use null if you did not see it; never estimate.";
 
 /** Tonight's games by team name, for the prompt and for matching. */
 export interface XSlateRef {
@@ -42,6 +47,7 @@ export function storiesPrompt(ref: XSlateRef, maxStories: number): string {
     `Return up to ${maxStories} stories, about tonight's games only. Rules:`,
     "- One subject per story: one player's full name, one team's name, or one game written \"Away vs Home\". Never two players in one story.",
     "- Every story needs at least one supporting post. For each post give its exact x.com URL, the account handle, and a short excerpt copied from the post. Do not include a claim you cannot point to a post for.",
+    FOLLOWERS_RULE,
     "- why_care: one sentence on what people are saying, only what the posts say. No numbers or facts that are not in a post.",
     "- chatter: low, medium or high, and chatter_basis says how you judged it (post count, engagement).",
   ].join("\n");
@@ -62,6 +68,7 @@ export function handlesPrompt(ref: XSlateRef, handles: readonly string[], maxSto
     `Return up to ${maxStories} stories, about tonight's games only. Rules:`,
     "- One subject per story: one player's full name, one team's name, or one game written \"Away vs Home\". Never two players in one story.",
     "- Every story needs at least one supporting post. For each post give its exact x.com URL, the account handle, and a short excerpt copied from the post. Do not include a claim you cannot point to a post for.",
+    FOLLOWERS_RULE,
     "- why_care: one sentence on what the posts say. No numbers or facts that are not in a post.",
     "- chatter: low, medium or high, and chatter_basis says how you judged it.",
     "- If none of these accounts posted about tonight's games, return an empty list.",
@@ -71,13 +78,16 @@ export function handlesPrompt(ref: XSlateRef, handles: readonly string[], maxSto
 // ---------------------------------------------------------------- parsing
 
 /** `claimedHandle` is what Grok wrote beside the URL; it is only compared with the URL's handle, never used as the author. */
-export interface XPost { url: string; handle: string; statusId: string; excerpt: string; claimedHandle: string | null }
+export interface XPost { url: string; handle: string; statusId: string; excerpt: string; claimedHandle: string | null;
+  /** Grok's word for the author's follower count (STO-222, unverified); null when it gave none or gave something that isn't a count. */
+  followers: number | null }
 export interface XStory { subject: string; kind: "player" | "team" | "game"; whyCare: string; chatter: Chatter; chatterBasis: string; posts: XPost[] }
 
 export interface Dropped { story: string; reason: string }
 
 const POST_URL = /^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})(?:[/?#].*)?$/u;
 const MAX_EXCERPT = 280;
+const MAX_FOLLOWERS = 2_147_483_647;   // x_accounts.followers is an integer
 
 /** A post is real only if its URL is an X status URL. Handle and canonical URL come from the URL itself. */
 export function parsePost(p: unknown): XPost | null {
@@ -90,7 +100,10 @@ export function parsePost(p: unknown): XPost | null {
   const handle = m[1]!.toLowerCase();
   if (handle === "i") return null;   // x.com/i/status/<id> is X's author-less link, not an account
   const claimed = typeof (p as { handle?: unknown }).handle === "string" ? (p as { handle: string }).handle.trim().replace(/^@/u, "").toLowerCase() : null;
-  return { handle, statusId: m[2]!, url: `https://x.com/${m[1]}/status/${m[2]}`, excerpt, claimedHandle: claimed };
+  const f = (p as { author_followers?: unknown }).author_followers;
+  // The column is a 32-bit integer; no real account is near that, so a bigger number is junk, not a count to store (and crash on).
+  const followers = typeof f === "number" && Number.isInteger(f) && f >= 0 && f <= MAX_FOLLOWERS ? f : null;
+  return { handle, statusId: m[2]!, url: `https://x.com/${m[1]}/status/${m[2]}`, excerpt, claimedHandle: claimed, followers };
 }
 
 /** Grok's answer → stories. A malformed answer is an error to report; a story with no valid post is dropped and listed. */
@@ -154,7 +167,12 @@ export function resolveSubject(s: Pick<XStory, "subject" | "kind">, ref: XSlateR
 
 // ---------------------------------------------------------------- the run's result
 
-export interface AccountPull { handle: string; storiesCiting: number; sampleUrl: string; sampleExcerpt: string }
+export interface AccountPull { handle: string; storiesCiting: number; sampleUrl: string; sampleExcerpt: string;
+  /** The first follower count Grok gave for this account this run (STO-222); null if it gave none. */
+  followers: number | null }
+
+/** STO-222: an unapproved account's posts count only at or over the line. Unknown counts don't count; approved accounts are exempt. */
+export const underFollowerLine = (followers: number | null, minFollowers: number) => followers === null || followers < minFollowers;
 
 export interface XBuild {
   signals: SignalDraft[];
@@ -170,7 +188,11 @@ export interface XBuild {
  * account named, so a blurb that cites it can only say what that account said. Reported, never silent: every dropped story and every
  * post past the cap is counted.
  */
-export function buildX(a: { answer: unknown; ref: XSlateRef; approved: ReadonlySet<string>; observedAt: string; maxStories: number; maxPosts: number; citedIds?: ReadonlySet<string> }): XBuild {
+export function buildX(a: { answer: unknown; ref: XSlateRef; approved: ReadonlySet<string>; observedAt: string; maxStories: number; maxPosts: number; citedIds?: ReadonlySet<string>;
+  /** STO-222: when set (the x_follower_filter flag is on), a post from an unapproved account under this many followers, or with no count, stores no signal. */
+  minFollowers?: number | null;
+  /** Counts stored from earlier runs, used when this run's answer gives none for a post. */
+  knownFollowers?: ReadonlyMap<string, number> }): XBuild {
   const { stories, dropped } = parseStories(a.answer, a.maxStories, a.citedIds);
   // X ignores the handle in a status URL, so the handle is only Grok's word. When Grok contradicts itself (its two author fields
   // differ, or one post is credited to two accounts in the answer), it doesn't know who wrote the post: no account is trusted for it.
@@ -191,6 +213,7 @@ export function buildX(a: { answer: unknown; ref: XSlateRef; approved: ReadonlyS
     if (posts.length === 0) { dropped.push({ story: s.subject, reason: "post cap reached" }); continue; }
     postsKept += posts.length;
     for (const p of posts) {
+      if (a.minFollowers != null && !a.approved.has(p.handle) && underFollowerLine(p.followers ?? a.knownFollowers?.get(p.handle) ?? null, a.minFollowers)) continue;
       const key = `x:${p.statusId}`;
       signals.set(`${r.subject.kind}:${r.subject.id}|${key}`, {
         kind: "story", subject: r.subject, key,
@@ -202,7 +225,8 @@ export function buildX(a: { answer: unknown; ref: XSlateRef; approved: ReadonlyS
     for (const h of new Set(posts.map((p) => p.handle))) {
       const first = posts.find((p) => p.handle === h)!;
       const cur = accounts.get(h);
-      accounts.set(h, { handle: h, storiesCiting: (cur?.storiesCiting ?? 0) + 1, sampleUrl: cur?.sampleUrl ?? first.url, sampleExcerpt: cur?.sampleExcerpt ?? first.excerpt });
+      const followers = cur?.followers ?? posts.find((p) => p.handle === h && p.followers !== null)?.followers ?? null;
+      accounts.set(h, { handle: h, storiesCiting: (cur?.storiesCiting ?? 0) + 1, sampleUrl: cur?.sampleUrl ?? first.url, sampleExcerpt: cur?.sampleExcerpt ?? first.excerpt, followers });
     }
     kept.push({ subject: s.subject, kind: s.kind, whyCare: s.whyCare, chatter: s.chatter, chatterBasis: s.chatterBasis, posts: posts.length, handles: [...new Set(posts.map((p) => p.handle))] });
   }
