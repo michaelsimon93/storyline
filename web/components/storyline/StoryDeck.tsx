@@ -216,7 +216,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
       aria-label="Today's storylines"
       ref={regionRef}
       tabIndex={0}
-      className="story-carousel -mx-6"
+      className="story-card-size -mx-6"
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.preventDefault(); // don't also scroll the page
         if (e.key === "ArrowLeft") api?.scrollPrev();

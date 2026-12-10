@@ -34,11 +34,11 @@ body {
    ticker strip, a 6px top-up so the chips end 12px above the tab bar, design.md §2's default gap) and the 58px tab bar
    pill with its bottom padding. The extra height lands in the card's spacer above the pick buttons. Min 488px keeps
    short phones as they were; past 560px the card starts to look hollow, so it stops there. Change the TabBar or
-   AppHeader height and this calc must follow. Only the Stories carousel sets it, so other screens keep the 488px default. */
+   AppHeader height and this calc must follow. Only the Stories carousel and its loading skeleton set it; other screens keep 488px. */
 :root {
   --card-h: 488px;
 }
-.story-carousel {
+.story-card-size {
   --card-h: clamp(
     488px,
     calc(100dvh - env(safe-area-inset-top) - 76.5px - 54px - 58px - max(12px, env(safe-area-inset-bottom))),
