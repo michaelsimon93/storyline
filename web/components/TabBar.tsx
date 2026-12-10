@@ -3,16 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { TABS, isActiveTab } from "@/lib/tabs";
+import { TAB_ICONS, TABS, isActiveTab } from "@/lib/tabs";
 
 // Why (STO-171): a floating glass pill (design.md §2 Glass, §2 Radius) with an icon beside each label; the current tab sits on a
 // raised surface with a gold icon, and aria-current says it to screen readers too (never color alone, §7).
-const ICONS: Record<string, string> = {
-  "/": "M4 5h16v11H8l-4 4V5z", // speech bubble: the stories
-  "/picks": "M5 12l4 4 10-10", // check: your picks
-  "/leaderboard": "M6 20V10m6 10V4m6 16v-7", // bars
-};
-
 export function TabBar() {
   const pathname = usePathname();
   return (
@@ -31,7 +25,9 @@ export function TabBar() {
                 )}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={active ? "text-reward" : undefined}>
-                  <path d={ICONS[href]} />
+                  {TAB_ICONS[href].map((d) => (
+                    <path key={d} d={d} />
+                  ))}
                 </svg>
                 {label}
               </Link>
