@@ -51,7 +51,7 @@ export function MessageScreen({
 /** The shared 40px stroke icon frame (24 viewBox), so every tile's icon has the same weight. */
 export function MessageIcon({ children }: { children: React.ReactNode }) {
   return (
-    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       {children}
     </svg>
   );

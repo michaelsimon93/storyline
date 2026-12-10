@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TabBar } from "@/components/TabBar";
-import { isActiveTab, screenTitle } from "@/lib/tabs";
+import { TAB_ICONS, isActiveTab, screenTitle } from "@/lib/tabs";
 
 const pathname = vi.hoisted(() => ({ value: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
@@ -21,6 +21,12 @@ describe("TabBar", () => {
   it("gives every tab an icon, so the pill is not text alone", () => {
     const { container } = render(<TabBar />);
     expect(container.querySelectorAll("a svg[aria-hidden='true']")).toHaveLength(3);
+  });
+
+  it("draws the Picks tab with the shared receipt icon (STO-226)", () => {
+    render(<TabBar />);
+    const paths = [...screen.getByRole("link", { name: "Picks" }).querySelectorAll("path")].map((p) => p.getAttribute("d"));
+    expect(paths).toEqual([...TAB_ICONS["/picks"]]);
   });
 
   it("marks only the current tab", () => {
