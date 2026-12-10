@@ -38,9 +38,13 @@ describe("TabBar", () => {
 });
 
 describe("TabBarView lens (STO-230)", () => {
-  it("slides the lens under the current tab", () => {
-    const { getByTestId } = render(<TabBarView pathname="/leaderboard" />);
-    expect(getByTestId("tab-lens").style.transform).toBe("translateX(calc(200% + 8px))");
+  it.each([
+    ["/", 0],
+    ["/picks", 1],
+    ["/leaderboard", 2],
+  ])("slides the lens under the current tab (%s)", (path, index) => {
+    const { getByTestId } = render(<TabBarView pathname={path} />);
+    expect(getByTestId("tab-lens").style.transform).toBe(`translateX(calc(${index} * (100% + var(--tab-gap))))`);
   });
 
   it("draws no lens off the tabs, so no tab looks current", () => {

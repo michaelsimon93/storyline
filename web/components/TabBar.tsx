@@ -1,5 +1,6 @@
 "use client";
 
+import type * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -8,8 +9,10 @@ import { TAB_ICONS, TABS, isActiveTab } from "@/lib/tabs";
 // Why (STO-171, STO-230): a floating liquid-glass pill (design.md §2 Glass) with an icon beside each label. The current
 // tab sits in a clear lens with a gold icon, and aria-current says it to screen readers too (never color alone, §7).
 // The tabs share one width so the lens can slide between them with a transform alone (no measuring); the bar lives in
-// the (app) layout, so it stays mounted across tab routes and the slide plays on every switch. The 7px padding keeps
+// the (app) layout, so it stays mounted across tab routes and the slide plays on every switch. --tab-pad and --tab-gap
+// drive the padding, the gap and the lens's size and step, so the lens can't drift off its tab. The 7px padding keeps
 // the bar 58px tall (the old 6px plus its 1px border), which the Stories sizing calc in globals.css assumes.
+const BAR_VARS = { "--tab-pad": "7px", "--tab-gap": "4px" } as React.CSSProperties;
 export function TabBar() {
   return <TabBarView pathname={usePathname()} />;
 }
@@ -18,16 +21,16 @@ export function TabBarView({ pathname }: { pathname: string }) {
   const current = TABS.findIndex((t) => isActiveTab(pathname, t.href));
   return (
     <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 flex justify-center pb-[max(12px,env(safe-area-inset-bottom))]">
-      <div className="liquid-glass pointer-events-auto rounded-pill p-[7px]">
+      <div className="liquid-glass pointer-events-auto rounded-pill p-(--tab-pad)" style={BAR_VARS}>
         {current >= 0 && (
           <span
             aria-hidden="true"
             data-testid="tab-lens"
-            className="absolute top-[7px] bottom-[7px] left-[7px] w-[calc((100%-22px)/3)] rounded-pill bg-liquid-lens shadow-liquid-lens transition-transform duration-(--motion-sheet) ease-(--ease-lens) motion-reduce:transition-none"
-            style={{ transform: `translateX(calc(${current} * (100% + 4px)))` }}
+            className="absolute top-(--tab-pad) bottom-(--tab-pad) left-(--tab-pad) w-[calc((100%-2*var(--tab-pad)-2*var(--tab-gap))/3)] rounded-pill bg-liquid-lens shadow-liquid-lens transition-transform duration-(--motion-sheet) ease-(--ease-lens) motion-reduce:transition-none"
+            style={{ transform: `translateX(calc(${current} * (100% + var(--tab-gap))))` }}
           />
         )}
-        <ul className="relative grid grid-cols-3 gap-1">
+        <ul className="relative grid grid-cols-3 gap-(--tab-gap)">
         {TABS.map(({ href, label }) => {
           const active = isActiveTab(pathname, href);
           return (
