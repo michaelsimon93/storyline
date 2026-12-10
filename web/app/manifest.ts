@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { BG_COLOR } from "@/lib/brand-colors";
 import { APP_DESCRIPTION } from "@/lib/copy";
 
-// Installable PWA (STO-15). Name and icons are placeholders for Michael to judge on the preview.
+// Installable PWA (STO-15). The icons are the brand book, written by scripts/build-icons.mjs (STO-229).
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Storyline",
