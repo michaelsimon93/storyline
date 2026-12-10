@@ -127,7 +127,7 @@ Glass surfaces (tab bar, half sheet, profile sheet) use `--glass-bg`, `--glass-b
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | All of the above |
 | `--motion-pulse` | 2400ms | One breath of the claim pill's glow |
 | `--motion-roll` | 700ms | One reel of the balance roll after the daily claim (STO-224) |
-| `--motion-roll-stagger` | 120ms | Extra time for each reel to the left, so they stop left to right |
+| `--motion-roll-stagger` | 120ms | Extra time for each reel to the right, so they stop left to right |
 | `--motion-roll-hold` | 500ms | The pill stays gold this long after the last reel lands |
 | `--ease-roll` | `cubic-bezier(0.15, 0.6, 0.2, 1)` | The reels: a fast spin that slows into the landing |
 | `--toast-duration` | 2600ms | Toasts (failed pick, failed collect) |

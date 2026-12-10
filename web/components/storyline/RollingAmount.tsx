@@ -18,6 +18,8 @@ function tokenMs(name: string): number {
 }
 
 const DIGIT = /\d/;
+// One digit's height. Inline rather than a Tailwind arbitrary value (design.md §2): it must follow the pill's font size.
+const EM = { height: "1em" } as const;
 
 interface Column {
   char: string;
@@ -40,21 +42,23 @@ export function rollColumns(fromCents: number, toCents: number): Column[] {
 }
 
 export function RollingAmount({ fromCents, toCents, onDone }: { fromCents: number; toCents: number; onDone: () => void }) {
-  const [state, setState] = React.useState<"still" | "ready" | "rolling">("still");
-  const [timing, setTiming] = React.useState({ roll: 0, stagger: 0 });
-  const done = React.useRef(onDone);
-  done.current = onDone;
   const columns = rollColumns(fromCents, toCents);
   const reels = columns.filter((c) => c.reel).length;
+  // Decided on the first render, so the reels paint at the old digits straight away and the new amount never flashes
+  // first. It only mounts in the browser, right after a collect, so window is there.
+  const [state, setState] = React.useState<"still" | "ready" | "rolling">(() =>
+    reels === 0 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "still" : "ready",
+  );
+  const [timing] = React.useState(() => ({ roll: tokenMs("--motion-roll"), stagger: tokenMs("--motion-roll-stagger") }));
+  const done = React.useRef(onDone);
+  done.current = onDone;
 
   React.useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || reels === 0) {
+    if (state === "still") {
       done.current();
       return;
     }
-    const t = { roll: tokenMs("--motion-roll"), stagger: tokenMs("--motion-roll-stagger") };
-    setTiming(t);
-    setState("ready");
+    const t = timing;
     // Two frames so the reels paint at the old digit before the transition to the new one starts.
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setState("rolling"))));
     const timer = setTimeout(() => done.current(), t.roll + t.stagger * (reels - 1) + tokenMs("--motion-roll-hold"));
@@ -75,7 +79,7 @@ export function RollingAmount({ fromCents, toCents, onDone }: { fromCents: numbe
         const last = col.reel.length - 1;
         return (
           // The invisible digit sets the width; the reel slides inside a 1em window.
-          <span key={i} className="relative inline-block h-[1em] overflow-hidden">
+          <span key={i} className="relative inline-block overflow-hidden" style={EM}>
             <span className="invisible">{col.char}</span>
             <span
               data-reel
@@ -88,7 +92,7 @@ export function RollingAmount({ fromCents, toCents, onDone }: { fromCents: numbe
               }}
             >
               {col.reel.map((d, k) => (
-                <span key={k} className="h-[1em]">
+                <span key={k} className="block" style={EM}>
                   {d}
                 </span>
               ))}

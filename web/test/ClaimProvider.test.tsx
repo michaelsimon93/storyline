@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppHeader } from "@/components/AppHeader";
 import { BalanceProvider } from "@/components/BalanceProvider";
 import { ClaimProvider, useClaim } from "@/components/ClaimProvider";
@@ -31,6 +31,8 @@ function mount(status: ClaimStatus | null, balance = 2000) {
     </BalanceProvider>,
   );
 }
+
+afterEach(() => document.documentElement.style.removeProperty("--motion-roll-hold"));
 
 beforeEach(() => {
   nav.path = "/";
@@ -99,13 +101,14 @@ describe("ClaimProvider: collecting", () => {
     mount(READY);
     await userEvent.click(screen.getByRole("button", { name: "Collect $10" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    document.documentElement.style.removeProperty("--motion-roll-hold");
     expect(pill().tagName).toBe("DIV");
     expect(screen.queryByText("card collect")).toBeNull();
     // No toast (it covered the tab bar on iPhone, STO-224): the pill rolls up while still gold, then goes plain...
     expect(toast).not.toHaveBeenCalled();
     expect(pill()).toHaveClass("shadow-reward-glow");
     expect(pill()).not.toHaveClass("animate-reward-pulse");
+    expect(pill().querySelector("[data-reel]")).not.toBeNull();
+    expect(pill().querySelector(".sr-only")).toHaveTextContent(/^Balance \$30$/); // the name while it rolls
     await waitFor(() => expect(pill()).not.toHaveClass("shadow-reward-glow"));
     expect(pill()).toHaveTextContent(/^Balance \$30$/);
     // ...and screen readers still hear it once.
