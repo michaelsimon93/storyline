@@ -22,7 +22,7 @@ export function pickLine(p: FeedPick): string {
     `${escapeMarkdown(p.title)} · ${money(p.stakeCents)} → balance ${money(p.balanceAfterCents)}`;
 }
 
-/** One message for a batch of picks. The batch size is capped in app_config, so this stays far under Discord's 2,000 characters. */
+/** One message for a batch of picks. pick_feed_max_per_post's max_value (10) keeps a worst-case batch under Discord's 2,000 characters (tested). */
 export function pickFeedText(picks: FeedPick[]): string {
   return picks.map(pickLine).join("\n");
 }

@@ -130,6 +130,23 @@ test("picks older than pick_feed_max_age_minutes are never posted (no backfill)"
   assert.deepEqual(d.sent, []);
 });
 
+// Attacks "balance after": a worker transaction (settlement paying an earlier pick) that starts before the pick but
+// commits after it gets a created_at earlier than the pick, so a created_at cut-off counts money the user didn't have yet.
+test("balance after ignores a payout committed after the pick by a transaction that started before it", { skip }, async () => {
+  const settle = await db!.connect();
+  try {
+    await settle.query("begin");
+    await settle.query("select now()");                                    // the settlement transaction's clock starts here
+    await pick(2, 2, "yes");                                               // Hooper_23: $100 - 3 x $5 = $85.00 right after this pick
+    await settle.query(`insert into ledger_entries (user_id, wallet_id, type, amount_cents, pick_id)
+      select user_id, wallet_id, 'pick_payout', 1000, id from picks where user_id = $1 and card_id = $2`, [USER(2), card(0)]);
+    await settle.query("commit");
+  } catch (e) { await settle.query("rollback").catch(() => {}); throw e; } finally { settle.release(); }
+  const d = discord();
+  assert.deepEqual(await runPickFeed(db!, d), { status: "ok", posted: 1 });
+  assert.match(d.sent[0]!, /Player 2: 22\+ points · \$5\.00 → balance \$85\.00$/);
+});
+
 test("app users can't read or write the feed's table", { skip }, async () => {
   await assert.rejects(asUser(1, `select * from pick_feed_posts`), /permission denied/);
   await assert.rejects(asUser(1, `insert into pick_feed_posts (pick_id) select id from picks limit 1`), /permission denied/);

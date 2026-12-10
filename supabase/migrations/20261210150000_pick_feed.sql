@@ -14,8 +14,8 @@ revoke all on pick_feed_posts from anon, authenticated;
 insert into app_config (key, value, value_type, min_value, max_value, is_public, description) values
   ('pick_feed_schedule_et', '"* * * * *"', 'string', null, null, false,
    'When the Discord pick feed checks for new picks (cron, ET). Runs with nothing to post write no pipeline_runs row'),
-  ('pick_feed_max_per_post', '10', 'int', 1, 20, false,
-   'The most picks in one Discord message. More waiting picks go out on the next run, which keeps a burst well under Discord''s webhook rate limit'),
+  ('pick_feed_max_per_post', '10', 'int', 1, 10, false,
+   'The most picks in one Discord message. More waiting picks go out on the next run, which keeps a burst well under Discord''s webhook rate limit. Max 10: ten worst-case lines fit Discord''s 2,000 characters'),
   ('pick_feed_max_age_minutes', '60', 'int', 1, 1440, false,
    'Picks older than this are never posted: no backfill when the feed is first switched on, and a long Discord outage does not replay hours of picks');
 

@@ -33,9 +33,13 @@ async function pending(db: Db): Promise<(FeedPick & { id: string })[]> {
   const { rows } = await db.query<{ id: string; display_name: string; title: string; side: "yes" | "no";
     price_cents: number; stake_cents: number; balance_after_cents: string }>(
     `select p.id, pr.display_name, m.title, p.side::text as side, p.price_cents, p.stake_cents,
-            -- place_pick writes the pick and its stake in one transaction, so they share created_at.
+            -- Everything in the wallet up to and including this pick's stake row. Cut by ledger id, not created_at:
+            -- created_at is when a transaction started, so a payout from a settlement that began before the pick but wrote
+            -- after it would count. A credit-funded pick has no stake row; it falls back to created_at.
             (select coalesce(sum(le.amount_cents), 0) from ledger_entries le
-              where le.wallet_id = p.wallet_id and le.created_at <= p.created_at) as balance_after_cents
+              where le.wallet_id = p.wallet_id
+                and coalesce(le.id <= (select max(s.id) from ledger_entries s where s.pick_id = p.id and s.type = 'pick_stake'),
+                             le.created_at <= p.created_at)) as balance_after_cents
        from picks p
        join profiles pr on pr.user_id = p.user_id
        join markets m on m.id = p.market_id
