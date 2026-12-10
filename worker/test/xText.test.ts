@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import { approveStatement, accountLine, storyLine, xSummaryMessages } from "../src/lib/xText.js";
 import type { XSummary, ReviewLine } from "../src/jobs/contextX.js";
 
-const line = (o: Partial<ReviewLine> & { handle: string }): ReviewLine => ({ status: "unreviewed", isNew: true, storiesCiting: 1, sampleUrl: `https://x.com/${o.handle}/status/1`, sampleExcerpt: "Cade is out tonight", ...o });
+const line = (o: Partial<ReviewLine> & { handle: string }): ReviewLine => ({ status: "unreviewed", isNew: true, storiesCiting: 1, sampleUrl: `https://x.com/${o.handle}/status/1`, sampleExcerpt: "Cade is out tonight", followers: null, ...o });
 const summary = (accounts: ReviewLine[], o: Partial<XSummary> = {}): XSummary => ({
   slateDate: "2026-11-25", runId: 1, mode: "report_only", storiesKept: 3, dropped: [], postsKept: 4, postsOverCap: 0, signalsStored: 0, stories: [],
-  spend: { costTicks: 1361488000, usdEstimate: 0.136, postsFetched: 24, searchCalls: 3 }, accounts, handleSearches: { handles: 9, calls: 1, failed: 0 }, ...o,
+  spend: { costTicks: 1361488000, usdEstimate: 0.136, postsFetched: 24, searchCalls: 3 }, accounts, handleSearches: { handles: 9, calls: 1, failed: 0 }, followerFilter: { on: false, minFollowers: 5000 }, ...o,
 });
 
 test("approveStatement builds an update for valid handles only", () => {
@@ -22,10 +22,13 @@ test("approveStatement refuses anything that isn't a handle, so a hostile post c
   assert.throws(() => approveStatement([]), /no handles/);
 });
 
-test("an account line has the handle, profile link, how many stories cited it and one sample post; no follower count", () => {
-  const t = accountLine(line({ handle: "shams", storiesCiting: 2 }));
+test("an account line has the handle, profile link, follower count, how many stories cited it and one sample post", () => {
+  const t = accountLine(line({ handle: "shams", storiesCiting: 2, followers: 2_345_678 }));
   assert.match(t, /@shams/); assert.match(t, /<https:\/\/x\.com\/shams>/); assert.match(t, /cited by 2 stories/); assert.match(t, /Cade is out tonight/);
-  assert.doesNotMatch(t, /follower/i);
+  assert.match(t, /2\.3M followers/);
+  assert.match(accountLine(line({ handle: "a", followers: 4321 })), /4,321 followers/);
+  assert.match(accountLine(line({ handle: "a", followers: 45_600 })), /46k followers/);
+  assert.match(accountLine(line({ handle: "a" })), /followers \?/);
   assert.match(accountLine(line({ handle: "a", storiesCiting: 1 })), /cited by 1 story/);
 });
 
@@ -88,4 +91,20 @@ test("long dropped-story subjects still keep every message under Discord's 2000 
 test("the header says how many approved accounts were searched and how the pulled accounts split, and flags a failed search", () => {
   const m = xSummaryMessages(summary([line({ handle: "shams", status: "approved", isNew: false }), line({ handle: "tout" }), line({ handle: "fan" })], { handleSearches: { handles: 12, calls: 2, failed: 1 } }))[0]!;
   assert.match(m, /Approved accounts searched: 12 in 2 searches \(1 failed\) · pulled from 1 approved, 2 to review/);
+});
+
+test("follower filter off: every account is listed with its count, and the header says the line is shown only", () => {
+  const text = xSummaryMessages(summary([line({ handle: "big", followers: 90000 }), line({ handle: "small", followers: 40 })])).join("\n");
+  assert.match(text, /@big/); assert.match(text, /@small/); assert.match(text, /Follower line: 5,000 · shown only/);
+});
+
+test("follower filter on: unapproved accounts under the line are only counted, unknown ones are listed apart, approved ones always show", () => {
+  const accounts = [line({ handle: "big", followers: 90000 }), line({ handle: "small", followers: 40 }), line({ handle: "tiny", followers: 3 }),
+    line({ handle: "mystery" }), line({ handle: "shams", status: "approved", followers: 12 })];
+  const text = xSummaryMessages(summary(accounts, { followerFilter: { on: true, minFollowers: 5000 } })).join("\n");
+  assert.match(text, /@big/); assert.match(text, /@shams/);
+  assert.doesNotMatch(text, /@small|@tiny|'small'|'tiny'/, "under the line: not listed, not in the approve SQL");
+  assert.match(text, /2 accounts under 5,000 followers left out/);
+  assert.match(text, /Couldn't check followers \(1\)[^]*@mystery/);
+  assert.match(text, /handle in \('big', 'mystery'\)/);
 });

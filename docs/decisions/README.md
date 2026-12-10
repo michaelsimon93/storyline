@@ -30,3 +30,4 @@ Short records of the decisions that shaped Storyline: the context, the options c
 | 024 | [Sources are pluggable; curation finds stories first](024-sources-are-pluggable-stories-come-first.md) |
 | 025 | [Card style A now; ESPN headshots with a number-circle fallback](025-card-style-and-player-imagery.md) |
 | 026 | [Design system: restyled shadcn blocks, Storyline tokens, a /dev page as the catalog](026-design-system-shadcn-tokens-dev-catalog.md) |
+| 027 | [A follower line for X accounts, from Grok's counts, shown before it filters](027-x-follower-line.md) |

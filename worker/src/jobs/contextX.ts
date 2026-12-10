@@ -14,11 +14,13 @@ import type { Alert } from "../lib/alert.js";
 import { askGrok, ticksToUsd, XAI_MAX_ALLOWED_HANDLES, type GrokUsage } from "../sources/grok.js";
 import { loadSlate } from "../sources/slate.js";
 import { storeSignals } from "../sources/signals.js";
-import { STORIES_SCHEMA, storiesPrompt, handlesPrompt, buildX, type XSlateRef, type Dropped } from "../domain/xStories.js";
+import { STORIES_SCHEMA, storiesPrompt, handlesPrompt, buildX, type XSlateRef, type Dropped, type AccountPull } from "../domain/xStories.js";
 import { LEAGUE, resolveSlateDate } from "./ingest.js";
 
 export const FLAG = "context_x";
 export const REPORT_ONLY_FLAG = "context_x_report_only";
+/** STO-222: off = follower counts are only shown in the report; on = unapproved accounts under x_min_followers (or unknown) store no signals. */
+export const FOLLOWER_FILTER_FLAG = "x_follower_filter";
 export const JOB = "context:x";
 export const SOURCE = "x";
 export const KEY_ENV = "XAI_API_KEY";
@@ -34,6 +36,8 @@ export interface XRunOptions {
 export interface ReviewLine {
   handle: string; status: "unreviewed" | "approved" | "rejected"; isNew: boolean;
   storiesCiting: number; sampleUrl: string; sampleExcerpt: string;
+  /** The last follower count Grok gave for the account (this run's, else the stored one); null if never given (STO-222). */
+  followers: number | null;
 }
 
 export interface XSummary {
@@ -46,6 +50,8 @@ export interface XSummary {
   accounts: ReviewLine[];
   /** The searches limited to approved accounts (STO-144): how many approved handles, searches run, and searches that failed. */
   handleSearches: { handles: number; calls: number; failed: number };
+  /** STO-222: the follower line, and whether it filters (flag on) or is only shown. */
+  followerFilter: { on: boolean; minFollowers: number };
 }
 
 export type XRunResult =
@@ -73,6 +79,7 @@ export async function runXContext(db: Db, opts: XRunOptions): Promise<XRunResult
       if (slate.games.length === 0) return { runId, noGames: true as const };
       const ref = await slateRef(db, slate);
       const reportOnly = await flagOn(db, REPORT_ONLY_FLAG);
+      const followerFilter = { on: await flagOn(db, FOLLOWER_FILTER_FLAG), minFollowers: cfg.xMinFollowers };
 
       const grokOpts = { apiKey: opts.apiKey!, model: cfg.xModel, timeoutMs: cfg.xTimeoutMs };
       const schema = STORIES_SCHEMA as unknown as Record<string, unknown>;
@@ -108,7 +115,7 @@ export async function runXContext(db: Db, opts: XRunOptions): Promise<XRunResult
       const answer = Array.isArray(openStories) ? { stories: [...handleStories, ...openStories] } : handleStories.length ? { stories: handleStories } : got.answer;   // an unreadable open answer doesn't lose the billed handle stories
       let built;
       try {
-        built = buildX({ answer, ref, approved, observedAt: (opts.now?.() ?? new Date()).toISOString(), maxStories: cfg.xMaxStories * (1 + handleOk) /* each successful handle search may add up to x_max_stories; approved stories are first, so the open search's are cut first */, maxPosts: cfg.xMaxPostsPerRun, citedIds: cited });
+        built = buildX({ answer, ref, approved, observedAt: (opts.now?.() ?? new Date()).toISOString(), maxStories: cfg.xMaxStories * (1 + handleOk) /* each successful handle search may add up to x_max_stories; approved stories are first, so the open search's are cut first */, maxPosts: cfg.xMaxPostsPerRun, citedIds: cited, knownFollowers: await knownFollowers(db), minFollowers: followerFilter.on ? followerFilter.minFollowers : null });
       } catch (e) { throw new SourceDown(e instanceof Error ? e.message : String(e)); }   // an answer we can't read is the same as no answer
 
       const accounts = await recordAccounts(db, built.accounts);
@@ -118,7 +125,7 @@ export async function runXContext(db: Db, opts: XRunOptions): Promise<XRunResult
         storiesKept: built.stories.length, dropped: built.dropped, postsKept: built.signals.length, postsOverCap: built.postsOverCap, signalsStored,
         stories: built.stories,
         spend: { costTicks: usage.costTicks, usdEstimate: Math.round(ticksToUsd(usage.costTicks) * 1000) / 1000, postsFetched: usage.postsFetched, searchCalls: usage.searchCalls },
-        accounts, handleSearches: { handles: handles.length, calls: batches.length, failed },
+        accounts, handleSearches: { handles: handles.length, calls: batches.length, failed }, followerFilter,
       };
       return summary;
     });
@@ -165,18 +172,26 @@ async function withdrawUnapproved(db: Db): Promise<void> {
         and coalesce(evidence->>'handle', '') not in (select handle from x_accounts where status = 'approved')`, [SOURCE]);
 }
 
+/** Follower counts stored by earlier runs (STO-222), for posts whose answer this run gives none. */
+async function knownFollowers(db: Db): Promise<Map<string, number>> {
+  const { rows } = await db.query<{ handle: string; followers: number }>(`select handle, followers from x_accounts where followers is not null`);
+  return new Map(rows.map((r) => [r.handle, r.followers]));
+}
+
 /**
  * Record each account we pulled a post from. A first sighting inserts it unreviewed; a repeat only refreshes last_seen and the
  * sample post, and never touches status (approving is a person's decision). Returns each with its current status.
  */
-async function recordAccounts(db: Db, pulls: { handle: string; storiesCiting: number; sampleUrl: string; sampleExcerpt: string }[]): Promise<ReviewLine[]> {
+async function recordAccounts(db: Db, pulls: AccountPull[]): Promise<ReviewLine[]> {
   const out: ReviewLine[] = [];
   for (const a of pulls) {
-    const { rows } = await db.query<{ status: ReviewLine["status"]; is_new: boolean }>(
-      `insert into x_accounts (handle, sample_url, sample_excerpt) values ($1, $2, $3)
-       on conflict (handle) do update set last_seen_at = now(), sample_url = excluded.sample_url, sample_excerpt = excluded.sample_excerpt
-       returning status, (xmax = 0) as is_new`, [a.handle, a.sampleUrl, a.sampleExcerpt]);
-    out.push({ ...a, status: rows[0]!.status, isNew: rows[0]!.is_new });
+    // A run with no count keeps the last known one (STO-222).
+    const { rows } = await db.query<{ status: ReviewLine["status"]; is_new: boolean; followers: number | null }>(
+      `insert into x_accounts (handle, sample_url, sample_excerpt, followers, followers_seen_at) values ($1, $2, $3, $4, case when $4::int is null then null else now() end)
+       on conflict (handle) do update set last_seen_at = now(), sample_url = excluded.sample_url, sample_excerpt = excluded.sample_excerpt,
+         followers = coalesce(excluded.followers, x_accounts.followers), followers_seen_at = coalesce(excluded.followers_seen_at, x_accounts.followers_seen_at)
+       returning status, (xmax = 0) as is_new, followers`, [a.handle, a.sampleUrl, a.sampleExcerpt, a.followers]);
+    out.push({ ...a, status: rows[0]!.status, isNew: rows[0]!.is_new, followers: rows[0]!.followers });
   }
   return out;
 }

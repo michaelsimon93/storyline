@@ -59,3 +59,10 @@ select t_eq('x seed: the nine national reporters and commentators are approved a
   (select count(*)::int from x_accounts where reviewed_at is not null and status = 'approved'
      and handle in ('shamscharania', 'thesteinline', 'windhorstespn', 'zachlowe_nba', 'billsimmons', 'nekiasnba', 'sheaserrano', 'netw3rk', 'stephenasmith')), 9);
 select t_eq('x seed: official team accounts are not seeded', (select count(*)::int from x_accounts where handle in ('lakers', 'celtics', 'warriors')), 0);
+
+-- ---------------------------------------------------------------- the follower line (STO-222)
+select t_eq('x followers: the line is a private setting at 5,000, and the filter starts off',
+  (select array[(select value::text from app_config where key = 'x_min_followers' and not is_public), (select enabled::text from feature_flags where key = 'x_follower_filter' and not is_public)]), array['5000', 'false']);
+select t_err('x followers: a negative line is rejected', $q$update app_config set value = '-1' where key = 'x_min_followers'$q$, '%invalid config%');
+select t_err('x followers: a negative count is rejected', $q$insert into x_accounts (handle, followers, followers_seen_at) values ('neg_count', -1, now())$q$, '%x_accounts_followers_check%');
+select t_err('x followers: a count must say when it was seen', $q$insert into x_accounts (handle, followers) values ('undated', 10)$q$, '%x_accounts_followers_dated%');

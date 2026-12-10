@@ -73,6 +73,7 @@ const X_SPEC = {
   xMaxStories:     { key: "x_max_stories",       type: "int" },
   xMaxPostsPerRun: { key: "x_max_posts_per_run", type: "int" },
   xMaxHandleSearches: { key: "x_max_handle_searches", type: "int" },
+  xMinFollowers:   { key: "x_min_followers",     type: "int" },
 } as const;
 
 // The ingest watch's setting (STO-154), loaded by its own job only, like the specs above (STO-106).
