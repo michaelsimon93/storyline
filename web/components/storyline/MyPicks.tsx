@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { buildMyPicks, type MyPickCard, type MyPickItem } from "@/lib/my-picks";
 import { useLivePrices, type MarketPatch } from "@/lib/live-prices";
+import { TAB_ICONS } from "@/lib/tabs";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import { PickRow } from "./PickRow";
 import { MessageIcon, MessageScreen } from "./MessageScreen";
@@ -100,12 +101,14 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
     return (
       // Canvas board "My picks, empty" (STO-196): the shared frame (MessageScreen), so the tile sits where it does on
       // Stories and Leaders. The canvas's gold icon stays neutral (gold is reserved, design.md §2); the icon is the
-      // Stories tab's, since the button goes there. The line drops the canvas's "Ten": the story count is config and
-      // can be zero before publish.
+      // Picks tab's receipt, so the screen and its tab match (STO-226). The line drops the canvas's "Ten": the story
+      // count is config and can be zero before publish.
       <MessageScreen
         icon={
           <MessageIcon>
-            <path d="M4 5h16v11H8l-4 4V5z" />
+            {TAB_ICONS["/picks"].map((d) => (
+              <path key={d} d={d} />
+            ))}
           </MessageIcon>
         }
         headline="No picks yet"

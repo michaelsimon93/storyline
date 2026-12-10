@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MyPicks } from "@/components/storyline/MyPicks";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import type { MyPickCard, MyPickRow } from "@/lib/my-picks";
+import { TAB_ICONS } from "@/lib/tabs";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
@@ -49,6 +50,12 @@ describe("MyPicks (design.md §6)", () => {
     expect(screen.getByRole("heading", { name: "No picks yet" })).toBeInTheDocument();
     expect(screen.getByText("Find a storyline you believe in and make the call.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open today's stories" })).toHaveAttribute("href", "/");
+  });
+
+  it("empty: the tile draws the Picks tab's icon, so the screen matches its tab (STO-226)", () => {
+    const { container } = render(<MyPicks data={data([], [])} />);
+    const paths = [...container.querySelectorAll("svg path")].map((p) => p.getAttribute("d"));
+    expect(paths).toEqual([...TAB_ICONS["/picks"]]);
   });
 
   it("opens with Record, Return and Volume (no avatar or name), then Tonight and Settled, each pick its own cell", () => {

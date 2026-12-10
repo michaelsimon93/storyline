@@ -7,6 +7,19 @@ export const TABS = [
   { href: "/leaderboard", label: "Leaders", title: "Leaderboard" },
 ] as const;
 
+// Why (STO-226): each tab's icon as SVG path data on a 24px grid, in one place, so a screen that stands for a tab
+// (the My Picks empty state) draws the same icon as the tab bar. Picks is Lucide's `receipt` (ISC): a bet slip
+// with a dollar sign, Michael's pick over the old check, which read as "done" more than "your picks".
+export const TAB_ICONS: Record<(typeof TABS)[number]["href"], readonly string[]> = {
+  "/": ["M4 5h16v11H8l-4 4V5z"], // speech bubble: the stories
+  "/picks": [
+    "M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z",
+    "M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8",
+    "M12 17V7",
+  ], // receipt with a dollar sign: your picks
+  "/leaderboard": ["M6 20V10m6 10V4m6 16v-7"], // bars
+};
+
 export function isActiveTab(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
