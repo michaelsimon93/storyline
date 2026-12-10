@@ -52,6 +52,8 @@ export function AppHeader({
           balanceCents={live}
           claimCents={claim?.amountCents}
           onClaim={claim?.available ? claim.open : undefined}
+          rollFromCents={claim?.rollFromCents}
+          onRollEnd={claim?.endRoll}
         />
         <AvatarButton name={name} onClick={() => setOpen(true)} />
       </div>

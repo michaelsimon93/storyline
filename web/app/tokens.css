@@ -93,6 +93,12 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --toast-duration: 2600ms;
   --motion-pulse: 2400ms; /* one breath of the claim pill's glow, in and out */
+  /* The balance rolling up after the daily claim (STO-224): one reel's spin, the extra time each reel to its left
+     takes (so they stop left to right), and how long the pill stays gold once the last one lands. */
+  --motion-roll: 700ms;
+  --motion-roll-stagger: 120ms;
+  --motion-roll-hold: 500ms;
+  --ease-roll: cubic-bezier(0.15, 0.6, 0.2, 1); /* fast spin that slows into the landing, like a reel stopping */
 
   /* Spacing beyond Tailwind's 4px scale */
   --screen-padding: 24px;

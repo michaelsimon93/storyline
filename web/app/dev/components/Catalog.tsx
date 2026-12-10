@@ -68,6 +68,7 @@ function Labeled({ label, children }: { label: string; children: React.ReactNode
 
 function StorylineComponents() {
   const [claimOpen, setClaimOpen] = React.useState(false);
+  const [rollKey, setRollKey] = React.useState(0);
   const [name, setName] = React.useState("hoop_dreams");
   const row = { playerName: "Jayson Tatum", lineLabel: "25+ PTS", side: "yes", priceCents: 58, stakeCents: 500, teamColor: TEAM_COLORS.BOS.primaryColor, secondaryColor: TEAM_COLORS.BOS.secondaryColor } as const;
   return (
@@ -137,6 +138,8 @@ function StorylineComponents() {
           <AvatarButton name="hoop_dreams_hoop_dre" />
           <BalanceChip balanceCents={320} />
           <BalanceChip balanceCents={8000} claimCents={1000} onClaim={() => setClaimOpen(true)} />
+          <BalanceChip key={rollKey} balanceCents={12183} rollFromCents={rollKey ? 11183 : undefined} onRollEnd={() => {}} />
+          <Button variant="secondary" onClick={() => setRollKey((k) => k + 1)}>Roll after claim</Button>
         </div>
         <div className="flex gap-3">
           <StatTile label="Record" value="4-2" />
@@ -170,7 +173,7 @@ function StorylineComponents() {
 
       <Section title="ClaimModal">
         <div><Button variant="secondary" onClick={() => setClaimOpen(true)}>Open claim modal</Button></div>
-        <ClaimModal open={claimOpen} onOpenChange={setClaimOpen} amountCents={1000} onCollect={() => { setClaimOpen(false); toast("$10 added"); }} onDismiss={() => setClaimOpen(false)} />
+        <ClaimModal open={claimOpen} onOpenChange={setClaimOpen} amountCents={1000} onCollect={() => { setClaimOpen(false); setRollKey((k) => k + 1); }} onDismiss={() => setClaimOpen(false)} />
       </Section>
 
       <Section title="NameField: valid, too short, too long, invalid characters, taken, reserved">

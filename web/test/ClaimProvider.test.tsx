@@ -14,7 +14,7 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/sonner", () => ({ toast }));
 
 const READY: ClaimStatus = { claimable: true, amountCents: 1000, modalShownToday: false };
-const pill = () => screen.getByText(/^\$\d/).closest("button, div")!;
+const pill = () => document.querySelector<HTMLElement>("[data-slot=balance]")!;
 const logged = (event: string) => rpc.mock.calls.filter(([n, a]) => n === "log_claim_modal" && a.p_event === event).length;
 
 function OutOfFundsButton() {
@@ -95,13 +95,21 @@ describe("ClaimProvider: collecting", () => {
   it("adds the money in place, says so, and every claim entry point goes quiet", async () => {
     rpc.mockImplementation(async (name: string) =>
       name === "claim_daily" ? { data: { amount_cents: 1000, balance_cents: 3000 }, error: null } : { data: null, error: null });
+    document.documentElement.style.setProperty("--motion-roll-hold", "300ms"); // long enough to see the gold pill
     mount(READY);
     await userEvent.click(screen.getByRole("button", { name: "Collect $10" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(pill()).toHaveTextContent("$30");
+    document.documentElement.style.removeProperty("--motion-roll-hold");
     expect(pill().tagName).toBe("DIV");
     expect(screen.queryByText("card collect")).toBeNull();
-    expect(toast).toHaveBeenCalledWith("$10 added");
+    // No toast (it covered the tab bar on iPhone, STO-224): the pill rolls up while still gold, then goes plain...
+    expect(toast).not.toHaveBeenCalled();
+    expect(pill()).toHaveClass("shadow-reward-glow");
+    expect(pill()).not.toHaveClass("animate-reward-pulse");
+    await waitFor(() => expect(pill()).not.toHaveClass("shadow-reward-glow"));
+    expect(pill()).toHaveTextContent(/^Balance \$30$/);
+    // ...and screen readers still hear it once.
+    expect(screen.getByRole("status")).toHaveTextContent("$10 added");
     expect(nav.refresh).toHaveBeenCalled();
     expect(rpc.mock.calls.filter(([n]) => n === "claim_daily")).toHaveLength(1);
   });

@@ -126,10 +126,15 @@ Glass surfaces (tab bar, half sheet, profile sheet) use `--glass-bg`, `--glass-b
 | `--motion-sheet` | 250ms | Modal and sheet open and close |
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | All of the above |
 | `--motion-pulse` | 2400ms | One breath of the claim pill's glow |
-| `--toast-duration` | 2600ms | The "+$10 added" toast |
+| `--motion-roll` | 700ms | One reel of the balance roll after the daily claim (STO-224) |
+| `--motion-roll-stagger` | 120ms | Extra time for each reel to the left, so they stop left to right |
+| `--motion-roll-hold` | 500ms | The pill stays gold this long after the last reel lands |
+| `--ease-roll` | `cubic-bezier(0.15, 0.6, 0.2, 1)` | The reels: a fast spin that slows into the landing |
+| `--toast-duration` | 2600ms | Toasts (failed pick, failed collect) |
 
 - Under `prefers-reduced-motion`, transitions become opacity only: no slide, scale or shimmer.
 - Nothing loops or pulses except the Live dot (v1.1) and the balance pill's gold glow while the daily claim is ready (Michael, Dec 9): it breathes between `--shadow-reward-glow` and `--shadow-reward-glow-peak` over `--motion-pulse` (2.4s), changing only the shadow so nothing moves. Under `prefers-reduced-motion` it holds still at `--shadow-reward-glow`.
+- After the daily claim is collected, the balance rolls up once like a slot machine (Michael, Dec 10, STO-224): only the digits that change spin, each making one full turn and landing on its new value, reels stopping left to right. It plays once and is done in about a second, so it isn't a loop. Under `prefers-reduced-motion` the new amount just appears.
 
 ## 3. Story card
 
@@ -253,7 +258,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - The list view needs a separate short blurb (about 48 characters).
 - **Errors are plain and specific,** for example "Use at least 4 characters." Never "Something went wrong" when the cause is known.
 - **Fixed strings:**
-  - Claim: "Your daily $10", "Collect $10", "Not now", "$10 added". Glowing pill's label: "Balance $X. Your daily $10 is ready".
+  - Claim: "Your daily $10", "Collect $10", "Not now", "$10 added" (screen readers only, since STO-224). Glowing pill's label: "Balance $X. Your daily $10 is ready".
   - Failed collect (STO-22): "Couldn't collect your $10. Check your connection and try again." / "...Reload the page and try again." (signed out) / "...Try again." (anything else).
   - My Picks empty state: "No picks yet", then "Find a storyline you believe in and make the call." and the primary "Open today's stories" button, in the same centered tile layout as the Stories empty states (§3, STO-196).
   - Coming soon: "[Feature] coming soon". On Leaders it splits over two lines: "Leaderboard" / "coming soon" (STO-193).
@@ -278,7 +283,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
   - **Modal:** on the first visit to Stories of the storyline day while the claim is available, a modal opens over the Stories screen: a gold $10 coin, "Your daily $10", one line of copy, "Collect $10" and "Not now". It follows the canvas DailyClaim modal (Michael, Dec 9): a `--reward-glow` light from the top edge fading to `--surface` by 62%, and a 96px coin shaded from `--reward-light` through `--reward` to `--reward-shade`, with a 4px `--reward-light` edge, the 38px amount and the `--shadow-reward-coin` halo. The coin's halo is still (only the balance pill's glow loops, §2). It shows at most once per day across devices (`claim_modal_shown` in the events log, not browser storage). Escape, the scrim and "Not now" all count as Not now (`claim_modal_dismissed`).
   - **Glowing balance pill:** while the claim is available, the header's balance pill turns gold on every tab and in every Stories state (cards, waiting, running late, no games): `--reward-soft` fill, a `--reward` edge, `--reward-light` amount and `--shadow-reward-glow`. It becomes a button labeled "Balance $X. Your daily $10 is ready" that opens the modal. The glow pulses gently (Michael, Dec 9; Motion, §2), and holds still under reduced motion. It replaces both the slim claim strip (Dec 7) and the gold "Collect" chip on the pill (Dec 8, Michael): the pill keeps its size, so the header still fits one row at 320px and the card loses no height. The empty states don't carry their own claim box.
   - **Out of funds:** while the claim is available, the card's "Collect $10 to keep playing" button collects straight away, without the modal (§3).
-  - Collecting updates the balance in place, shows the "$10 added" toast, and the pill goes back to plain. If another tab or device already collected, nothing is added and the claim just goes away.
+  - Collecting updates the balance in place with no toast (it covered the ticker and tab bar on iPhone; Michael, Dec 10, STO-224). The pill stops pulsing and stays gold while the amount rolls up from the old balance (§2 Motion), then eases back to plain over `--motion-sheet`. Screen readers hear "$10 added" once from a hidden polite status, and the pill reads the new "Balance $X". If another tab or device already collected, nothing is added and the claim just goes away.
 - **My Picks:**
   - **Stats** (STO-213, Michael Dec 8; replaced the Record / Net / Open stats): three stat tiles in a 3-column row (`StatTile`, 8px apart, the same tile as the profile sheet; Michael kept the tiles): **Record** (settled won–lost, voids left out, the same count as the profile sheet), **Return** (settled picks only: cash back minus cash staked, the ledger's net; signed and colored, §4) and **Volume** (every stake, open and settled, voids and free credits included; compact past $1,000, §4). No avatar or name above them (Michael Dec 9, STO-215: the header avatar already opens the profile). No followers or following. No new query: all three come from the pick rows the page already loads, written by `settle_market` with the ledger.
   - Then **Tonight**, then **Settled**, 24px below the header. Each section is a heading and a stack of **pick cells**, 8px apart (no shared container, no dividers).
