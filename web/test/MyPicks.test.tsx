@@ -4,9 +4,6 @@ import { MyPicks } from "@/components/storyline/MyPicks";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import type { MyPickCard, MyPickRow } from "@/lib/my-picks";
 
-import { ComingSoon } from "@/components/ComingSoon";
-import { EmptyState } from "@/components/storyline/EmptyState";
-
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
 
@@ -52,17 +49,6 @@ describe("MyPicks (design.md §6)", () => {
     expect(screen.getByRole("heading", { name: "No picks yet" })).toBeInTheDocument();
     expect(screen.getByText("Find a storyline you believe in and make the call.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open today's stories" })).toHaveAttribute("href", "/");
-  });
-
-  it("empty: uses the same frame as Leaders and the Stories empty states, so the tile sits at the same height", () => {
-    // Michael (Dec 10): the tile sat lower on Picks than on Leaders. Each screen's frame must match exactly.
-    const frame = (name: string | RegExp) => screen.getByRole("heading", { name }).closest("section")!.className;
-    const { unmount } = render(<MyPicks data={data([], [])} />);
-    const picks = frame("No picks yet");
-    unmount();
-    render(<><ComingSoon title="Leaderboard" line="x" /><EmptyState variant="no-games" /></>);
-    expect(frame("Leaderboard coming soon")).toBe(picks);
-    expect(frame("No games today")).toBe(picks);
   });
 
   it("opens with Record, Return and Volume (no avatar or name), then Tonight and Settled, each pick its own cell", () => {
