@@ -9,9 +9,6 @@ export default async function PicksPage() {
   const profile = await loadProfile();
   if (!profile) return null;
   const data = await loadMyPicks();
-  return (
-    <section className="flex flex-col gap-4 pt-4">
-      <MyPicks data={data} />
-    </section>
-  );
+  // No wrapper: the empty state's frame must start right under the header, like Leaders and Stories (STO-225).
+  return <MyPicks data={data} />;
 }

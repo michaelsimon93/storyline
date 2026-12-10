@@ -8,6 +8,7 @@ import { buildMyPicks, type MyPickCard, type MyPickItem } from "@/lib/my-picks";
 import { useLivePrices, type MarketPatch } from "@/lib/live-prices";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import { PickRow } from "./PickRow";
+import { MessageIcon, MessageScreen } from "./MessageScreen";
 import { PicksStats } from "./PicksStats";
 
 // Why (STO-19, design.md §6): the server loads the rows and this screen decides each row's status with the same pure
@@ -97,26 +98,29 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
 
   if (data.picks.length === 0) {
     return (
-      // Canvas board "My picks, empty" (STO-196): same frame as the Stories empty states and Leaders coming soon. The
-      // canvas's gold icon stays neutral (gold is reserved, design.md §2); the icon is the Stories tab's, since the
-      // button goes there. The line drops the canvas's "Ten": the story count is config and can be zero before publish.
-      <section className="flex min-h-[calc(100dvh-12rem)] flex-col items-center justify-center gap-5 px-4 text-center">
-        <div aria-hidden="true" className="flex size-[88px] items-center justify-center rounded-card border border-border bg-surface-2 text-text-2">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      // Canvas board "My picks, empty" (STO-196): the shared frame (MessageScreen), so the tile sits where it does on
+      // Stories and Leaders. The canvas's gold icon stays neutral (gold is reserved, design.md §2); the icon is the
+      // Stories tab's, since the button goes there. The line drops the canvas's "Ten": the story count is config and
+      // can be zero before publish.
+      <MessageScreen
+        icon={
+          <MessageIcon>
             <path d="M4 5h16v11H8l-4 4V5z" />
-          </svg>
-        </div>
-        <h2 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-text">No picks yet</h2>
-        <p className="max-w-[290px] text-sm leading-normal text-balance text-text-3">Find a storyline you believe in and make the call.</p>
-        <Link href="/" className={buttonVariants({ variant: "primary" })}>
-          Open today&apos;s stories
-        </Link>
-      </section>
+          </MessageIcon>
+        }
+        headline="No picks yet"
+        line="Find a storyline you believe in and make the call."
+        action={
+          <Link href="/" className={buttonVariants({ variant: "primary" })}>
+            Open today&apos;s stories
+          </Link>
+        }
+      />
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 pt-4">
       <PicksStats won={view.won} lost={view.lost} returnCents={view.netCents} volumeCents={view.volumeCents} />
       <Section title="Tonight" items={view.open} />
       <Section title="Settled" items={view.settled} />
