@@ -87,6 +87,7 @@ export interface Dropped { story: string; reason: string }
 
 const POST_URL = /^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})(?:[/?#].*)?$/u;
 const MAX_EXCERPT = 280;
+const MAX_FOLLOWERS = 2_147_483_647;   // x_accounts.followers is an integer
 
 /** A post is real only if its URL is an X status URL. Handle and canonical URL come from the URL itself. */
 export function parsePost(p: unknown): XPost | null {
@@ -100,7 +101,8 @@ export function parsePost(p: unknown): XPost | null {
   if (handle === "i") return null;   // x.com/i/status/<id> is X's author-less link, not an account
   const claimed = typeof (p as { handle?: unknown }).handle === "string" ? (p as { handle: string }).handle.trim().replace(/^@/u, "").toLowerCase() : null;
   const f = (p as { author_followers?: unknown }).author_followers;
-  const followers = typeof f === "number" && Number.isSafeInteger(f) && f >= 0 ? f : null;
+  // The column is a 32-bit integer; no real account is near that, so a bigger number is junk, not a count to store (and crash on).
+  const followers = typeof f === "number" && Number.isInteger(f) && f >= 0 && f <= MAX_FOLLOWERS ? f : null;
   return { handle, statusId: m[2]!, url: `https://x.com/${m[1]}/status/${m[2]}`, excerpt, claimedHandle: claimed, followers };
 }
 

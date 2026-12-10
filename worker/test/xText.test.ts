@@ -29,6 +29,7 @@ test("an account line has the handle, profile link, follower count, how many sto
   assert.match(accountLine(line({ handle: "a", followers: 4321 })), /4,321 followers/);
   assert.match(accountLine(line({ handle: "a", followers: 45_600 })), /46k followers/);
   assert.match(accountLine(line({ handle: "a" })), /followers \?/);
+  assert.match(accountLine(line({ handle: "a", followers: 999_700 })), /1\.0M followers/, "never 1000k");
   assert.match(accountLine(line({ handle: "a", storiesCiting: 1 })), /cited by 1 story/);
 });
 

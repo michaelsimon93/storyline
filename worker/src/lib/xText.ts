@@ -23,7 +23,7 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s
 const money = (usd: number) => `$${usd.toFixed(2)}`;
 const count = (n: number) => n.toLocaleString("en-US");
 export const followersText = (n: number | null) =>
-  n === null ? "followers ?" : `${n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 10_000 ? `${Math.round(n / 1000)}k` : count(n)} followers`;
+  n === null ? "followers ?" : `${n >= 999_500 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 10_000 ? `${Math.round(n / 1000)}k` : count(n)} followers`;
 
 export function accountLine(a: ReviewLine): string {
   const tag = a.status === "unreviewed" ? (a.isNew ? "NEW" : "unreviewed") : a.status;

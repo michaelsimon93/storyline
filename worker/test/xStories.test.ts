@@ -252,7 +252,7 @@ const withFollowers = (posts: [handle: string, id: string, followers: unknown][]
 test("a follower count is kept only when it is a whole, non-negative number; anything else is unknown", () => {
   const f = (v: unknown) => parsePost({ url: "https://x.com/a/status/1", handle: "@a", excerpt: "x", author_followers: v })!.followers;
   assert.equal(f(12000), 12000); assert.equal(f(0), 0);
-  for (const bad of [null, undefined, -5, 1.5, "12k", Number.MAX_VALUE]) assert.equal(f(bad), null, String(bad));
+  for (const bad of [null, undefined, -5, 1.5, "12k", 3_000_000_000, Number.MAX_VALUE]) assert.equal(f(bad), null, String(bad));
   const posts = (STORIES_SCHEMA.properties.stories.items.properties.posts.items) as { required: readonly string[] };
   assert.ok(posts.required.includes("author_followers"), "strict mode needs every field required");
 });

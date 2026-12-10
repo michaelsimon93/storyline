@@ -21,3 +21,4 @@ We checked where a count could come from. `x_accounts` has none. The saved Grok 
 ## Consequences
 - If Grok's counts turn out wrong, the X API lookup replaces them in `parsePost`/`recordAccounts` without touching the filter or the report.
 - Every account is still recorded, even ones under the line, so its count is kept and it can still be approved by hand.
+- Turning the filter on isn't retroactive: signals already stored as unreviewed from accounts under the line stay. They can only inform discovery, never a blurb (ADR-024), so this was left as is.
