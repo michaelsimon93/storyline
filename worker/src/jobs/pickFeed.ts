@@ -9,12 +9,16 @@
 // - Quiet when idle: the flag, the webhook and "anything to post?" are checked before withRun, so a run with nothing
 //   to do writes no pipeline_runs row (it runs every minute).
 // - Kill switch: the discord_pick_feed flag, read every run. Unsetting DISCORD_PICKS_WEBHOOK_URL also stops it.
+// - A failed post alerts once per streak (the first failed run after one that wasn't), not every minute. Picks still
+//   waiting after pick_feed_max_age_minutes are never posted, so that alert is the only sign some were skipped.
 
 import type { Db } from "../lib/db.js";
 import { withRun } from "../lib/db.js";
 import { flagOn } from "../lib/config.js";
 import { pickFeedText, type FeedPick } from "../lib/pickFeedText.js";
 import { resolveSlateDate } from "./ingest.js";
+import type { Alert } from "../lib/alert.js";
+import { alertText } from "../lib/alertText.js";
 
 export const JOB = "pick_feed";
 export const FLAG = "discord_pick_feed";
@@ -51,14 +55,23 @@ async function pending(db: Db): Promise<(FeedPick & { id: string })[]> {
     stakeCents: r.stake_cents, balanceAfterCents: Number(r.balance_after_cents) }));
 }
 
-export async function runPickFeed(db: Db, post: PostPicks | null): Promise<PickFeedResult> {
+export async function runPickFeed(db: Db, post: PostPicks | null, alert?: Alert): Promise<PickFeedResult> {
   if (!post) return { status: "off", reason: "DISCORD_PICKS_WEBHOOK_URL not set" };
   if (!(await flagOn(db, FLAG))) return { status: "off", reason: `${FLAG} flag is off` };
   const picks = await pending(db);
   if (!picks.length) return { status: "idle" };
 
-  return withRun(db, JOB, await resolveSlateDate(db), async () => {
-    if (!(await post(pickFeedText(picks)))) return { status: "post_failed", waiting: picks.length } as const;
+  return withRun(db, JOB, await resolveSlateDate(db), async (runId) => {
+    if (!(await post(pickFeedText(picks)))) {
+      const { rows } = await db.query<{ s: string | null }>(
+        `select outputs->>'status' as s from pipeline_runs where job = $1 and id < $2 order by id desc limit 1`, [JOB, runId]);
+      if (rows[0]?.s !== "post_failed" && alert) {
+        await alert(alertText({ severity: "warning", job: JOB, headline: `${JOB}: Discord refused the picks post`,
+          note: `${picks.length} pick(s) waiting; retrying every run. Picks older than pick_feed_max_age_minutes are skipped for good. ` +
+            "Check the worker log for the status code, and DISCORD_PICKS_WEBHOOK_URL. One alert per streak of failures" }));
+      }
+      return { status: "post_failed", waiting: picks.length } as const;
+    }
     await db.query(`insert into pick_feed_posts (pick_id) select unnest($1::uuid[]) on conflict do nothing`, [picks.map((p) => p.id)]);
     return { status: "ok", posted: picks.length } as const;
   });

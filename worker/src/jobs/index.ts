@@ -210,13 +210,13 @@ export function settleJob(alert: Alert, feed: TestFeed, date?: string): Job {
 }
 
 /** The Discord pick feed (STO-57): post new picks to the picks channel. By hand: `npm run job -- pick_feed`. */
-export function pickFeedJob(post: PostPicks | null): Job {
-  return { name: PICK_FEED_JOB, run: (db) => runPickFeed(db, post) };
+export function pickFeedJob(post: PostPicks | null, alert?: Alert): Job {
+  return { name: PICK_FEED_JOB, run: (db) => runPickFeed(db, post, alert) };
 }
 
 /** Jobs that run only when asked (`npm run job -- <name>`), not on a schedule. */
 export function onDemandJobs(feed: TestFeed, alert: Alert, picks: PostPicks | null = null): Job[] {
-  return [ingestWatchJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed), gameStatusJob(), pickFeedJob(picks)];
+  return [ingestWatchJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed), gameStatusJob(), pickFeedJob(picks, alert)];
 }
 
 export function scheduledJobs(config: Config, feed: TestFeed, alert: Alert): Scheduled[] {
@@ -242,6 +242,6 @@ export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert, pick
     { key: "publish_schedule_et", job: publishJob(alert, feed) },
     { key: "settlement_schedule_et", job: settleJob(alert, feed) },
     { key: "game_status_schedule_et", job: gameStatusJob() },
-    { key: "pick_feed_schedule_et", job: pickFeedJob(picks) },
+    { key: "pick_feed_schedule_et", job: pickFeedJob(picks, alert) },
   ]);
 }

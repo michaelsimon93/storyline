@@ -37,6 +37,7 @@ How the backend runs in production: the schema on **Supabase**, the worker on **
 | `XAI_API_KEY` | The worker's xAI API key (console.x.ai). The X search (`context:x`, scheduled daily at 6:15 ET by `context_x_schedule_et`, or `npm run job -- context:x`) calls Grok with it, only while the `context_x` flag is on; unset, the job alerts and skips, and curation is unaffected. Needs credit on the account (about $0.14 per search). Never in the repo or in chat |
 | `DISCORD_TEST_WEBHOOK_URL` | Optional. The Discord `#testing` channel's webhook URL: each ingest posts a summary there. Unset = off. Never the alerts URL |
 | `DISCORD_TEST_FEED_ENABLED` | Optional. `false` turns the test feed off but keeps its URL. Takes effect when Railway applies the variable change (it restarts the same build; no code change or PR) |
+| `DISCORD_PICKS_WEBHOOK_URL` | Optional. The Discord picks channel's webhook URL: each new pick posts there within about a minute (`pick_feed`, STO-57). Unset = off. Never the alerts or testing URL. To pause it without a deploy, turn off the `discord_pick_feed` flag |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `120` (time between SIGTERM and SIGKILL; Railway's default is 0) |
 
 Don't set `TZ`. Schedules are in ET in code (`America/New_York`) and the slate day comes from `storyline_day()` in the database, so the container's time zone doesn't matter.

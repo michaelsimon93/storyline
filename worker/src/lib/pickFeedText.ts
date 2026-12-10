@@ -17,9 +17,13 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** Display names and titles are free text: escape Discord markdown so a name can't restyle or hide the line. */
 export const escapeMarkdown = (s: string) => s.replace(/[\\*_~`|>#\[\]()-]/g, "\\$&");
 
+/** Kalshi titles have no length limit; cut long ones so a full batch always fits one Discord message. */
+const MAX_TITLE = 80;
+const shortTitle = (t: string) => (t.length > MAX_TITLE ? `${t.slice(0, MAX_TITLE - 1)}…` : t);
+
 export function pickLine(p: FeedPick): string {
   return `**${escapeMarkdown(p.displayName)}** picked **${p.side === "yes" ? "Yes" : "No"}** at ${p.priceCents}% · ` +
-    `${escapeMarkdown(p.title)} · ${money(p.stakeCents)} → balance ${money(p.balanceAfterCents)}`;
+    `${escapeMarkdown(shortTitle(p.title))} · ${money(p.stakeCents)} → balance ${money(p.balanceAfterCents)}`;
 }
 
 /** One message for a batch of picks. pick_feed_max_per_post's max_value (10) keeps a worst-case batch under Discord's 2,000 characters (tested). */

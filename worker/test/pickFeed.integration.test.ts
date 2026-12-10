@@ -91,8 +91,13 @@ test("a failed post records nothing and changes no pick or ledger row; the next 
   await pick(2, 0, "no");
   const before = await money();
   const down = discord(false);
-  assert.deepEqual(await runPickFeed(db!, down), { status: "post_failed", waiting: 1 });
-  assert.equal(down.sent.length, 1);
+  const alerts: string[] = [];
+  const alert = async (m: string) => { alerts.push(m); };
+  assert.deepEqual(await runPickFeed(db!, down, alert), { status: "post_failed", waiting: 1 });
+  assert.deepEqual(await runPickFeed(db!, down, alert), { status: "post_failed", waiting: 1 });
+  assert.equal(down.sent.length, 2);
+  assert.equal(alerts.length, 1, "one alert per streak of failures, not one a minute");
+  assert.match(alerts[0]!, /Discord refused the picks post/);
   assert.equal(await posted(), 2, "the failed pick is not marked posted");
   assert.deepEqual(await money(), before, "the feed never touches picks or the ledger");
 

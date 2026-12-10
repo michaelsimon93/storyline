@@ -20,9 +20,9 @@ test("markdown in a display name can't restyle the line", () => {
 
 // Attacks the 2,000-character claim: Discord rejects longer content (400), so that batch fails every run and, being the
 // oldest, blocks every newer pick until it ages out. 10 is pick_feed_max_per_post's max_value in the migration; the name
-// is the longest legal one (20 underscores, each escaped) and the title is the longest real Kalshi title in our fixtures.
+// is the longest legal one (20 underscores, each escaped) and the title is the longest real Kalshi title in our fixtures, repeated (titles are cut at 80).
 test("a full batch at pick_feed_max_per_post's upper bound fits in one Discord message", () => {
-  const worst = { ...pick, displayName: "_".repeat(20), title: "Wendell Carter Jr.: 30+ combined points, rebounds, and assists",
+  const worst = { ...pick, displayName: "_".repeat(20), title: "Wendell Carter Jr.: 30+ combined points, rebounds, and assists ".repeat(4),   // Kalshi titles are unbounded
     priceCents: 99, balanceAfterCents: 99_999_99 };
   assert.ok(pickFeedText(Array(10).fill(worst)).length <= 2000, `length ${pickFeedText(Array(10).fill(worst)).length}`);
 });
