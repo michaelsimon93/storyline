@@ -133,15 +133,15 @@ Glass surfaces (half sheet, profile sheet) use `--glass-bg`, `--glass-border` an
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | All of the above |
 | `--ease-lens` | `cubic-bezier(0.3, 1.35, 0.5, 1)` | The tab bar lens: settles with a slight overshoot (STO-230) |
 | `--motion-pulse` | 2400ms | One breath of the claim pill's glow |
-| `--motion-roll` | 700ms | One reel of the balance roll after the daily claim (STO-224) |
-| `--motion-roll-stagger` | 120ms | Extra time for each reel to the right, so they stop left to right |
+| `--motion-roll` | 1100ms | One reel of the balance roll after the daily claim (STO-224; slowed from 700ms so it reads, STO-232) |
+| `--motion-roll-stagger` | 160ms | Extra time for each reel to the right, so they stop left to right |
 | `--motion-roll-hold` | 500ms | The pill stays gold this long after the last reel lands |
 | `--ease-roll` | `cubic-bezier(0.15, 0.6, 0.2, 1)` | The reels: a fast spin that slows into the landing |
 | `--toast-duration` | 2600ms | Toasts (failed pick, failed collect) |
 
 - Under `prefers-reduced-motion`, transitions become opacity only: no slide, scale or shimmer.
 - Nothing loops or pulses except the Live dot (v1.1) and the balance pill's gold glow while the daily claim is ready (Michael, Dec 9): it breathes between `--shadow-reward-glow` and `--shadow-reward-glow-peak` over `--motion-pulse` (2.4s), changing only the shadow so nothing moves. Under `prefers-reduced-motion` it holds still at `--shadow-reward-glow`.
-- After the daily claim is collected, the balance rolls up once like a slot machine (Michael, Dec 10, STO-224): only the digits that change spin, each making one full turn and landing on its new value, reels stopping left to right. It plays once and is done in about a second, so it isn't a loop. Under `prefers-reduced-motion` the new amount just appears.
+- After the daily claim is collected, the balance rolls up once like a slot machine (Michael, Dec 10, STO-224): only the digits that change spin, each making one full turn and landing on its new value, reels stopping left to right. It plays once and lands in about 1.1–1.5s (a tad slower than the first cut so people notice it, Michael Dec 11, STO-232), so it isn't a loop. Under `prefers-reduced-motion` the new amount just appears.
 
 ## 3. Story card
 
