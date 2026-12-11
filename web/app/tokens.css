@@ -112,8 +112,8 @@
   --motion-pulse: 2400ms; /* one breath of the claim pill's glow, in and out */
   /* The balance rolling up after the daily claim (STO-224): one reel's spin, the extra time each reel to its right
      takes (so they stop left to right), and how long the pill stays gold once the last one lands. */
-  --motion-roll: 700ms;
-  --motion-roll-stagger: 120ms;
+  --motion-roll: 1100ms;
+  --motion-roll-stagger: 160ms;
   --motion-roll-hold: 500ms;
   --ease-roll: cubic-bezier(0.15, 0.6, 0.2, 1); /* fast spin that slows into the landing, like a reel stopping */
 
