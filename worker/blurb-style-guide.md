@@ -22,6 +22,7 @@ The reader can't see the game log, so every number has to make sense on its own.
 - One window per claim. Quote individual games or an average, not both, unless they cover the same named window and the math visibly adds up. "22 and 20" next to "15 a game over five" reads wrong, because the reader can't see the three quiet games.
 - Quoted games are the newest ones, in order, with their count: "22 and 20 the last two nights" is fine; "22 and 20 in two of his recent games" is cherry-picking.
 - If the window's average undercuts the story, leave it out and quote the games that make the story. If neither tells a story, use the one that does and drop the other.
+- Pick the one number that sells this card, and vary the kind of number across the slate. The game list lets you say more than an average: the best game (a high of 11), the floor (no game under 8), a hit count (8 or more in four of five), or just the newest games. Don't give every card the same average-plus-big-game shape, and don't tack a standout game onto an average as an afterthought.
 - Say numbers like a person: "15 a game", "almost 9 boards a night". Keep a decimal only when it matters (8.6 against a line of 8). Never write ".0".
 
 ## Don't repeat yourself
