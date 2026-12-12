@@ -18,7 +18,7 @@
 ## Numbers
 The reader can't see the game log, so every number has to make sense on its own.
 
-- Name the window every time, as a count. A form signal reads "Last 5 games: 15.0 PTS (22, 20, 13, 11, 9)", with the games newest first. Say "his last 5", "the last two games", "five games back". Never "recently", "lately", "recent outings", "that stretch", "that span" or "this run" without the count.
+- Name the window every time, as a count. A form signal reads "Last 5 games: 15.0 PTS (22, 20, 13, 11, 9)", with the games newest first. Say it with a count ("the last 5 games", "two nights running", "over five games"), and vary the words from card to card. The signal's "15.0" is the raw format, not how to say it. Never "recently", "lately", "recent outings", "that stretch", "that span" or "this run" without the count.
 - One window per claim. Quote individual games or an average, not both, unless they cover the same named window and the math visibly adds up. "22 and 20" next to "15 a game over five" reads wrong, because the reader can't see the three quiet games.
 - Quoted games are the newest ones, in order, with their count: "22 and 20 the last two nights" is fine; "22 and 20 in two of his recent games" is cherry-picking.
 - If the window's average undercuts the story, leave it out and quote the games that make the story. If neither tells a story, use the one that does and drop the other.
