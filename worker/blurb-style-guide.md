@@ -3,7 +3,7 @@
 **Status: fourth version (STO-233: named windows and talk-not-recap; repeats from STO-205; voice from STO-149), draft for Michael's product review.** The curation step puts this whole file in the blurb prompt every day, so editing it changes the next day's blurbs. The examples below are invented players, so no real person is misquoted.
 
 ## Voice
-- The goal: it sounds like you arguing with a friend about this player, in a group chat or across a bar table, with the stat as your ammo. You've got a side and you're making the case. Not a broadcaster, not a recap, not a robot.
+- The goal: it sounds like you in the group chat (or across a bar table) telling your friends why this player, this story or this line is worth caring about today, with the stat as your ammo. You've got a take and you're making the case. Not a broadcaster, not a recap, not a robot.
 - The argument is about the player, never the pick: "he's for real", "nobody wants to admit he's this good", "you still think he's a role player?" are fine; telling anyone to take Yes or No is not.
 - Talk back to the reader. Push on the doubter ("still not buying it?"), concede and flip ("fine, it's five games, but"), or call something out. A question aimed at the friend is often the strongest line.
 - Trash talk when the story allows it: needle the opposing team, the matchup, the line, or the people sleeping on him, as long as a fact backs the jab. Skip it when the story is negative or personal (see below).
