@@ -154,8 +154,15 @@ export function checkSelection(input: CurationInput, output: unknown, rules: Cur
   // How many: N, unless the slate can't fill it. One card per player and the per-game and per-stat caps each bound the deck,
   // so on a small slate (a one-game night, or a shortlist that is mostly one stat) the right answer is a shorter deck, not a failure.
   // This is a bound, not an exact search: a slate can still be unfillable in odd cases, and then the retries end in the detailed alert.
-  const nPlayers = new Set(shown.map((s) => s.playerId)).size, nGames = new Set(shown.map((s) => s.gameId)).size, nStats = new Set(shown.map((s) => s.stat)).size;
-  const want = Math.min(rules.n, nPlayers, rules.maxPerGame * nGames, rules.maxPerStat * nStats);
+  // Each game and each stat is capped on its own, so its share is min(cap, players it has): a 2-game slate with 5 players in one
+  // game and 1 in the other allows 3 + 1 = 4 under a cap of 3, not 3 x 2 = 6 (Dec 15 2026: the old bound rejected every valid answer).
+  const nPlayers = new Set(shown.map((s) => s.playerId)).size, nGames = new Set(shown.map((s) => s.gameId)).size;
+  const capped = (key: (s: CurationStory) => string, cap: number) => {
+    const players = new Map<string, Set<string>>();
+    for (const s of shown) players.set(key(s), (players.get(key(s)) ?? new Set()).add(s.playerId));
+    return [...players.values()].reduce((sum, p) => sum + Math.min(cap, p.size), 0);
+  };
+  const want = Math.min(rules.n, nPlayers, capped((s) => s.gameId, rules.maxPerGame), capped((s) => s.stat, rules.maxPerStat));
   if (sel.picks.length !== want) {
     add("pick_count", `expected ${want} picks, got ${sel.picks.length}` +
       (want < rules.n ? ` (asked for ${rules.n}, but ${nPlayers} players, ${nGames} games and the per-game and per-stat caps allow only ${want})` : ""));

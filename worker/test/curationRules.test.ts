@@ -238,6 +238,18 @@ test("curation rules: duplicate marketIds on a ladder never accept an out-of-ban
   assert.equal(r.ok, false);
 });
 
+// regression (Dec 15 2026): a lopsided 2-game slate. 5 players in one game, 1 in the other, cap 3 per game: the most the caps
+// allow is 3 + 1 = 4, not 3 x 2 = 6. The old bound asked for 6, rejected the correct 4 every attempt, and the day published nothing.
+test("curation rules: the per-game cap bounds each game by its own players (lopsided slate)", () => {
+  const input: CurationInput = { slateDate: "x", stories: [
+    ...["a", "b", "c", "d", "e"].map((id, i) => story(id, "den-por", ["pts", "reb", "ast"][i % 3]!)),
+    story("f", "sas-cle", "pts"),
+  ] };
+  const best = bestPossible(input, PROD);
+  assert.equal(best.picks.length, 4);
+  assert.deepEqual(kinds(input, best, PROD), []);
+});
+
 // coverage: caps are inclusive at the edge and the band edges are inclusive.
 test("curation rules: exactly maxPerGame / maxPerStat picks pass; one more fails", () => {
   const r: CurationRules = { ...PROD, n: 3, maxPerGame: 3, maxPerStat: 3 };
