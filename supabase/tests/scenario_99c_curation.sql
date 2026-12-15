@@ -11,7 +11,7 @@ select t_eq('curation cfg: six private rows (two strings, four bounded ints)',
      and (value_type = 'string' or (value_type = 'int' and min_value is not null and max_value is not null))), 6);
 select t_eq('curation cfg: starting values',
   (select array[config_int('curation_max_tokens'), config_int('curation_max_attempts'), config_int('curation_max_per_game'), config_int('curation_max_per_stat')]),
-  array[16000, 3, 3, 4]);
+  array[16000, 3, 4, 4]);
 select t_eq('curation cfg: model and effort are strings', (select array[value #>> '{}'] from app_config where key = 'curation_effort'), array['high']);
 
 select t_err('curation cfg: 0 attempts is rejected (curation could never run)', $q$update app_config set value = '0' where key = 'curation_max_attempts'$q$, '%invalid config%');
