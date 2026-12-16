@@ -115,3 +115,19 @@ select t_eq('leaderboard: the caller below the cutoff still gets their own row, 
   (select display_name || ':' || (rank > 10) from leaderboard_return() order by rank desc limit 1), 'Lb_Golf:true');
 reset role;
 update app_config set value = '100' where key = 'leaderboard_size';
+
+-- ---------------------------------------------------------------- free credits: qualification is by status, not by net
+-- Attacks Return parity and the listing rule with the rows settle_market writes for free credits (lost and void both pay 0):
+-- the Picks tab shows this user 0-1 with a $0 Return, so the board must list them at $0, not drop them for a zero net.
+select pg_temp.lb_user('b9000000-0000-0000-0000-0000000000a8', 'Lb_Hotel');
+select pg_temp.lb_pick('b9000000-0000-0000-0000-0000000000a8', 'c1', 'lost', 5000, 0, true);
+select pg_temp.lb_pick('b9000000-0000-0000-0000-0000000000a8', 'c2', 'void', 5000, 0, true);
+set role authenticated; select as_user('b9000000-0000-0000-0000-0000000000a8');
+select t_eq('leaderboard: a free-credit loss lists you at $0 Return; a free-credit void adds nothing',
+  (select return_cents || ':' || is_me from leaderboard_return() where display_name = 'Lb_Hotel'), '0:true');
+reset role;
+
+-- attacks a call with no user id: is_me must be false, not null, so the app never has to guess
+select as_user('');
+select t_eq('leaderboard: with no signed-in user, no row is the caller''s (false, never null)',
+  (select bool_and(is_me is false) from leaderboard_return()), true);
