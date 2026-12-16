@@ -126,3 +126,8 @@ set role authenticated; select as_user('b9000000-0000-0000-0000-0000000000a8');
 select t_eq('leaderboard: a free-credit loss lists you at $0 Return; a free-credit void adds nothing',
   (select return_cents || ':' || is_me from leaderboard_return() where display_name = 'Lb_Hotel'), '0:true');
 reset role;
+
+-- attacks a call with no user id: is_me must be false, not null, so the app never has to guess
+select as_user('');
+select t_eq('leaderboard: with no signed-in user, no row is the caller''s (false, never null)',
+  (select bool_and(is_me is false) from leaderboard_return()), true);

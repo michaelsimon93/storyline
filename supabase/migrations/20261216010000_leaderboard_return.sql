@@ -43,7 +43,8 @@ language sql stable security definer set search_path = public as $$
     where r.return_cents > me.return_cents
     order by r.return_cents asc limit 1
   )
-  select r.rank, r.display_name, r.return_cents, r.user_id = auth.uid(),
+  -- coalesce: with no auth.uid() every row is plainly not the caller's (false, not null).
+  select r.rank, r.display_name, r.return_cents, coalesce(r.user_id = auth.uid(), false),
          case when r.user_id = auth.uid() then (select a.rank from ahead a) end,
          case when r.user_id = auth.uid() then (select a.return_cents - r.return_cents from ahead a) end
   from ranked r
