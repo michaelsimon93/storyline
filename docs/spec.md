@@ -267,6 +267,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
   - `grant_claimed`, `claim_modal_shown`, `claim_modal_dismissed` (STO-22)
 - Added in v1.1: `price_moved_prompt` (+ accepted/declined).
 - Display names are visible to all users (needed for the leaderboard and for following friends later). Picks stay private in v1. Friends seeing each other's picks comes with the follow feature.
+- **Leaderboard (STO-236):** each listed user's Return (settled net) is visible to all signed-in users, read only through `leaderboard_return()`, which returns rank, display name and Return and nothing else. Balances, picks and records stay private. You're listed once you have a won or lost pick.
 - Analysis is plain SQL queries. There are no dashboards in v1.
 - **Primary v1 signal is the morning read habit** (opens + how much of the pack gets viewed), not just picks. Units showed many fans read daily without picking. `card_view` carries the deck position so pack completion can be measured.
 **Stack (decided Nov 13)**
@@ -306,7 +307,7 @@ The web app and the worker are one repo with shared TypeScript types (`Card`, `P
 
 - **Where to watch (later):** show each game's network on the card and link out to it. ESPN's scoreboard already provides broadcasts tagged national / home / away, e.g. "Prime Video" (national) or "MyMi / Bucks App" (away). Two pieces of work: (1) a small table mapping network names to watch URLs, and (2) logic to show the national feed first and then a local feed relevant to the user. Some games have no broadcast listed, so the card needs a fallback.
 - **Cash out (later):** sell a pick back before it settles at the current price, as prediction-market platforms allow.
-- **Leaderboard (later):** scoring will combine winnings, streaks, referrals, and other factors. The exact formula is TBD.
+- **Leaderboard:** v1 ranks everyone with a won or lost pick by Return, all-time, ties sharing a rank (STO-236; Michael, Dec 15). Wins and Volume rankings are later tabs; a combined score (winnings, streaks, referrals) is still TBD (STO-27).
 
 - **Consensus split (later):** "62% of Storyline users picked Yes" on each card. This comes from our own pick data, so it needs no new data source.
 - **Streaks (later):** consecutive slate days with cards on which the user made **at least one pick**. Days without cards don't break a streak (ADR-015).
