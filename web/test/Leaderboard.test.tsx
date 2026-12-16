@@ -82,3 +82,23 @@ describe("Leaderboard (STO-236)", () => {
     expect(rings.map((r) => r.className.match(/border-(reward|medal-silver|medal-bronze)/)?.[1])).toEqual(["reward", "medal-silver", "medal-silver"]);
   });
 });
+
+describe("Leaderboard tabs keyboard (design.md §7)", () => {
+  it("has one tab stop and moves between tabs with the arrow keys, Home and End", () => {
+    render(<Leaderboard rows={board} name="SwishFan482" />);
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    expect([tab("Return"), tab("Wins"), tab("Volume")].map((t) => t.tabIndex)).toEqual([0, -1, -1]);
+    // Only the rendered panel is referenced, so aria-controls never points at a missing id.
+    expect(tab("Wins")).not.toHaveAttribute("aria-controls");
+    expect(document.getElementById(tab("Return").getAttribute("aria-controls")!)).toHaveAttribute("role", "tabpanel");
+    fireEvent.keyDown(tab("Return"), { key: "ArrowRight" });
+    expect(tab("Wins")).toHaveAttribute("aria-selected", "true");
+    expect(tab("Wins")).toHaveFocus();
+    fireEvent.keyDown(tab("Wins"), { key: "End" });
+    expect(tab("Volume")).toHaveFocus();
+    fireEvent.keyDown(tab("Volume"), { key: "ArrowRight" });
+    expect(tab("Return")).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(tab("Return"), { key: "ArrowLeft" });
+    expect(tab("Volume")).toHaveFocus();
+  });
+});

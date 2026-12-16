@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type * as React from "react";
 import Link from "next/link";
 import { ComingSoon, TrophyIcon } from "@/components/ComingSoon";
 import { buttonVariants } from "@/components/ui/button";
@@ -44,11 +45,25 @@ export function Leaderboard({ rows, name }: { rows: LeaderRow[]; name: string })
   );
 }
 
-/** Underline text tabs (Michael, Dec 15, after Novig's Ranks screen): left-aligned, the active one in --text over a 3px bar. */
+/**
+ * Underline text tabs (Michael, Dec 15, after Novig's Ranks screen): left-aligned, the active one in --text over a 3px bar.
+ * The ARIA tabs pattern (design.md §7): one tab stop, arrow keys and Home/End move between tabs and select them.
+ */
 function CategoryTabs({ value, onChange }: { value: Category; onChange: (c: Category) => void }) {
+  const select = (i: number) => {
+    const next = CATEGORIES[(i + CATEGORIES.length) % CATEGORIES.length].id;
+    onChange(next);
+    document.getElementById(`leaders-tab-${next}`)?.focus();
+  };
+  const onKeyDown = (e: React.KeyboardEvent, i: number) => {
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: CATEGORIES.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    select(to);
+  };
   return (
     <div role="tablist" aria-label="Rank by" className="-mx-6 flex gap-6 border-b border-border-subtle px-6">
-      {CATEGORIES.map((c) => {
+      {CATEGORIES.map((c, i) => {
         const active = c.id === value;
         return (
           <button
@@ -57,8 +72,11 @@ function CategoryTabs({ value, onChange }: { value: Category; onChange: (c: Cate
             role="tab"
             id={`leaders-tab-${c.id}`}
             aria-selected={active}
-            aria-controls={`leaders-${c.id}`}
+            // Only the selected tab's panel is rendered, so only it is controlled.
+            aria-controls={active ? `leaders-${c.id}` : undefined}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(c.id)}
+            onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
               "relative min-h-11 text-[14px] font-semibold min-[360px]:text-[17px]",
               active ? "text-text after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-sm after:bg-text" : "text-text-muted",
@@ -125,7 +143,9 @@ function Podium({ rows }: { rows: LeaderRow[] }) {
 }
 
 function PodiumStep({ row, first }: { row: LeaderRow; first: boolean }) {
-  const medal = medalOf(row.rank);
+  // The podium is the first three rows, so rank is 1-3 and there's always a medal. (With ranks 1, 2, 3, 3 the second #3
+  // sits first in the list, without a medal: rare, and the list never shows medals.)
+  const medal = medalOf(row.rank) ?? "bronze";
   return (
     <div className="flex flex-col items-center">
       <div className="relative z-10">
@@ -134,7 +154,7 @@ function PodiumStep({ row, first }: { row: LeaderRow; first: boolean }) {
           className={cn(
             "flex items-center justify-center rounded-full border-[3px] bg-surface-raised font-semibold text-text",
             first ? "size-[60px] text-[18px] min-[360px]:size-[92px] min-[360px]:text-[28px]" : "size-12 text-[15px] min-[360px]:size-[72px] min-[360px]:text-[22px]",
-            medal ? RING[medal] : "border-border",
+            RING[medal],
           )}
         >
           {initials(row.display_name)}
@@ -142,7 +162,7 @@ function PodiumStep({ row, first }: { row: LeaderRow; first: boolean }) {
         <span
           className={cn(
             "absolute -bottom-2 left-1/2 flex size-[22px] -translate-x-1/2 items-center justify-center rounded-full border-2 border-bg font-display text-[13px] leading-none font-extrabold text-medal-ink min-[360px]:size-[26px] min-[360px]:text-[15px]",
-            medal ? BADGE[medal] : "bg-surface-raised text-text",
+            BADGE[medal],
           )}
         >
           <span className="sr-only">Rank </span>
