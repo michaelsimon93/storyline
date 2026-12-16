@@ -43,6 +43,11 @@
   --reward-glow: #3a2f0e; /* the claim modal's gold light at its top edge (canvas DailyClaim) */
   --reward-shade: #b9831a; /* the claim coin's shaded edge */
 
+  /* Podium medals on the leaderboard (STO-236): rings and rank badges for #2 and #3. #1 uses --reward. */
+  --medal-silver: #d3d6dd;
+  --medal-bronze: #c98a5a;
+  --medal-ink: #07080b; /* the rank numeral on a medal badge */
+
   /* Results: always paired with a text label */
   --win: #7bd88f;
   --loss: #ff8a8a;
@@ -98,6 +103,8 @@
      (Michael, Dec 9: pulse it). Reduced motion holds the first one still. */
   --shadow-reward-glow: 0 0 0 3px rgba(245, 184, 46, 0.18), 0 0 22px rgba(245, 184, 46, 0.4);
   --shadow-reward-glow-peak: 0 0 0 4px rgba(245, 184, 46, 0.3), 0 0 30px rgba(245, 184, 46, 0.65);
+  /* The #1 podium avatar's gold halo (STO-236). */
+  --shadow-podium-gold: 0 0 28px rgba(245, 184, 46, 0.35);
   /* The claim modal's $10 coin halo. */
   --shadow-reward-coin: 0 0 40px rgba(245, 184, 46, 0.35);
 
@@ -152,6 +159,9 @@
   --color-reward-deep: var(--reward-deep);
   --color-reward-glow: var(--reward-glow);
   --color-reward-shade: var(--reward-shade);
+  --color-medal-silver: var(--medal-silver);
+  --color-medal-bronze: var(--medal-bronze);
+  --color-medal-ink: var(--medal-ink);
   --color-win: var(--win);
   --color-loss: var(--loss);
   --color-void: var(--void);
@@ -178,6 +188,7 @@
   --shadow-liquid-lens: var(--liquid-lens-shine);
   --shadow-reward-glow: var(--shadow-reward-glow);
   --shadow-reward-coin: var(--shadow-reward-coin);
+  --shadow-podium-gold: var(--shadow-podium-gold);
 
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;

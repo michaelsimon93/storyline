@@ -29,7 +29,8 @@ import { MyPicks } from "@/components/storyline/MyPicks";
 import { StatTile } from "@/components/storyline/StatTile";
 import { StatusBadge } from "@/components/storyline/StatusBadge";
 import { StoryCard } from "@/components/storyline/StoryCard";
-import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, GRAY_HEADSHOT, SAMPLE_MY_PICKS, TEAM_COLORS } from "./sample-data";
+import { Leaderboard } from "@/components/storyline/Leaderboard";
+import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, GRAY_HEADSHOT, SAMPLE_LEADERS, SAMPLE_MY_PICKS, TEAM_COLORS } from "./sample-data";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -161,8 +162,17 @@ function StorylineComponents() {
         <EmptyState variant="no-games" />
       </Section>
 
-      <Section title="ComingSoon: Leaders tab (STO-193)">
-        <ComingSoon title="Leaderboard" line="Don't worry, SwishFan482 will be on it. Keep making picks: your stats count from day one." />
+      <Section title="Leaderboard: ranked, not ranked yet, empty (STO-236)">
+        {/* translateZ makes each frame the pinned row's containing block, so it sits at the frame's bottom, not the page's. */}
+        {[SAMPLE_LEADERS, SAMPLE_LEADERS.filter((r) => !r.is_me), []].map((rows, i) => (
+          <div key={i} className="relative h-[700px] overflow-y-auto rounded-tile border border-border-subtle px-6 [transform:translateZ(0)]">
+            <Leaderboard rows={rows} name="SwishFan482" />
+          </div>
+        ))}
+      </Section>
+
+      <Section title="ComingSoon: Leaders Wins and Volume tabs (STO-236)">
+        <ComingSoon title="Wins" line="A board for most wins is on its way. Your stats count from day one." />
       </Section>
 
       <Section title="EndCard: some unseen, all seen">
