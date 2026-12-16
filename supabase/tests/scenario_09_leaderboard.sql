@@ -113,6 +113,14 @@ select t_eq('leaderboard: shows at most leaderboard_size ranks',
   (select max(rank) <= 10 from leaderboard_return() where not is_me), true);
 select t_eq('leaderboard: the caller below the cutoff still gets their own row, last',
   (select display_name || ':' || (rank > 10) from leaderboard_return() order by rank desc limit 1), 'Lb_Golf:true');
+-- attacks the cutoff: a user tied with rank 10 must be kept, not cut at exactly ten rows
+reset role;
+select pg_temp.lb_user('b9000000-0000-0000-0000-0000000000a9', 'Lb_India');
+select pg_temp.lb_pick('b9000000-0000-0000-0000-0000000000a9', 'c1', 'won', 1000,
+  (select return_cents + 1000 from leaderboard_return() where rank = 10 limit 1));
+set role authenticated; select as_user('b9000000-0000-0000-0000-0000000000a7');
+select t_eq('leaderboard: everyone tied at the cutoff rank is kept',
+  (select count(*) >= 2 from leaderboard_return() where rank = 10 and not is_me), true);
 reset role;
 update app_config set value = '100' where key = 'leaderboard_size';
 
