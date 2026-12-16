@@ -28,6 +28,8 @@ describe("token contrast (design.md §7)", () => {
     ["text-muted", "surface-2"], ["text", "surface-raised"], ["yes-text", "yes-soft"], ["no-text", "no-soft"],
     ["yes-text", "bg"], ["win", "surface"], ["loss", "surface"], ["void", "surface"], ["error", "surface-2"],
     ["reward-ink", "reward"], ["text-disabled", "surface-2"],
+    // Podium rank badges (STO-236): a dark numeral on each medal.
+    ["medal-ink", "reward"], ["medal-ink", "medal-silver"], ["medal-ink", "medal-bronze"],
   ])("%s on %s is at least 4.5:1", (fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });

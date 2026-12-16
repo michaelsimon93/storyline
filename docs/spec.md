@@ -18,7 +18,7 @@
 3. A user can make a pick.
 4. A user can swipe through all of today's cards.
 5. A user can view their picks and see how they resulted.
-6. List view and Leaderboard exist as "Coming soon" placeholders.
+6. List view is a "Coming soon" placeholder. The Leaderboard ranks users by Return (STO-236).
 7. Users have a play-money bankroll: $100 to start, $5 per pick.
 8. Users set a display name on first visit.
 
@@ -237,7 +237,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - For each pick: player, line, side, price at pick, state, and payout.
 - Shows the current balance and the W–L record.
 
-**Coming soon:** List view and Leaderboard tabs exist and show a "Coming soon" state.
+**Coming soon:** the List view shows a "Coming soon" state. **Leaderboard** (STO-236): ranks everyone with a won or lost pick by Return, all-time; Wins and Volume tabs are "coming soon" (design.md §6).
 
 **Acceptance criteria**
 - [ ] The user's ID survives a page reload and a browser restart.
@@ -298,7 +298,7 @@ The web app and the worker are one repo with shared TypeScript types (`Card`, `P
 - Login and accounts
 - Real money
 - User-chosen wager amounts
-- List view and Leaderboard (placeholders only)
+- List view (placeholder only); the Leaderboard ranks by Return only (STO-236)
 - Human review queue and admin dashboard. Later, the dashboard will manage cards, blurbs, lines, re-resulting, and bonus funds. The risk views, reconciliation check, Discord risk reports and card suspend switch it will sit on top of **are** in v1: see `risk.md` (ADR-023).
 - Polymarket and cross-exchange prices
 - NFL and other sports

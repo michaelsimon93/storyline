@@ -1,6 +1,7 @@
 // Sample data for /dev/components (STO-43): no backend calls. Team colors are copied from the real 30-team table
 // (worker/src/domain/nbaTeams.ts), so this file is allowlisted for raw colors in scripts/check-raw-colors.mjs.
 import type { CardStory, StoryCardProps } from "@/components/storyline/StoryCard";
+import type { LeaderRow } from "@/lib/leaderboard";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import type { MyPickCard, MyPickRow } from "@/lib/my-picks";
 
@@ -120,3 +121,13 @@ export const SAMPLE_MY_PICKS: LoadedMyPicks = {
     id: i + 1, primary_color: TEAM_COLORS[abbr].primaryColor, secondary_color: TEAM_COLORS[abbr].secondaryColor,
   })),
 };
+
+/** Leaderboard sample (STO-236): the B2 board's names, with you at #14. */
+export const SAMPLE_LEADERS: LeaderRow[] = [
+  ["BuzzerBeater", 4218], ["Hoopz_Kid", 3140], ["MikeTheSixth", 2795], ["dimes_only", 1962], ["RimRunner22", 1508],
+  ["TripleDbl", 944], ["glassEater", 610], ["LateFouls", 485], ["jaybird_23", 220], ["Corner3s", 105], ["AndOne", 0],
+  ["Fastbreak", -226], ["PostUpPete", -498],
+].map(([display_name, return_cents], i) => ({
+  rank: i + 1, display_name: display_name as string, return_cents: return_cents as number, is_me: false, behind_rank: null, behind_cents: null,
+}));
+SAMPLE_LEADERS.push({ rank: 14, display_name: "SwishFan482", return_cents: -634, is_me: true, behind_rank: 13, behind_cents: 136 });
