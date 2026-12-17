@@ -2,7 +2,7 @@
 
 **Every card is a story. Every story has a line.**
 
-**Try it:** [playstoryline.app](https://www.playstoryline.app/) (best on your phone)
+**Try it:** [playstoryline.app](https://www.playstoryline.app/) (best on your phone). It's designed for mobile, but I started with a web app so it's easy to share.
 
 Sports prediction markets list thousands of markets a night, and none of them tell a fan which ones matter or *why*. Storyline **curates** the ones worth caring about each day and gives each one a reason: **the right markets, for the right fan, at the right time.**
 
@@ -13,7 +13,7 @@ Social trends are next: the pipeline already searches X (via Grok) for what repo
 **Play money only.** Everyone starts with $100 and can claim $10 a day. Storyline is a side project built for fun: it's in early testing and isn't meant to launch publicly.
 
 <p align="center">
-  <img src="docs/images/story-card.png" width="250" alt="A story card: Nikola Jokić, 14+ rebounds, with a hot-streak story, Yes 34% / No 67% and the payout line">
+  <img src="docs/images/story-card.png" width="250" alt="A story card: Cooper Flagg, 10+ assists, with a hot-streak story, Yes 31% / No 70% and the payout line">
   &nbsp;
   <img src="docs/images/my-picks.png" width="250" alt="My Picks: record, return and volume, with open, live and settled picks">
   &nbsp;
@@ -34,8 +34,8 @@ flowchart LR
   C[Claude<br/>curation + blurbs] <--> W
   W[Worker<br/>Node + TS on Railway, always on] -->|writes| DB[(Supabase<br/>Postgres + Realtime)]
   W -->|alerts + daily summaries| D[Discord]
-  DB -->|reads + live prices| APP[Web app<br/>Next.js on Vercel]
-  APP -->|place_pick, claim_daily RPCs| DB
+  DB -->|live prices| APP[Web app<br/>Next.js on Vercel]
+  APP -->|picks, claims| DB
 ```
 
 - **The worker is the only thing that talks to the outside world** ([ADR-003](docs/decisions/003-worker-owns-external-calls.md)). Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem.
@@ -78,6 +78,7 @@ Storyline is built almost entirely with Claude:
 - **Building.** Claude Code agents pick up a ticket, build it, and test it. Test depth follows risk: anything touching money runs against a real database, and external APIs are tested with recorded responses.
 - **Review.** Agents decide which reviewers a change needs. Every PR gets a reviewer agent, and money changes also get a QA agent that tries to break them. I merge every PR.
 - **Running it.** Worker alerts and each morning's storylines post to Discord, so I can see what the pipeline did before anyone opens the app.
+- **Improving the process.** The workflow gets tuned as it goes, whenever reviews start dragging or token use gets heavy. When PRs started taking an hour, local test runs were cut to the fast suites and the slower ones moved to CI. When review got expensive, review agents were trimmed so each change gets only the reviewers its risk calls for.
 
 The big calls are written up as [decision records](docs/decisions/), including the ones that changed along the way.
 
