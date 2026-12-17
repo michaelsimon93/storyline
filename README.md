@@ -2,13 +2,21 @@
 
 **Every card is a story. Every story has a line.**
 
-Sports prediction markets list thousands of markets a night (props, game lines, team markets, futures), and none of them tell a fan which ones matter or *why*. Storyline **curates** the few worth caring about each day and gives each one a reason: **the right markets, for the right fan, at the right time.**
+Sports prediction markets list thousands of markets a night, and none of them tell a fan which ones matter or *why*. Storyline **curates** the few worth caring about each day and gives each one a reason: **the right markets, for the right fan, at the right time.**
 
-Storyline is a daily, AI-curated deck of NBA player and team cards built on live [Kalshi](https://kalshi.com) prediction markets. Each card pairs a short "why care" storyline (a hot streak, a revenge game, a backup stepping in for an injured starter) with a single Yes/No market and its live price. You swipe through the deck and make play-money picks. Results come straight from the market.
+Every morning, an AI pipeline picks the day's most interesting NBA player props from live [Kalshi](https://kalshi.com) prediction markets. Each becomes a card with a short "why care" story (a hot streak, a revenge game, a backup stepping in for an injured starter), a single Yes/No market and its live price. Fans swipe through today's storylines, make picks, and results come straight from the market.
 
-It's a rebuild of **Units**, a startup I helped found in the DFS era, reimagined for prediction markets: curation and story over volume, for casual fans rather than power bettors.
+**Play money only, never real money.** Everyone starts with $100 and can claim $10 a day. It's live and in daily use with a small group of friends.
 
-> **Status:** planning complete, database built and tested, worker ingest running against live data. Built for me and a few friends. Play money only, never real money.
+<p align="center">
+  <img src="docs/images/story-card.png" width="250" alt="A story card: Nikola Jokić, 14+ rebounds, with a hot-streak story, Yes 34% / No 67% and the payout line">
+  &nbsp;
+  <img src="docs/images/my-picks.png" width="250" alt="My Picks: record, return and volume, with open, live and settled picks">
+  &nbsp;
+  <img src="docs/images/leaderboard.png" width="250" alt="Leaderboard ranked by return">
+</p>
+
+It's a rebuild of **Units**, a DFS-era startup where I was on the founding team, reimagined for prediction markets: curation and story over volume, for casual fans rather than power bettors. More in [Why Storyline](docs/product.md).
 
 ---
 
@@ -18,57 +26,95 @@ It's a rebuild of **Units**, a startup I helped found in the DFS era, reimagined
 flowchart LR
   K[Kalshi API] --> W
   E[ESPN API] --> W
+  X[X via Grok] --> W
   C[Claude API] --> W
   W[Worker<br/>Node + TS, always on] -->|writes| DB[(Supabase<br/>Postgres + Realtime)]
   DB -->|reads + live prices| APP[Web app<br/>Next.js]
   APP -->|place_pick RPC| DB
 ```
 
-- **The worker is the only thing that talks to the outside world.** It ingests the slate, polls prices every 30–60s (backing off when rate-limited), runs the daily AI curation, and settles results.
-- **The web app only reads from the database**, and Realtime pushes price changes to each open card.
-- **Every money movement goes through Postgres functions** that run as single transactions, with row-level security so users can only see their own picks.
+- **The worker is the only thing that talks to the outside world** ([ADR-003](docs/decisions/003-worker-owns-external-calls.md)). Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem.
+- **The web app reads from the database.** Realtime pushes price changes to each open card.
+- **Every money movement is a Postgres function** that runs as a single transaction, behind row-level security and explicit grants ([ADR-016](docs/decisions/016-defense-in-depth-privileges.md)).
+
+### A day in Storyline (all times ET)
+
+| When | Job | What happens |
+|---|---|---|
+| 6:00 | `ingest` | Today's games, rosters and Kalshi markets, with players matched across sources |
+| 6:10–6:15 | context | ESPN game logs, injuries and news, plus X posts from approved reporters (via Grok) |
+| 6:25 | story | Detectors find candidate storylines: streaks, milestones, revenge games, backups stepping in |
+| 6:35 | curate | Claude ranks the stories, picks the line that fits each one, and writes the blurb. Every claim must cite a supplied fact |
+| 6:50 | publish | Cards go live, so fans have them before 7 AM. Retries run later in the morning if Kalshi lists props late |
+| All day | `price_poll` | Prices refresh about every 30s, backing off when rate-limited |
+| Tip-off | | Picks lock. Prices stay live |
+| After games | settle | Kalshi's result settles each card. Payouts hit the ledger exactly once |
+
+Every schedule lives in the database (`app_config`), and every run is logged to `pipeline_runs` with its inputs and outputs. A Postgres advisory lock makes sure two copies of a job can never run at once, even mid-deploy.
 
 ## What's interesting here
 
 | Problem | Approach |
 |---|---|
-| Kalshi rate-limits after a handful of calls | One worker polls once for everyone; clients never call Kalshi ([ADR-003](docs/decisions/003-worker-owns-external-calls.md)) |
-| Settling twice must never pay twice | Unique constraints on the ledger make double payouts impossible at the database level ([ADR-006](docs/decisions/006-append-only-ledger.md)) |
-| Two fast taps shouldn't spend the same $5 | `place_pick` locks the wallet row for the transaction |
-| AI blurbs must not invent stats | Each blurb has to cite a number present in the ESPN context it was given; every run's inputs and outputs are stored for traceability |
-| The roadmap includes NFL, contests, team cards, free trades | Structural changes were modeled up front; additive ones deferred ([ADR-010](docs/decisions/010-future-proof-data-model.md)) |
+| AI blurbs must not invent stats | The model gets numbered facts and must cite one for every claim. A validator rejects anything ungrounded, and the cited facts are stored on the card ([ADR-014](docs/decisions/014-story-chooses-the-line.md)) |
+| The story should pick the market, not the other way round | Curation finds the most interesting storylines first, then picks the line on that player's ladder that fits, within a competitive price band ([ADR-024](docs/decisions/024-sources-are-pluggable-stories-come-first.md), [ADR-014](docs/decisions/014-story-chooses-the-line.md)) |
+| Data sources will change | Pluggable `MarketSource`, `ContextSource` and `Curator` interfaces, with source-neutral core tables. X via Grok came later as a second context source ([ADR-021](docs/decisions/021-source-neutral-core.md)) |
+| Settling twice must never pay twice | An append-only ledger in integer cents, with unique constraints that make a double payout impossible at the database level ([ADR-006](docs/decisions/006-append-only-ledger.md)) |
+| A pick and a settlement racing could deadlock | One global lock order (market, then wallet). A reviewer found the deadlock, a test reproduces it, and the fix is proven by that test ([ADR-020](docs/decisions/020-lock-ordering.md)) |
+| Tuning shouldn't need a deploy | Typed, range-checked settings and feature flags in Postgres, with an audit log and no defaults in code ([ADR-018](docs/decisions/018-config-and-feature-flags.md)) |
+
+## How it's built
+
+I'm the product lead on this project. I set direction and make the calls, and Claude Code agents write and test the code. The process is part of the project:
+
+- **Spec first.** Every change starts as a Linear ticket with acceptance criteria, linked to the [spec](docs/spec.md) and the relevant ADRs.
+- **One working agreement.** [`CLAUDE.md`](CLAUDE.md) sets the rules every agent follows: testing tiers, schema rules, PR size, and when to stop and ask me.
+- **Tests scale with risk** ([ADR-013](docs/decisions/013-testing-strategy.md)). Money paths run against real Postgres and must be proven safe to re-run. External APIs use recorded fixtures. Curation is tested on invariants, not exact scores.
+- **Review agents, human merge** ([ADR-022](docs/decisions/022-review-roles.md)). A [`qa`](.claude/agents/qa.md) agent tries to break high-risk changes, a [`reviewer`](.claude/agents/reviewer.md) gives one verdict, and I merge every PR.
+- **Decisions are written down.** [27 ADRs](docs/decisions/) record the context, options, choice and cost, including the ones that were later superseded.
+
+By the numbers: 27 ADRs, 36 migrations, ~100 test files (SQL scenarios, worker unit and integration, web components), and 6 CI jobs, including one against a real Supabase stack.
+
+**Start here:** [ADR-014 grounded blurbs](docs/decisions/014-story-chooses-the-line.md) · [ADR-024 stories come first](docs/decisions/024-sources-are-pluggable-stories-come-first.md) · [ADR-006 ledger](docs/decisions/006-append-only-ledger.md) · [ADR-020 lock ordering](docs/decisions/020-lock-ordering.md)
 
 ## Repo guide
 
 | Path | What's there |
 |---|---|
-| [`docs/product.md`](docs/product.md) | **Why Storyline exists:** the problem, the bet, the three product layers, principles, risks |
-| [`docs/spec.md`](docs/spec.md) | Product spec: scope, card states, bankroll, resulting, release plan, acceptance criteria |
-| [`docs/decisions/`](docs/decisions/) | Architecture decision records: context, options, decision, consequences |
-| [`docs/runbook-deploy.md`](docs/runbook-deploy.md) | Deploying the database (Supabase) and worker (Railway): setup, migrations, health checks, rollback |
-| [`supabase/migrations/`](supabase/migrations/) | Database schema, RLS policies, and functions (`place_pick`, `settle_market`, …) |
-| [`supabase/tests/`](supabase/tests/) | Scenario tests, run in CI against Postgres 17 |
-| [`worker/`](worker/) | Background jobs (TypeScript). **Ingest** is done: ESPN games and rosters plus Kalshi markets, with player matching. Price polling, curation, publishing and settlement (results picks from Kalshi, STO-13) have followed. |
-| `web/` | *(next)* Next.js app |
+| [`web/`](web/) | Next.js app: Stories, Picks and Leaders tabs, deployed on Vercel |
+| [`worker/`](worker/) | Always-on TypeScript worker on Railway: ingest, context, curation, publishing, price polling, settlement, alerts |
+| [`supabase/migrations/`](supabase/migrations/) | Schema, RLS policies and money functions (`place_pick`, `settle_market`, `claim_daily`, …) |
+| [`supabase/tests/`](supabase/tests/) | SQL scenario tests, run in CI against Postgres 17 |
+| [`docs/product.md`](docs/product.md) | Why Storyline exists: the problem, the bet, principles, risks |
+| [`docs/spec.md`](docs/spec.md) | Product spec: scope, card states, bankroll, resulting, acceptance criteria |
+| [`docs/design.md`](docs/design.md) | UI source of truth: tokens, components, motion rules |
+| [`docs/risk.md`](docs/risk.md) | Running the book: exposure, reconciliation, promo spend |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records |
+| [`docs/runbook-deploy.md`](docs/runbook-deploy.md) | Deploying the database and worker: setup, migrations, health checks, rollback |
+| [`.claude/`](.claude/) | Review agents and the `/ship` and `/retro` commands |
 
-## Running it
+## Running it locally
+
+Needs Node 22 and Postgres 17 (CI's versions).
 
 ```bash
-# Database tests (Postgres 17 running locally)
+cp .env.example .env    # fill in Supabase keys. Webhook and X keys are optional: unset turns those features off
+
+# Database: apply migrations and run the scenario tests
 PGHOST=localhost PGUSER=postgres ./supabase/tests/run.sh
 
 # Worker
 cd worker && npm install
 npm test                                   # unit tests
-DATABASE_URL=postgres://... npm run ingest # load today's slate
+npm run job -- ingest                      # run one job (uses DATABASE_URL)
+npm start                                  # run the scheduler
+
+# Web app (needs NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY)
+cd web && npm install && npm run dev
 ```
 
 ## Roadmap
 
-- **v1:** daily curated cards, $5 picks, settlement, My Picks, $100 starting bankroll
-- **v1.1:** daily $10 claim, live stat progress on cards, "price moved" confirmation
-- **v2+:** login, leaderboard, follow friends, share my picks (with link previews), contests, free trades, where-to-watch, NFL
-
-## How it was built
-
-Planned and built with Claude as a collaborator: I set the product direction and made the calls, and Claude researched the data sources, pressure-tested decisions, and wrote and tested code. The decision records show where the plan changed and why.
+- **Shipped:** daily AI-curated storylines, Yes/No picks with live prices, settlement from Kalshi results, My Picks, daily $10 claim, leaderboard, Discord alerts and pick feed
+- **Next:** more story types (milestones, matchups, breakouts), team markets (spread, moneyline, total), a "What we're watching" view for days with no games, live stat progress on cards
+- **Later:** sign-in, follows and sharing, contests, an admin dashboard over the existing risk views, NFL
