@@ -72,15 +72,13 @@ flowchart LR
 
 Storyline is built almost entirely with Claude:
 
-- **Planning.** Every feature is scoped into a short spec with acceptance criteria and filed as a Linear ticket automatically. Work is broken into small tickets on purpose: agents do their best work on a tight scope, and each PR stays reviewable in about ten minutes. Bigger calls get two options with tradeoffs before anything is built.
+- **Planning.** Every feature is scoped into a short spec with acceptance criteria and filed as a Linear ticket automatically. Work is broken into small tickets on purpose: agents do their best work on a tight scope, and each PR stays reviewable in about ten minutes. Bigger calls get two options with tradeoffs before anything is built, and the ones that would be hard to undo get a short decision record.
 - **Design.** Screens are explored in Claude Design as clickable mocks. Once I pick a direction, it's written into a [design guide](docs/design.md) the app follows.
 - **Design system.** Every screen is assembled from shared components (accessible shadcn/Radix building blocks restyled with Storyline's own color, type and spacing tokens). CI fails the build on any raw color outside the tokens, and on sportsbook words like "bet" in the UI, so the app can't drift from the system.
 - **Building.** Claude Code agents pick up a ticket, build it, and test it. Test depth follows risk: anything touching money runs against a real database, and external APIs are tested with recorded responses.
 - **Review.** Agents decide which reviewers a change needs. Every PR gets a reviewer agent, and money changes also get a QA agent that tries to break them. I merge every PR.
 - **Running it.** Worker alerts and each morning's storylines post to Discord, so I can see what the pipeline did before anyone opens the app.
 - **Improving the process.** The workflow gets tuned as it goes, whenever reviews start dragging or token use gets heavy. When PRs started taking an hour, local test runs were cut to the fast suites and the slower ones moved to CI. When review got expensive, review agents were trimmed so each change gets only the reviewers its risk calls for.
-
-The big calls are written up as [decision records](docs/decisions/), including the ones that changed along the way.
 
 ## Repo guide
 
