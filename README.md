@@ -34,8 +34,8 @@ flowchart LR
   C[Claude<br/>curation + blurbs] <--> W
   W[Worker<br/>Node + TS on Railway, always on] -->|writes| DB[(Supabase<br/>Postgres + Realtime)]
   W -->|alerts + daily summaries| D[Discord]
-  DB -->|reads + live prices| APP[Web app<br/>Next.js on Vercel]
-  APP -->|place_pick, claim_daily RPCs| DB
+  DB -->|live prices| APP[Web app<br/>Next.js on Vercel]
+  APP -->|picks, claims| DB
 ```
 
 - **The worker is the only thing that talks to the outside world** ([ADR-003](docs/decisions/003-worker-owns-external-calls.md)). Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem.
