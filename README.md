@@ -78,6 +78,7 @@ Storyline is built almost entirely with Claude:
 - **Building.** Claude Code agents pick up a ticket, build it, and test it. Test depth follows risk: anything touching money runs against a real database, and external APIs are tested with recorded responses.
 - **Review.** Agents decide which reviewers a change needs. Every PR gets a reviewer agent, and money changes also get a QA agent that tries to break them. I merge every PR.
 - **Running it.** Worker alerts and each morning's storylines post to Discord, so I can see what the pipeline did before anyone opens the app.
+- **Improving the process.** The workflow gets tuned as it goes, whenever reviews start dragging or token use gets heavy. When PRs started taking an hour, local test runs were cut to the fast suites and the slower ones moved to CI. When review got expensive, review agents were trimmed so each change gets only the reviewers its risk calls for.
 
 The big calls are written up as [decision records](docs/decisions/), including the ones that changed along the way.
 
