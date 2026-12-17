@@ -67,7 +67,15 @@ flowchart LR
 
 ## How it's built
 
-Storyline is built with Claude Code agents. I write each change as a short spec with acceptance criteria, agents build and test it, review agents check every PR, and I merge. Test depth follows risk: anything touching money runs against a real database, and external APIs are tested with recorded responses. The big calls are written up as [decision records](docs/decisions/), including the ones that changed along the way.
+Storyline is built almost entirely with Claude, with me directing the work:
+
+- **Design.** Screens are explored in Claude Design as clickable mocks. Once I pick a direction, it's written into a design guide the app follows.
+- **Planning.** I talk through ideas with Claude, and the work turns into Linear tickets automatically, each a short spec with acceptance criteria.
+- **Building.** Claude Code agents pick up a ticket, build it, and test it. Test depth follows risk: anything touching money runs against a real database, and external APIs are tested with recorded responses.
+- **Review.** Agents decide which reviewers a change needs. Every PR gets a reviewer agent, and money changes also get a QA agent that tries to break them. I merge every PR.
+- **Running it.** Worker alerts and each morning's storylines post to Discord, so I can see what the pipeline did before anyone opens the app.
+
+The big calls are written up as [decision records](docs/decisions/), including the ones that changed along the way.
 
 ## Repo guide
 
