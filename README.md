@@ -8,7 +8,7 @@ Every morning, a pipeline pulls the day's NBA player props from live [Kalshi](ht
 
 Social trends are next: the pipeline already searches X (via Grok) for what reporters are saying, and those signals are being reviewed before they're wired into stories.
 
-**Play money only.** Everyone starts with $100 and can claim $10 a day. Storyline is in early testing.
+**Play money only.** Everyone starts with $100 and can claim $10 a day. Storyline is a side project built for fun: it's in early testing and isn't meant to launch publicly.
 
 <p align="center">
   <img src="docs/images/story-card.png" width="250" alt="A story card: Nikola Jokić, 14+ rebounds, with a hot-streak story, Yes 34% / No 67% and the payout line">
@@ -51,6 +51,8 @@ flowchart LR
 | All day | `price_poll` | Prices refresh about every 30s, backing off when rate-limited |
 | Tip-off | | Picks lock. Prices stay live |
 | After games | settle | Kalshi's result settles each card. Payouts hit the ledger exactly once |
+
+**Why 7 AM:** early enough that fans wake up to something new, late enough that Kalshi has usually listed the day's props. Listing times vary (some days props appear mid-morning), so the schedule has later retries and will keep being tuned to avoid empty mornings.
 
 Every schedule lives in the database (`app_config`), and every run is logged to `pipeline_runs` with its inputs and outputs. A Postgres advisory lock makes sure two copies of a job can never run at once, even mid-deploy.
 
