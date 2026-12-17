@@ -13,7 +13,7 @@ Social trends are next: the pipeline already searches X (via Grok) for what repo
 **Play money only.** Everyone starts with $100 and can claim $10 a day. Storyline is a side project built for fun: it's in early testing and isn't meant to launch publicly.
 
 <p align="center">
-  <img src="docs/images/story-card.png" width="250" alt="A story card: Nikola Jokić, 14+ rebounds, with a hot-streak story, Yes 34% / No 67% and the payout line">
+  <img src="docs/images/story-card.png" width="250" alt="A story card: Cooper Flagg, 10+ assists, with a hot-streak story, Yes 31% / No 70% and the payout line">
   &nbsp;
   <img src="docs/images/my-picks.png" width="250" alt="My Picks: record, return and volume, with open, live and settled picks">
   &nbsp;
