@@ -18,7 +18,7 @@
 3. A user can make a pick.
 4. A user can swipe through all of today's cards.
 5. A user can view their picks and see how they resulted.
-6. List view is a "Coming soon" placeholder. The Leaderboard ranks users by Return (STO-236).
+6. The Leaderboard ranks users by Return (STO-236). The list view was removed to keep the card above the tab bar on phones (STO-185) and returns after v1.
 7. Users have a play-money bankroll: $100 to start, $5 per pick.
 8. Users set a display name on first visit.
 
@@ -28,7 +28,7 @@
 |---|---|---|
 | **v1 — core loop** | Curation pipeline, cards (Open / Out / Locked / Settled), $5 picks, settlement, My Picks, $100 starting balance, daily $10 claim, display name, waiting state, carousel, events logging | See real progress fast; friends picking on real cards |
 | **v1.1 — retention** | Live stat progress on cards, "price moved" prompt | Reasons to come back daily and during games |
-| **v2+** | Login, onboarding, leaderboard, consensus split, share my picks, where to watch, cash out, user-set wager/line, admin dashboard | — |
+| **v2+** | Login, onboarding, leaderboard tabs beyond Return, consensus split, share my picks, where to watch, cash out, user-set wager/line, admin dashboard | — |
 
 **Architecture rule:** v1 is built so v1.1 *adds* to it and doesn't change what's there. The data model includes v1.1's fields and states from day one (see §9 groundwork). Sections below tag v1.1 items explicitly.
 
@@ -67,7 +67,7 @@ These are v1's sources, not a fixed list. Markets, context and curation each sit
 Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50; STO-194), because the product is a morning read. Kalshi opened the Dec 6 2026 props around 3:40–4:00 ET (one day observed). If the early run publishes nothing (e.g. props listed late), story, curate and publish run again after the 8:00 ingest (8:25 / 8:35 / 8:50); once the day has cards, those retries do nothing. It must also publish before the first tip-off of the day, which matters for weekend afternoon games.
 
 **Steps** (stories first, then markets: ADR-024)
-1. **Discover:** for every player on today's slate who isn't listed Out or Doubtful (or with an injury status we don't recognise; the one rule is `isWontPlay` in `worker/src/domain/injuryStatus.ts`), collect signals from the discover-stage context sources. ESPN: last 5–10 games, home/away split, season series vs. opponent, teammate injuries, recent news, run through story detectors (hot streak, revenge game, backup stepping in…). X (via one slate-wide Grok search, behind its flag): the storylines fans and reporters are talking about.
+1. **Discover:** for every player on today's slate who isn't listed Out or Doubtful (or with an injury status we don't recognise; the one rule is `isWontPlay` in `worker/src/domain/injuryStatus.ts`), collect signals from the discover-stage context sources. ESPN: last 5–10 games, home/away split, season series vs. opponent, teammate injuries, recent news, run through story detectors (today: hot streak, back from injury, backup stepping in; revenge game and others are planned). X (via one slate-wide Grok search, behind its flag): the storylines fans and reporters are talking about.
 2. **Story candidates:** group each player's signals into stories: the angle, the stat it's about, the signals behind it, and a rough score.
 3. **Match:** walk the candidates by score. For each story, look for an open market on that player and stat with a strike in the **price band (default 25–75%)** and a bid/ask spread ≤ 5¢. No market → log it as "no market" and move to the next story. Stop at a shortlist of ~50 matched stories.
    - No starters-only rule. Kalshi only lists props for rotation players (about 13 per game), so a deep-bench story drops out here for lack of a market.
@@ -216,6 +216,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 | `yes` | Yes picks Won, No picks Lost | payout to winners |
 | `no` | No picks Won, Yes picks Lost | payout to winners |
 | `scalar` | Void ("Didn't play") | refund $5 |
+
 **Acceptance criteria**
 - [ ] Picks are settled within 10 minutes of Kalshi finalizing the market.
 - [ ] Settlement is idempotent: running the job twice never pays out twice.
@@ -225,7 +226,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 
 ## 7. Identity, My Picks, and placeholders
 
-**Display name:** on first visit, before seeing cards, the user enters a display name: 4–20 letters, numbers or underscores, unique without regard to case, editable later (rules in `docs/design.md` §5). That's the only step; there's no other onboarding (onboarding arrives with login). Names exist now so the v2 leaderboard and social features have someone to show.
+**Display name:** on first visit, before seeing cards, the user enters a display name: 4–20 letters, numbers or underscores, unique without regard to case, and permanent for now (STO-207; rules in `docs/design.md` §5). That's the only step; there's no other onboarding (onboarding arrives with login). Names exist now so the v2 leaderboard and social features have someone to show.
 
 **Identity:** on first visit, the app silently creates a **Supabase anonymous user**. The user sees no login; they just enter a display name. Why this instead of a homemade cookie ID:
 - The ID is a real user to the database, so database security rules can enforce "you can only see and place your own picks". A homemade ID couldn't do that.
@@ -237,7 +238,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - For each pick: player, line, side, price at pick, state, and payout.
 - Shows the current balance and the W–L record.
 
-**Coming soon:** the List view shows a "Coming soon" state. **Leaderboard** (STO-236): ranks everyone with a won or lost pick by Return, all-time; Wins and Volume tabs are "coming soon" (design.md §6).
+**Leaderboard** (STO-236): ranks everyone with a won or lost pick by Return, all-time; Wins and Volume tabs are "coming soon" (design.md §6).
 
 **Acceptance criteria**
 - [ ] The user's ID survives a page reload and a browser restart.
@@ -270,12 +271,13 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - **Leaderboard (STO-236):** each listed user's Return (settled net) is visible to all signed-in users, read only through `leaderboard_return()`, which returns rank, display name and Return and nothing else. Balances, picks and records stay private. You're listed once you have a won or lost pick.
 - Analysis is plain SQL queries. There are no dashboards in v1.
 - **Primary v1 signal is the morning read habit** (opens + how much of the pack gets viewed), not just picks. Units showed many fans read daily without picking. `card_view` carries the deck position so pack completion can be measured.
+
 **Stack (decided Nov 13)**
 
 | Layer | Choice | Why |
 |---|---|---|
 | Web app | **Next.js (App Router) + React + TypeScript** on Vercel, mobile-first, installable as a PWA | Two requirements: (1) **fast first visit**: the server sends the deck with today's cards already in it, then client components take over for swiping and live prices; (2) **link previews** for future sharing and growth features: server-rendered preview tags plus generated preview images. |
-| UI | Tailwind + shadcn/ui; Embla Carousel for the deck | Same UI tools as Moments. Embla has built-in looping and touch swiping for the infinite carousel. |
+| UI | Tailwind + shadcn/ui; Embla Carousel for the deck | Embla has built-in looping and touch swiping for the infinite carousel. |
 | Database + auth | **Supabase** (Postgres, anonymous auth, realtime) | One service covers data, identity, and live price push to open cards. |
 | Pick placement | A Postgres function (`place_pick`) called via RPC | Checks the lock time, balance, and price, then writes the pick and its −$5 ledger entry in **one transaction**. No separate API server needed. |
 | Worker | **Node + TypeScript** on Railway, always on | Runs curation, the price poller, and settlement. It's the only code that calls Kalshi, ESPN, or Claude. |
@@ -298,7 +300,7 @@ The web app and the worker are one repo with shared TypeScript types (`Card`, `P
 - Login and accounts
 - Real money
 - User-chosen wager amounts
-- List view (placeholder only); the Leaderboard ranks by Return only (STO-236)
+- List view (removed in STO-185; returns after v1). The Leaderboard ranks by Return only (STO-236)
 - Human review queue and admin dashboard. Later, the dashboard will manage cards, blurbs, lines, re-resulting, and bonus funds. The risk views, reconciliation check, Discord risk reports and card suspend switch it will sit on top of **are** in v1: see `risk.md` (ADR-023).
 - Polymarket and cross-exchange prices
 - NFL and other sports
