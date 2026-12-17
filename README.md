@@ -4,7 +4,7 @@
 
 **Try it:** [playstoryline.app](https://www.playstoryline.app/) (best on your phone). It's designed for mobile, but I started with a web app so it's easy to share.
 
-Storyline is a daily, AI-curated lineup of sports prediction markets. It cuts thousands of markets down to the ones worth caring about and tells fans why each one matters: a hot streak, a revenge game, a backup stepping in for an injured starter. **The right markets, for the right fan, at the right time.**
+Storyline is a daily, AI-curated lineup of sports prediction markets. It cuts thousands of markets down to the ones worth caring about and tells fans why each one matters: a hot streak, a player back from injury, a backup stepping in for an injured starter. **The right markets, for the right fan, at the right time.**
 
 Every morning, a pipeline pulls the day's NBA player props from live [Kalshi](https://kalshi.com) prediction markets and analyzes ESPN stats, game logs and news to find the trends behind them. AI picks the most interesting storylines and writes a short "why care" blurb for each, grounded in those stats. It works from a playbook I wrote and keep tuning from each day's output: which story angles matter, how to rank them, and a [house voice](worker/blurb-style-guide.md) that sounds like a friend making the case in the group chat, not a stat sheet. Each becomes a card with a single Yes/No market and its live price. Fans swipe through today's storylines, make picks, and results come straight from the market.
 
@@ -33,7 +33,7 @@ flowchart LR
   X[X via Grok<br/>social trends, in review] -.-> W
   C[Claude<br/>curation + blurbs] <--> W
   W[Worker<br/>Node + TS on Railway, always on] -->|writes| DB[(Supabase<br/>Postgres + Realtime)]
-  W -->|alerts + daily summaries| D[Discord]
+  W -->|alerts, picks, daily summaries| D[Discord]
   DB -->|live prices| APP[Web app<br/>Next.js on Vercel]
   APP -->|picks, claims| DB
 ```
@@ -48,7 +48,7 @@ flowchart LR
 |---|---|---|
 | 6:00 | `ingest` | Today's games, rosters and Kalshi markets, with players matched across sources |
 | 6:10–6:15 | context | ESPN game logs, injuries and news. X posts from approved reporters (via Grok) are collected for review, not yet used in stories |
-| 6:25 | story | Detectors find candidate storylines: streaks, milestones, revenge games, backups stepping in |
+| 6:25 | story | Detectors find candidate storylines: hot streaks, players back from injury, backups stepping in |
 | 6:35 | curate | Claude ranks the stories, picks the line that fits each one, and writes the blurb. Every claim must cite a supplied fact |
 | 6:50 | publish | Cards go live, so fans have them before 7 AM. Retries run later in the morning if Kalshi lists props late |
 | All day | `price_poll` | Prices refresh about every 30s, backing off when rate-limited |
@@ -121,5 +121,5 @@ cd web && npm install && npm run dev
 ## Roadmap
 
 - **Shipped:** daily AI-curated storylines, Yes/No picks with live prices, settlement from Kalshi results, My Picks, daily $10 claim, leaderboard, Discord alerts and pick feed
-- **Next:** more story types (milestones, matchups, breakouts), team markets (spread, moneyline, total), a "What we're watching" view for days with no games, live stat progress on cards
+- **Next:** more story types (revenge games, milestones, matchups, breakouts), team markets (spread, moneyline, total), a "What we're watching" view for days with no games, live stat progress on cards
 - **Later:** sign-in, follows and sharing, contests, an admin dashboard over the existing risk views, NFL
