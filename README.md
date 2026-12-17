@@ -20,7 +20,7 @@ Social trends are next: the pipeline already searches X (via Grok) for what repo
   <img src="docs/images/leaderboard.png" width="250" alt="Leaderboard ranked by return">
 </p>
 
-It's a rebuild of **Units**, a DFS-era startup where I was on the founding team, reimagined for prediction markets: curation and story over volume, for casual fans rather than power bettors. It starts with the NBA rather than the NFL because there are games almost every night, so there are new storylines nearly every day. NFL is on the roadmap. More in [Why Storyline](docs/product.md).
+It's a rebuild of **Units**, a DFS-era startup where I was on the founding team, reimagined for prediction markets: curation and story over volume, for casual fans rather than power bettors. It starts with the NBA rather than the NFL because there are games almost every night, so there are new storylines nearly every day. NFL is on the roadmap.
 
 ---
 
