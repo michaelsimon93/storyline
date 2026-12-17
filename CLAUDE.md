@@ -66,7 +66,7 @@ CI runs Postgres 17 and is the source of truth.
 | **Code** (default) | `reviewer` (adds its UI pass when `web/` changed) |
 | **High-risk**: tier 1 code (see the testing table) | `qa`, then `reviewer` |
 
-**Process evolves with the build.** Change it when the change saves time on every future PR, in its own small PR. Run `/retro` at the end of each milestone. Write an ADR only for a decision that would take a migration or a rewrite to reverse.
+**Process evolves with the build.** Change it when reviews start dragging or token use gets heavy, and only when the change saves time on every future PR, in its own small PR. Write an ADR only for a decision that would take a migration or a rewrite to reverse.
 
 ## Schema and code rules
 - **Each schema change is a new migration** named `supabase/migrations/YYYYMMDDHHMMSS_name.sql` (UTC), dated after the newest one on `main`. Merged = deployed: CI applies migrations on merge, and any migration on `main` is frozen (CI enforces it). Bump `REQUIRED_MIGRATION` in `worker/src/lib/schema.ts` in the same PR (a test fails if you don't).
