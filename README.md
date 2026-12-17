@@ -67,9 +67,10 @@ flowchart LR
 
 ## How it's built
 
-Storyline is built almost entirely with Claude, with me directing the work:
+Storyline is built almost entirely with Claude:
 
-- **Design.** Screens are explored in Claude Design as clickable mocks. Once I pick a direction, it's written into a design guide the app follows.
+- **Design.** Screens are explored in Claude Design as clickable mocks. Once I pick a direction, it's written into a [design guide](docs/design.md) the app follows.
+- **Design system.** Every screen is assembled from shared components (accessible shadcn/Radix building blocks restyled with Storyline's own color, type and spacing tokens). CI fails any raw color or off-script copy, so the app can't drift from the system ([ADR-026](docs/decisions/026-design-system-shadcn-tokens-dev-catalog.md)).
 - **Planning.** I talk through ideas with Claude, and the work turns into Linear tickets automatically, each a short spec with acceptance criteria.
 - **Building.** Claude Code agents pick up a ticket, build it, and test it. Test depth follows risk: anything touching money runs against a real database, and external APIs are tested with recorded responses.
 - **Review.** Agents decide which reviewers a change needs. Every PR gets a reviewer agent, and money changes also get a QA agent that tries to break them. I merge every PR.
