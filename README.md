@@ -32,13 +32,13 @@ flowchart LR
   E[ESPN<br/>stats, game logs, news] --> W
   X[X via Grok<br/>social trends, in review] -.-> W
   C[Claude<br/>curation + blurbs] <--> W
-  W[Worker<br/>Node + TS on Railway, always on] -->|writes| DB[(Supabase<br/>Postgres + Realtime)]
-  W -->|alerts, picks, daily summaries| D[Discord]
+  W[Worker<br/>Node + TS on Railway, always on] <-->|reads, writes| DB[(Supabase<br/>Postgres + Realtime)]
+  W -->|alerts, summaries, pick feed| D[Discord]
   DB -->|live prices| APP[Web app<br/>Next.js on Vercel]
   APP -->|picks, claims| DB
 ```
 
-- **The worker is the only thing that talks to the outside world**. Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem.
+- **The worker is the only thing that talks to the outside world.** Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem. That includes Discord: picks are saved by the app, and the worker reads new ones from the database and posts them to the pick feed.
 - **The web app reads from the database.** Realtime pushes price changes to each open card.
 - **Every money movement is a Postgres function** that runs as a single transaction, behind row-level security and explicit grants.
 
