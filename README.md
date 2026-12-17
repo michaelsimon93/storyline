@@ -2,6 +2,8 @@
 
 **Every card is a story. Every story has a line.**
 
+**Try it:** [playstoryline.app](https://www.playstoryline.app/) (best on your phone)
+
 Sports prediction markets list thousands of markets a night, and none of them tell a fan which ones matter or *why*. Storyline **curates** the ones worth caring about each day and gives each one a reason: **the right markets, for the right fan, at the right time.**
 
 Every morning, a pipeline pulls the day's NBA player props from live [Kalshi](https://kalshi.com) prediction markets and analyzes ESPN stats, game logs and news to find the trends behind them: a hot streak, a revenge game, a backup stepping in for an injured starter. AI picks the most interesting storylines and writes a short "why care" blurb for each, grounded in those stats. It works from a playbook I wrote and keep tuning from each day's output: which story angles matter, how to rank them, and a [house voice](worker/blurb-style-guide.md) that sounds like a friend making the case in the group chat, not a stat sheet. Each becomes a card with a single Yes/No market and its live price. Fans swipe through today's storylines, make picks, and results come straight from the market.
