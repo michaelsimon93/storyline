@@ -34,7 +34,7 @@ flowchart LR
   C[Claude<br/>curation + blurbs] <--> W
   W[Worker<br/>Node + TS on Railway, always on] <-->|reads, writes| DB[(Supabase<br/>Postgres + Realtime)]
   W -->|alerts, summaries, pick feed| D[Discord]
-  DB -->|live prices| APP[Web app<br/>Next.js on Vercel]
+  DB -->|cards, live prices| APP[Web app<br/>Next.js on Vercel]
   APP -->|picks, claims| DB
 ```
 
@@ -53,7 +53,8 @@ flowchart LR
 | 6:50 | publish | Cards go live, so fans have them before 7 AM. Retries run later in the morning if Kalshi lists props late |
 | All day | `price_poll` | Prices refresh about every 30s, backing off when rate-limited |
 | Tip-off | | Picks lock. Prices stay live |
-| After games | settle | Kalshi's result settles each card. Payouts hit the ledger exactly once |
+| During games | `game_status` | Every 2 minutes, ESPN's scoreboard moves cards to Live, then Final |
+| During and after games | settle | Every minute, Kalshi's results settle picks (a Yes can win mid-game). Payouts hit the ledger exactly once |
 
 **Why 7 AM:** early enough that fans wake up to something new, late enough that Kalshi has usually listed the day's props. Listing times vary (some days props appear mid-morning), so the schedule has later retries and will keep being tuned to avoid empty mornings.
 
