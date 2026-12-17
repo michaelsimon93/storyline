@@ -1,0 +1,9 @@
+flowchart TB
+  K[Kalshi<br/>markets, prices, results] --> W
+  E[ESPN<br/>stats, game logs, news] --> W
+  X[X via Grok<br/>social trends, in review] -.-> W
+  C[Claude<br/>curation + blurbs] <--> W
+  W[Worker<br/>Node + TS on Railway, always on] <-->|reads, writes| DB[(Supabase<br/>Postgres + Realtime)]
+  W -->|alerts, summaries, pick feed| D[Discord]
+  DB -->|cards, live prices| APP[Web app<br/>Next.js on Vercel]
+  APP -->|picks, claims| DB

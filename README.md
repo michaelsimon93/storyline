@@ -26,17 +26,13 @@ It's a rebuild of **Units**, a DFS-era startup where I was on the founding team,
 
 ## How it works
 
-```mermaid
-flowchart LR
-  K[Kalshi<br/>markets, prices, results] --> W
-  E[ESPN<br/>stats, game logs, news] --> W
-  X[X via Grok<br/>social trends, in review] -.-> W
-  C[Claude<br/>curation + blurbs] <--> W
-  W[Worker<br/>Node + TS on Railway, always on] <-->|reads, writes| DB[(Supabase<br/>Postgres + Realtime)]
-  W -->|alerts, summaries, pick feed| D[Discord]
-  DB -->|cards, live prices| APP[Web app<br/>Next.js on Vercel]
-  APP -->|picks, claims| DB
-```
+<!-- Source: docs/images/architecture.mmd. Regenerate both PNGs with @mermaid-js/mermaid-cli (-t dark / -t default, -b transparent, -s 2). An image, because GitHub's mobile view shows Mermaid as raw code. -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+    <img src="docs/images/architecture-light.png" width="560" alt="Architecture: Kalshi, ESPN and X feed the worker, which also calls Claude. The worker reads and writes Supabase and posts alerts, summaries and the pick feed to Discord. Supabase sends cards and live prices to the web app, which sends picks and claims back.">
+  </picture>
+</p>
 
 - **The worker is the only thing that talks to the outside world.** Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem. That includes Discord: picks are saved by the app, and the worker reads new ones from the database and posts them to the pick feed.
 - **The web app reads from the database.** Realtime pushes price changes to each open card.
