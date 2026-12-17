@@ -54,8 +54,6 @@ flowchart LR
 
 **Why 7 AM:** early enough that fans wake up to something new, late enough that Kalshi has usually listed the day's props. Listing times vary (some days props appear mid-morning), so the schedule has later retries and will keep being tuned to avoid empty mornings.
 
-Every schedule lives in the database (`app_config`), and every run is logged to `pipeline_runs` with its inputs and outputs. A Postgres advisory lock makes sure two copies of a job can never run at once, even mid-deploy.
-
 ## What's interesting here
 
 | Problem | Approach |
@@ -69,17 +67,7 @@ Every schedule lives in the database (`app_config`), and every run is logged to 
 
 ## How it's built
 
-Storyline is built with Claude Code agents, and the process is part of the project:
-
-- **Spec first.** Every change starts as a Linear ticket with acceptance criteria, linked to the [spec](docs/spec.md) and the relevant ADRs.
-- **One working agreement.** [`CLAUDE.md`](CLAUDE.md) sets the rules every agent follows: testing tiers, schema rules, PR size, and when to stop and ask me.
-- **Tests scale with risk** ([ADR-013](docs/decisions/013-testing-strategy.md)). Money paths run against real Postgres and must be proven safe to re-run. External APIs use recorded fixtures. Curation is tested on invariants, not exact scores.
-- **Review agents, human merge** ([ADR-022](docs/decisions/022-review-roles.md)). A [`qa`](.claude/agents/qa.md) agent tries to break high-risk changes, a [`reviewer`](.claude/agents/reviewer.md) gives one verdict, and I merge every PR.
-- **Decisions are written down.** [27 ADRs](docs/decisions/) record the context, options, choice and cost, including the ones that were later superseded.
-
-By the numbers: 27 ADRs, 36 migrations, ~100 test files (SQL scenarios, worker unit and integration, web components), and 6 CI jobs, including one against a real Supabase stack.
-
-**Start here:** [ADR-014 grounded blurbs](docs/decisions/014-story-chooses-the-line.md) · [ADR-024 stories come first](docs/decisions/024-sources-are-pluggable-stories-come-first.md) · [ADR-006 ledger](docs/decisions/006-append-only-ledger.md) · [ADR-020 lock ordering](docs/decisions/020-lock-ordering.md)
+Storyline is built with Claude Code agents. I write each change as a short spec with acceptance criteria, agents build and test it, review agents check every PR, and I merge. Test depth follows risk: anything touching money runs against a real database, and external APIs are tested with recorded responses. The big calls are written up as [decision records](docs/decisions/), including the ones that changed along the way.
 
 ## Repo guide
 
