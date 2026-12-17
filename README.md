@@ -26,13 +26,14 @@ It's a rebuild of **Units**, a DFS-era startup where I was on the founding team,
 
 ```mermaid
 flowchart LR
-  K[Kalshi API] --> W
-  E[ESPN API] --> W
-  X[X via Grok] --> W
-  C[Claude API] --> W
-  W[Worker<br/>Node + TS, always on] -->|writes| DB[(Supabase<br/>Postgres + Realtime)]
-  DB -->|reads + live prices| APP[Web app<br/>Next.js]
-  APP -->|place_pick RPC| DB
+  K[Kalshi<br/>markets, prices, results] --> W
+  E[ESPN<br/>stats, game logs, news] --> W
+  X[X via Grok<br/>social trends, in review] -.-> W
+  C[Claude<br/>curation + blurbs] <--> W
+  W[Worker<br/>Node + TS on Railway, always on] -->|writes| DB[(Supabase<br/>Postgres + Realtime)]
+  W -->|alerts + daily summaries| D[Discord]
+  DB -->|reads + live prices| APP[Web app<br/>Next.js on Vercel]
+  APP -->|place_pick, claim_daily RPCs| DB
 ```
 
 - **The worker is the only thing that talks to the outside world** ([ADR-003](docs/decisions/003-worker-owns-external-calls.md)). Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem.
