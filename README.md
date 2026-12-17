@@ -37,6 +37,7 @@ It's a rebuild of **Units**, a DFS-era startup where I was on the founding team,
 - **The worker is the only thing that talks to the outside world.** Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem. That includes Discord: picks are saved by the app, and the worker reads new ones from the database and posts them to the pick feed.
 - **The web app reads from the database.** Realtime pushes price changes to each open card.
 - **Every money movement is a Postgres function** that runs as a single transaction, behind row-level security and explicit grants.
+- **Kalshi is just the first source.** The app's own data doesn't depend on any one provider. Each source has a small adapter that translates its data into Storyline's format, so adding another exchange or stats feed doesn't mean reworking the app.
 
 This setup is built for where Storyline is today: one always-on worker running jobs on a schedule, and Postgres for most things, with no queue or extra services. It's the right setup for a solo project, not a long-term scale plan. As it grows, I'd move jobs onto a durable queue with separate workers per job type, and start the morning pipeline when Kalshi lists the day's props instead of at a fixed time.
 
@@ -62,7 +63,7 @@ This setup is built for where Storyline is today: one always-on worker running j
 |---|---|
 | AI blurbs must not invent stats | The model gets numbered facts and must cite one for every claim. A validator rejects anything ungrounded, and the cited facts are stored on the card |
 | The story should pick the market, not the other way round | Curation finds the most interesting storylines first, then picks the line on that player's ladder that fits, within a competitive price band |
-| Sources should be swappable | Kalshi is the first market source, and the design keeps it configurable. Core tables use Storyline's own IDs and vocabulary, not any provider's: each source has one adapter that translates at the edge, and provider IDs live in a single cross-reference table. Adding a source (another exchange, a stats feed) adds an adapter and rows, not columns or app changes. X via Grok came in this way as a second context source |
+| Data sources can change | Pluggable `MarketSource`, `ContextSource` and `Curator` interfaces, with source-neutral core tables. X via Grok came later as a second context source |
 | Settling twice must never pay twice | An append-only ledger in integer cents, with unique constraints that make a double payout impossible at the database level |
 | A pick and a settlement racing could deadlock | One global lock order (market, then wallet). A reviewer found the deadlock, a test reproduces it, and the fix is proven by that test |
 | Tuning shouldn't need a deploy | Typed, range-checked settings and feature flags in Postgres, with an audit log and no defaults in code |
