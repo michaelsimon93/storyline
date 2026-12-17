@@ -62,7 +62,7 @@ This setup is built for where Storyline is today: one always-on worker running j
 |---|---|
 | AI blurbs must not invent stats | The model gets numbered facts and must cite one for every claim. A validator rejects anything ungrounded, and the cited facts are stored on the card |
 | The story should pick the market, not the other way round | Curation finds the most interesting storylines first, then picks the line on that player's ladder that fits, within a competitive price band |
-| Data sources will change | Pluggable `MarketSource`, `ContextSource` and `Curator` interfaces, with source-neutral core tables. X via Grok came later as a second context source |
+| Kalshi shouldn't be the foundation | Kalshi is the first market source, plugged in through a `MarketSource` interface with source-neutral core tables, so another exchange can be added without touching the app. Context and curation work the same way: X via Grok came later as a second context source |
 | Settling twice must never pay twice | An append-only ledger in integer cents, with unique constraints that make a double payout impossible at the database level |
 | A pick and a settlement racing could deadlock | One global lock order (market, then wallet). A reviewer found the deadlock, a test reproduces it, and the fix is proven by that test |
 | Tuning shouldn't need a deploy | Typed, range-checked settings and feature flags in Postgres, with an audit log and no defaults in code |
