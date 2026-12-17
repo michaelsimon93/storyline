@@ -4,9 +4,9 @@
 
 **Try it:** [playstoryline.app](https://www.playstoryline.app/) (best on your phone). It's designed for mobile, but I started with a web app so it's easy to share.
 
-Sports prediction markets list thousands of markets a night, and none of them tell a fan which ones matter or *why*. Storyline **curates** the ones worth caring about each day and gives each one a reason: **the right markets, for the right fan, at the right time.**
+Storyline is a daily, AI-curated lineup of sports prediction markets. It cuts thousands of markets down to the ones worth caring about and tells fans why each one matters: a hot streak, a player back from injury, a backup stepping in for an injured starter. **The right markets, for the right fan, at the right time.**
 
-Every morning, a pipeline pulls the day's NBA player props from live [Kalshi](https://kalshi.com) prediction markets and analyzes ESPN stats, game logs and news to find the trends behind them: a hot streak, a revenge game, a backup stepping in for an injured starter. AI picks the most interesting storylines and writes a short "why care" blurb for each, grounded in those stats. It works from a playbook I wrote and keep tuning from each day's output: which story angles matter, how to rank them, and a [house voice](worker/blurb-style-guide.md) that sounds like a friend making the case in the group chat, not a stat sheet. Each becomes a card with a single Yes/No market and its live price. Fans swipe through today's storylines, make picks, and results come straight from the market.
+Every morning, a pipeline pulls the day's NBA player props from live [Kalshi](https://kalshi.com) prediction markets and analyzes ESPN stats, game logs and news to find the trends behind them. AI picks the most interesting storylines and writes a short "why care" blurb for each, grounded in those stats. It works from a playbook I wrote and keep tuning from each day's output: which story angles matter, how to rank them, and a [house voice](worker/blurb-style-guide.md) that sounds like a friend making the case in the group chat, not a stat sheet. Each becomes a card with a single Yes/No market and its live price. Fans swipe through today's storylines, make picks, and results come straight from the market.
 
 Social trends are next: the pipeline already searches X (via Grok) for what reporters are saying, and those signals are being reviewed before they're wired into stories.
 
@@ -33,14 +33,14 @@ flowchart LR
   X[X via Grok<br/>social trends, in review] -.-> W
   C[Claude<br/>curation + blurbs] <--> W
   W[Worker<br/>Node + TS on Railway, always on] -->|writes| DB[(Supabase<br/>Postgres + Realtime)]
-  W -->|alerts + daily summaries| D[Discord]
+  W -->|alerts, picks, daily summaries| D[Discord]
   DB -->|live prices| APP[Web app<br/>Next.js on Vercel]
   APP -->|picks, claims| DB
 ```
 
-- **The worker is the only thing that talks to the outside world** ([ADR-003](docs/decisions/003-worker-owns-external-calls.md)). Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem.
+- **The worker is the only thing that talks to the outside world**. Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem.
 - **The web app reads from the database.** Realtime pushes price changes to each open card.
-- **Every money movement is a Postgres function** that runs as a single transaction, behind row-level security and explicit grants ([ADR-016](docs/decisions/016-defense-in-depth-privileges.md)).
+- **Every money movement is a Postgres function** that runs as a single transaction, behind row-level security and explicit grants.
 
 ### A day in Storyline (all times ET)
 
@@ -48,7 +48,7 @@ flowchart LR
 |---|---|---|
 | 6:00 | `ingest` | Today's games, rosters and Kalshi markets, with players matched across sources |
 | 6:10–6:15 | context | ESPN game logs, injuries and news. X posts from approved reporters (via Grok) are collected for review, not yet used in stories |
-| 6:25 | story | Detectors find candidate storylines: streaks, milestones, revenge games, backups stepping in |
+| 6:25 | story | Detectors find candidate storylines: hot streaks, players back from injury, backups stepping in |
 | 6:35 | curate | Claude ranks the stories, picks the line that fits each one, and writes the blurb. Every claim must cite a supplied fact |
 | 6:50 | publish | Cards go live, so fans have them before 7 AM. Retries run later in the morning if Kalshi lists props late |
 | All day | `price_poll` | Prices refresh about every 30s, backing off when rate-limited |
@@ -61,12 +61,12 @@ flowchart LR
 
 | Problem | Approach |
 |---|---|
-| AI blurbs must not invent stats | The model gets numbered facts and must cite one for every claim. A validator rejects anything ungrounded, and the cited facts are stored on the card ([ADR-014](docs/decisions/014-story-chooses-the-line.md)) |
-| The story should pick the market, not the other way round | Curation finds the most interesting storylines first, then picks the line on that player's ladder that fits, within a competitive price band ([ADR-024](docs/decisions/024-sources-are-pluggable-stories-come-first.md), [ADR-014](docs/decisions/014-story-chooses-the-line.md)) |
-| Data sources will change | Pluggable `MarketSource`, `ContextSource` and `Curator` interfaces, with source-neutral core tables. X via Grok came later as a second context source ([ADR-021](docs/decisions/021-source-neutral-core.md)) |
-| Settling twice must never pay twice | An append-only ledger in integer cents, with unique constraints that make a double payout impossible at the database level ([ADR-006](docs/decisions/006-append-only-ledger.md)) |
-| A pick and a settlement racing could deadlock | One global lock order (market, then wallet). A reviewer found the deadlock, a test reproduces it, and the fix is proven by that test ([ADR-020](docs/decisions/020-lock-ordering.md)) |
-| Tuning shouldn't need a deploy | Typed, range-checked settings and feature flags in Postgres, with an audit log and no defaults in code ([ADR-018](docs/decisions/018-config-and-feature-flags.md)) |
+| AI blurbs must not invent stats | The model gets numbered facts and must cite one for every claim. A validator rejects anything ungrounded, and the cited facts are stored on the card |
+| The story should pick the market, not the other way round | Curation finds the most interesting storylines first, then picks the line on that player's ladder that fits, within a competitive price band |
+| Data sources will change | Pluggable `MarketSource`, `ContextSource` and `Curator` interfaces, with source-neutral core tables. X via Grok came later as a second context source |
+| Settling twice must never pay twice | An append-only ledger in integer cents, with unique constraints that make a double payout impossible at the database level |
+| A pick and a settlement racing could deadlock | One global lock order (market, then wallet). A reviewer found the deadlock, a test reproduces it, and the fix is proven by that test |
+| Tuning shouldn't need a deploy | Typed, range-checked settings and feature flags in Postgres, with an audit log and no defaults in code |
 
 ## How it's built
 
@@ -74,7 +74,7 @@ Storyline is built almost entirely with Claude:
 
 - **Planning.** Every feature is scoped into a short spec with acceptance criteria and filed as a Linear ticket automatically. Work is broken into small tickets on purpose: agents do their best work on a tight scope, and each PR stays reviewable in about ten minutes. Bigger calls get two options with tradeoffs before anything is built.
 - **Design.** Screens are explored in Claude Design as clickable mocks. Once I pick a direction, it's written into a [design guide](docs/design.md) the app follows.
-- **Design system.** Every screen is assembled from shared components (accessible shadcn/Radix building blocks restyled with Storyline's own color, type and spacing tokens). CI fails the build on any raw color outside the tokens, and on sportsbook words like "bet" in the UI, so the app can't drift from the system ([ADR-026](docs/decisions/026-design-system-shadcn-tokens-dev-catalog.md)).
+- **Design system.** Every screen is assembled from shared components (accessible shadcn/Radix building blocks restyled with Storyline's own color, type and spacing tokens). CI fails the build on any raw color outside the tokens, and on sportsbook words like "bet" in the UI, so the app can't drift from the system.
 - **Building.** Claude Code agents pick up a ticket, build it, and test it. Test depth follows risk: anything touching money runs against a real database, and external APIs are tested with recorded responses.
 - **Review.** Agents decide which reviewers a change needs. Every PR gets a reviewer agent, and money changes also get a QA agent that tries to break them. I merge every PR.
 - **Running it.** Worker alerts and each morning's storylines post to Discord, so I can see what the pipeline did before anyone opens the app.
@@ -121,5 +121,5 @@ cd web && npm install && npm run dev
 ## Roadmap
 
 - **Shipped:** daily AI-curated storylines, Yes/No picks with live prices, settlement from Kalshi results, My Picks, daily $10 claim, leaderboard, Discord alerts and pick feed
-- **Next:** more story types (milestones, matchups, breakouts), team markets (spread, moneyline, total), a "What we're watching" view for days with no games, live stat progress on cards
+- **Next:** more story types (revenge games, milestones, matchups, breakouts), team markets (spread, moneyline, total), a "What we're watching" view for days with no games, a daily reward wheel that spins for $5 to $100 in place of the flat $10 claim, live stat progress on cards
 - **Later:** sign-in, follows and sharing, contests, an admin dashboard over the existing risk views, NFL
