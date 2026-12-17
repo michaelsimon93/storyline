@@ -1,7 +1,7 @@
 # Why Storyline
 
 > **The right markets, for the right fan, at the right time.**
-> Sports prediction markets list thousands of markets every night. Storyline does two things the exchanges don't: it **curates** the few that matter today, and it tells you **why you should care**.
+> Sports prediction markets list thousands of markets every night. Storyline does two things the exchanges don't: it **curates** the ones that matter today, and it tells you **why you should care**.
 
 ## The problem
 Sports prediction markets now list far more than anyone can sift through: game winners, spreads, totals, quarter and half lines, team stats, player props, futures, awards, specials. On a 9-game NBA night in November 2026, Kalshi had **~2,000 player-prop markets alone** (121 players), on top of everything else across more than 4,000 sports market series. Each market has a price, and none of them says why it's interesting.
