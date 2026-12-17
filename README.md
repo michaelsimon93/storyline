@@ -2,7 +2,7 @@
 
 **Every card is a story. Every story has a line.**
 
-**Try it:** [playstoryline.app](https://www.playstoryline.app/) (best on your phone). It's designed mobile-first but built as a web app, so sharing it is just sending a link.
+**Try it:** [playstoryline.app](https://www.playstoryline.app/) (best on your phone). It's designed for mobile, but I started with a web app so it's easy to share.
 
 Sports prediction markets list thousands of markets a night, and none of them tell a fan which ones matter or *why*. Storyline **curates** the ones worth caring about each day and gives each one a reason: **the right markets, for the right fan, at the right time.**
 
