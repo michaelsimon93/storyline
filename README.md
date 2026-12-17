@@ -38,7 +38,7 @@ It's a rebuild of **Units**, a DFS-era startup where I was on the founding team,
 - **The web app reads from the database.** Realtime pushes price changes to each open card.
 - **Every money movement is a Postgres function** that runs as a single transaction, behind row-level security and explicit grants.
 
-This is sized for where Storyline is today: one always-on worker running jobs on a schedule, and Postgres for most things, with no queue or extra services. It's the right setup for a solo project, not a long-term scale plan. As it grows, I'd move jobs onto a durable queue with separate workers per job type, and start the morning pipeline when Kalshi lists the day's props instead of at a fixed time.
+This setup is built for where Storyline is today: one always-on worker running jobs on a schedule, and Postgres for most things, with no queue or extra services. It's the right setup for a solo project, not a long-term scale plan. As it grows, I'd move jobs onto a durable queue with separate workers per job type, and start the morning pipeline when Kalshi lists the day's props instead of at a fixed time.
 
 ### A day in Storyline (all times ET)
 
