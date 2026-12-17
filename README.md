@@ -2,11 +2,13 @@
 
 **Every card is a story. Every story has a line.**
 
-Sports prediction markets list thousands of markets a night, and none of them tell a fan which ones matter or *why*. Storyline **curates** the few worth caring about each day and gives each one a reason: **the right markets, for the right fan, at the right time.**
+Sports prediction markets list thousands of markets a night, and none of them tell a fan which ones matter or *why*. Storyline **curates** the ones worth caring about each day and gives each one a reason: **the right markets, for the right fan, at the right time.**
 
-Every morning, an AI pipeline picks the day's most interesting NBA player props from live [Kalshi](https://kalshi.com) prediction markets. Each becomes a card with a short "why care" story (a hot streak, a revenge game, a backup stepping in for an injured starter), a single Yes/No market and its live price. Fans swipe through today's storylines, make picks, and results come straight from the market.
+Every morning, a pipeline pulls the day's NBA player props from live [Kalshi](https://kalshi.com) prediction markets and analyzes ESPN stats, game logs and news to find the trends behind them: a hot streak, a revenge game, a backup stepping in for an injured starter. AI picks the most interesting storylines and writes a short "why care" blurb for each, grounded in those stats. Each becomes a card with a single Yes/No market and its live price. Fans swipe through today's storylines, make picks, and results come straight from the market.
 
-**Play money only, never real money.** Everyone starts with $100 and can claim $10 a day. It's live and in daily use with a small group of friends.
+Social trends are next: the pipeline already searches X (via Grok) for what reporters are saying, and those signals are being reviewed before they're wired into stories.
+
+**Play money only.** Everyone starts with $100 and can claim $10 a day. Storyline is in early testing.
 
 <p align="center">
   <img src="docs/images/story-card.png" width="250" alt="A story card: Nikola Jokić, 14+ rebounds, with a hot-streak story, Yes 34% / No 67% and the payout line">
@@ -16,7 +18,7 @@ Every morning, an AI pipeline picks the day's most interesting NBA player props 
   <img src="docs/images/leaderboard.png" width="250" alt="Leaderboard ranked by return">
 </p>
 
-It's a rebuild of **Units**, a DFS-era startup where I was on the founding team, reimagined for prediction markets: curation and story over volume, for casual fans rather than power bettors. More in [Why Storyline](docs/product.md).
+It's a rebuild of **Units**, a DFS-era startup where I was on the founding team, reimagined for prediction markets: curation and story over volume, for casual fans rather than power bettors. It starts with the NBA rather than the NFL because there are games almost every night, so there are new storylines nearly every day. NFL is on the roadmap. More in [Why Storyline](docs/product.md).
 
 ---
 
@@ -42,7 +44,7 @@ flowchart LR
 | When | Job | What happens |
 |---|---|---|
 | 6:00 | `ingest` | Today's games, rosters and Kalshi markets, with players matched across sources |
-| 6:10–6:15 | context | ESPN game logs, injuries and news, plus X posts from approved reporters (via Grok) |
+| 6:10–6:15 | context | ESPN game logs, injuries and news. X posts from approved reporters (via Grok) are collected for review, not yet used in stories |
 | 6:25 | story | Detectors find candidate storylines: streaks, milestones, revenge games, backups stepping in |
 | 6:35 | curate | Claude ranks the stories, picks the line that fits each one, and writes the blurb. Every claim must cite a supplied fact |
 | 6:50 | publish | Cards go live, so fans have them before 7 AM. Retries run later in the morning if Kalshi lists props late |
@@ -65,7 +67,7 @@ Every schedule lives in the database (`app_config`), and every run is logged to 
 
 ## How it's built
 
-I'm the product lead on this project. I set direction and make the calls, and Claude Code agents write and test the code. The process is part of the project:
+Storyline is built with Claude Code agents, and the process is part of the project:
 
 - **Spec first.** Every change starts as a Linear ticket with acceptance criteria, linked to the [spec](docs/spec.md) and the relevant ADRs.
 - **One working agreement.** [`CLAUDE.md`](CLAUDE.md) sets the rules every agent follows: testing tiers, schema rules, PR size, and when to stop and ask me.
