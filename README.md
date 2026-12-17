@@ -37,7 +37,7 @@ It's a rebuild of **Units**, a DFS-era startup where I was on the founding team,
 - **The worker is the only thing that talks to the outside world.** Clients never call Kalshi, so one poll serves every user and rate limits stay a worker problem. That includes Discord: picks are saved by the app, and the worker reads new ones from the database and posts them to the pick feed.
 - **The web app reads from the database.** Realtime pushes price changes to each open card.
 - **Every money movement is a Postgres function** that runs as a single transaction, behind row-level security and explicit grants.
-- **Kalshi is just the first source.** The app's own data doesn't depend on any one provider. Each source has a small adapter that translates its data into Storyline's format, so adding another exchange or stats feed doesn't mean reworking the app. X (via Grok) was added this way as a second source.
+- **No data source is baked in.** Kalshi, ESPN and X each plug in through a small adapter that translates their data into Storyline's own format, so any of them can be swapped out or joined by another (a second exchange, a different stats feed) without reworking the app. X (via Grok) was added this way after the other two.
 
 This setup is built for where Storyline is today: one always-on worker running jobs on a schedule, and Postgres for most things, with no queue or extra services. It's the right setup for a solo project, not a long-term scale plan. As it grows, I'd move jobs onto a durable queue with separate workers per job type, and start the morning pipeline when Kalshi lists the day's props instead of at a fixed time.
 
