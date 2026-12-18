@@ -10,7 +10,7 @@ import type { Side } from "./PickButtons";
 export type PayoutLineProps =
   | { variant: "before"; stakeCents: number; yesCents: number; noCents: number; className?: string }
   | { variant: "after"; side: Side; priceCents: number; stakeCents: number; className?: string }
-  | { variant: "low-balance"; balanceCents: number; claimCents: number; claimAvailable: boolean; className?: string };
+  | { variant: "low-balance"; balanceCents: number; claimAvailable: boolean; className?: string };
 
 export function PayoutLine(props: PayoutLineProps) {
   const base = "text-center text-xs leading-5 text-text-muted";
@@ -37,7 +37,7 @@ export function PayoutLine(props: PayoutLineProps) {
       if (props.claimAvailable) return <p className={cn(base, props.className)}>&nbsp;</p>;
       return (
         <p className={cn(base, props.className)}>
-          You have {formatBalance(props.balanceCents)}. Your next {formatBalance(props.claimCents)} unlocks tomorrow.
+          You have {formatBalance(props.balanceCents)}. Your next spin unlocks tomorrow.
         </p>
       );
     }

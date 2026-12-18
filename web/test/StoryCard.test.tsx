@@ -180,14 +180,14 @@ describe("StoryCard states (design.md §3)", () => {
   it("out of funds: a claim button replaces the pick buttons, and it fires onClaim", () => {
     const onClaim = vi.fn();
     render(<StoryCard {...sample("out-of-funds (claim ready)")} onClaim={onClaim} />);
-    fireEvent.click(screen.getByRole("button", { name: "Collect $10 to keep playing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Spin to keep playing" }));
     expect(onClaim).toHaveBeenCalledOnce();
     expect(screen.queryByText("YES")).toBeNull();
   });
 
-  it("out of funds, already claimed: says when the next $10 comes and the buttons are disabled", () => {
+  it("out of funds, already claimed: says when the next spin comes and the buttons are disabled", () => {
     const { container } = render(<StoryCard {...sample("out-of-funds (claimed)")} />);
-    expect(footer(container)).toBe("You have $3.20. Your next $10 unlocks tomorrow.");
+    expect(footer(container)).toBe("You have $3.20. Your next spin unlocks tomorrow.");
     screen.getAllByRole("button").forEach((b) => expect(b).toBeDisabled());
   });
 

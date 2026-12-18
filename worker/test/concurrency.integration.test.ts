@@ -154,7 +154,7 @@ test("two simultaneous renames to the same name: the loser gets display_name_tak
   assert.deepEqual(rows.map((r) => r.display_name), ["Contested", "Rename_Two"]);
 });
 
-test("two simultaneous daily claims: exactly one $10, the other gets already_claimed", { skip }, async () => {
+test("two simultaneous daily claims: exactly one spin pays, the other gets already_claimed", { skip }, async () => {
   // The guarantee is the ledger's unique index on (user_id, grant_date): claim_daily inserts and lets the index
   // decide, so the second insert waits on the first's uncommitted row, then fails. Drop ledger_one_daily and this fails.
   const U = "55555555-5555-5555-5555-555555555551";
@@ -181,5 +181,7 @@ test("two simultaneous daily claims: exactly one $10, the other gets already_cla
     select (select count(*)::int from ledger_entries where user_id = '${U}' and type = 'daily_grant') grants,
            (select count(*)::int from events where user_id = '${U}' and event = 'grant_claimed') logged,
            (select balance_cents from wallet_balances where user_id = '${U}') balance`);
-  assert.deepEqual(r, { grants: 1, logged: 1, balance: 11000 });
+  // The spin picks the amount (STO-247), so the balance is the start plus whatever A was paid, once.
+  const paid = (ra as PromiseFulfilledResult<{ rows: { amount_cents: number }[] }>).value.rows[0]!.amount_cents;
+  assert.deepEqual(r, { grants: 1, logged: 1, balance: 10000 + paid });
 });

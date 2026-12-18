@@ -81,7 +81,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
   const wallet = useBalance();
   if (!wallet) throw new Error("StoryDeck needs a BalanceProvider");
   const { balanceCents } = wallet;
-  // Out of funds points to the daily claim: "Collect $10 to keep playing" while it's ready, else when the next one
+  // Out of funds points to the daily claim: "Spin to keep playing" (opens the spin) while it's ready, else when the next one
   // unlocks (design.md §3, STO-22). With no claim status (outside a provider, or the read failed) the card falls back
   // to "You need $5 to pick".
   const claim = useClaim();
@@ -248,8 +248,8 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
                       busy: pending === slot.card.id,
                       pickError: failure?.cardId === slot.card.id ? failure.message : null,
                       onPick: (side: Side) => void onPick(slot.card!.id, side),
-                      claim: claim ? { available: claim.available, amountCents: claim.amountCents, busy: claim.busy } : undefined,
-                      onClaim: claim ? () => void claim.collect() : undefined,
+                      claim: claim ? { available: claim.available, busy: claim.busy } : undefined,
+                      onClaim: claim ? claim.open : undefined,
                     })}
                   />
                 ) : unseen.length === 0 ? (

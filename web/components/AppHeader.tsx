@@ -50,7 +50,6 @@ export function AppHeader({
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <BalanceChip
           balanceCents={live}
-          claimCents={claim?.amountCents}
           onClaim={claim?.available ? claim.open : undefined}
           rollFromCents={claim?.rollFromCents}
           onRollEnd={claim?.endRoll}

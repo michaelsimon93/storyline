@@ -9,18 +9,16 @@ import { collectClaim, logClaimModal, type ClaimStatus } from "@/lib/claim";
 import { formatBalance } from "@/lib/money";
 
 // Why: three places offer the daily claim (the once-a-day modal, the glowing balance pill, the Out of funds card), and
-// they must agree the moment one of them collects, so they share one state here (STO-22). The server's claim_status()
+// they must agree the moment one of them collects, so they share one state here (STO-22). Since the spin (STO-248)
+// all three lead to the modal: the amount is only known once the wheel is spun, so there's no "collect $X" shortcut. The server's claim_status()
 // is the truth; a refresh that brings a new one replaces ours, as BalanceProvider does for the balance.
 // The modal opens by itself once per storyline day, on Stories only, and only if no device has shown it today
 // (modalShownToday comes from the events log, not browser storage). After that, the pill is the way back in.
 export interface Claim {
   available: boolean;
-  amountCents: number;
   busy: boolean;
-  /** Opens the modal (the pill's tap). */
+  /** Opens the spin modal (the pill's tap and the Out of funds card's button). */
   open: () => void;
-  /** Collects right away (the Out of funds card's button, and the modal's Collect). */
-  collect: () => Promise<void>;
   /** Right after a collect, the balance before it: the header pill rolls up from here (STO-224). */
   rollFromCents?: number;
   /** The pill calls this when the roll has landed. */
@@ -28,11 +26,11 @@ export interface Claim {
 }
 const Ctx = React.createContext<Claim | null>(null);
 
-// Fixed copy for a failed collect, following the failed-pick pattern (design.md §5).
+// Fixed copy for a failed spin, following the failed-pick pattern (design.md §5).
 const FAILED = {
-  network: (amount: string) => `Couldn't collect your ${amount}. Check your connection and try again.`,
-  session: (amount: string) => `Couldn't collect your ${amount}. Reload the page and try again.`,
-  other: (amount: string) => `Couldn't collect your ${amount}. Try again.`,
+  network: "Couldn't spin. Check your connection and try again.",
+  session: "Couldn't spin. Reload the page and try again.",
+  other: "Couldn't spin. Try again.",
 } as const;
 
 export function ClaimProvider({ status: serverStatus, children }: { status: ClaimStatus | null; children: React.ReactNode }) {
@@ -63,42 +61,57 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
     logClaimModal("claim_modal_shown");
   }, [onStories, status]);
 
-  const collect = React.useCallback(async () => {
-    if (!status?.claimable || busy) return;
+  // Paid but not yet shown: the wheel is turning or the result is up. The modal stays open through a refresh that
+  // already says "claimed", and the balance only rolls once the user closes the result, so the roll isn't hidden
+  // behind the modal.
+  // A refresh between the win and Done may already include the win in the server balance, so the roll runs from the
+  // balance before the spin to the one claim_daily returned, rather than adding the amount again (reviewer, PR 148).
+  const [won, setWon] = React.useState<{ fromCents: number; toCents: number } | null>(null);
+
+  const spin = React.useCallback(async (): Promise<number | null> => {
+    if (!status?.claimable || busy) return null;
     setBusy(true);
     const r = await collectClaim();
     setBusy(false);
-    const amount = formatBalance(status.amountCents);
     if (r.kind === "failed") {
-      toast(FAILED[r.reason](amount));
-      return;
+      toast(FAILED[r.reason]);
+      return null;
     }
-    setStatus({ ...status, claimable: false });
+    if (r.kind === "gone") {
+      // Another tab or device got there first: nothing to show, the claim just goes away.
+      setStatus({ ...status, claimable: false });
+      setOpen(false);
+      router.refresh();
+      return null;
+    }
+    setWon({ fromCents: balance?.balanceCents ?? r.balanceCents - r.amountCents, toCents: r.balanceCents });
+    return r.amountCents;
+  }, [status, busy, router, balance]);
+
+  const finish = React.useCallback((amountCents: number) => {
+    setWon(null);
     setOpen(false);
-    if (r.kind === "collected") {
-      if (balance) {
-        setRollFrom(balance.balanceCents);
-        balance.adjust(r.amountCents);
-      }
-      setAnnounce(`${formatBalance(r.amountCents)} added`);
+    setStatus((s) => (s ? { ...s, claimable: false } : s));
+    if (balance && won) {
+      setRollFrom(won.fromCents);
+      balance.adjust(won.toCents - balance.balanceCents);
     }
-    router.refresh(); // brings the ledger's balance and today's status; "gone" means another tab or device got there first
-  }, [status, busy, balance, router]);
+    setAnnounce(`${formatBalance(amountCents)} added`);
+    router.refresh(); // brings the ledger's balance and today's status
+  }, [balance, router, won]);
 
   const value = React.useMemo<Claim | null>(
     () =>
       status
         ? {
             available: status.claimable,
-            amountCents: status.amountCents,
             busy,
             open: () => { autoShowing.current = false; setOpen(true); },
-            collect,
             rollFromCents: rollFrom,
             endRoll: () => setRollFrom(undefined),
           }
         : null,
-    [status, busy, collect, rollFrom],
+    [status, busy, rollFrom],
   );
 
   return (
@@ -109,11 +122,11 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
       </span>
       {status && (
         <ClaimModal
-          open={isOpen && status.claimable}
+          open={isOpen && (status.claimable || won !== null)}
           onOpenChange={setOpen}
-          amountCents={status.amountCents}
-          onCollect={collect}
-          collecting={busy}
+          wheelCents={status.wheelCents}
+          onSpin={spin}
+          onDone={finish}
           onDismiss={() => {
             setOpen(false);
             if (autoShowing.current) logClaimModal("claim_modal_dismissed");

@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/client";
 // (claim_status / claim_daily, STO-22). This file only carries their answers to the UI, so the app does no time math.
 export interface ClaimStatus {
   claimable: boolean;
-  amountCents: number;
+  /** The spin wheel's amounts (STO-247): the server picks one when the claim is collected. */
+  wheelCents: number[];
   /** The once-a-day modal already opened today, on any device. */
   modalShownToday: boolean;
 }
@@ -27,7 +28,7 @@ export function mapClaimError(message: string): CollectResult {
   }
 }
 
-/** Tap → claim_daily(). One transaction on the server pays the grant and logs grant_claimed. */
+/** Spin → claim_daily(). One transaction on the server picks the amount, pays it and logs grant_claimed. */
 export async function collectClaim(): Promise<CollectResult> {
   try {
     const { data, error } = await createClient().rpc("claim_daily");
