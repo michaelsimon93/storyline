@@ -64,7 +64,9 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
   // Paid but not yet shown: the wheel is turning or the result is up. The modal stays open through a refresh that
   // already says "claimed", and the balance only rolls once the user closes the result, so the roll isn't hidden
   // behind the modal.
-  const [won, setWon] = React.useState<number | null>(null);
+  // A refresh between the win and Done may already include the win in the server balance, so the roll runs from the
+  // balance before the spin to the one claim_daily returned, rather than adding the amount again (reviewer, PR 148).
+  const [won, setWon] = React.useState<{ fromCents: number; toCents: number } | null>(null);
 
   const spin = React.useCallback(async (): Promise<number | null> => {
     if (!status?.claimable || busy) return null;
@@ -82,21 +84,21 @@ export function ClaimProvider({ status: serverStatus, children }: { status: Clai
       router.refresh();
       return null;
     }
-    setWon(r.amountCents);
+    setWon({ fromCents: balance?.balanceCents ?? r.balanceCents - r.amountCents, toCents: r.balanceCents });
     return r.amountCents;
-  }, [status, busy, router]);
+  }, [status, busy, router, balance]);
 
   const finish = React.useCallback((amountCents: number) => {
     setWon(null);
     setOpen(false);
     setStatus((s) => (s ? { ...s, claimable: false } : s));
-    if (balance) {
-      setRollFrom(balance.balanceCents);
-      balance.adjust(amountCents);
+    if (balance && won) {
+      setRollFrom(won.fromCents);
+      balance.adjust(won.toCents - balance.balanceCents);
     }
     setAnnounce(`${formatBalance(amountCents)} added`);
     router.refresh(); // brings the ledger's balance and today's status
-  }, [balance, router]);
+  }, [balance, router, won]);
 
   const value = React.useMemo<Claim | null>(
     () =>

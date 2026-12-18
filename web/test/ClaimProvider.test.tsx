@@ -121,7 +121,7 @@ describe("ClaimProvider: spinning", () => {
     expect(rpc.mock.calls.filter(([n]) => n === "claim_daily")).toHaveLength(1);
   });
 
-  it("keeps the result up through a refresh that already says claimed", async () => {
+  it("keeps the result up through a refresh that already says claimed, and doesn't count the win twice", async () => {
     pays(1000, 3000);
     const view = mount(READY);
     await userEvent.click(screen.getByRole("button", { name: "Spin" }));
@@ -133,6 +133,9 @@ describe("ClaimProvider: spinning", () => {
       </BalanceProvider>,
     );
     expect(screen.getByRole("dialog", { name: "You won $10!" })).toBeInTheDocument();
+    // The refreshed balance already holds the win, so Done must not add it again.
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(pill()).toHaveTextContent(/^Balance \$30$/));
   });
 
   it("disables Spin while the request is in flight", async () => {

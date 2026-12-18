@@ -11,7 +11,8 @@ import { sliceAt } from "@/lib/spin";
 // the Spin button. The wheel is hidden from screen readers: the button is the accessible way to spin, and the
 // result is said in words by the modal.
 // Colors are tokens only (design.md §2): slices alternate --surface-2 and --reward-soft, a --reward rim and pointer,
-// the book in the hub. The landed slice fills --reward so the amount reads before the title changes.
+// the book in the hub. The landed slice fills --reward so the amount reads before the title changes. Sizes are SVG
+// units and an inline box size (240px, the mock's), not new Tailwind arbitrary values (design.md §2).
 
 const SIZE = 240;
 const R = SIZE / 2;
@@ -52,7 +53,8 @@ export function SpinWheel({
     <div
       aria-hidden="true"
       data-slot="spin-wheel"
-      className="relative mx-auto size-[240px] max-w-full touch-none select-none"
+      style={{ width: SIZE, maxWidth: "100%", aspectRatio: "1" }}
+      className="relative mx-auto touch-none select-none"
       onPointerDown={(e) => { if (!disabled) start.current = { x: e.clientX, y: e.clientY }; }}
       onPointerUp={(e) => {
         const s = start.current;
@@ -93,7 +95,8 @@ export function SpinWheel({
                   textAnchor="middle"
                   dominantBaseline="central"
                   fill={won ? "var(--reward-ink)" : "var(--reward-light)"}
-                  className="font-display text-[17px] font-extrabold"
+                  fontSize={17}
+                  className="font-display font-extrabold"
                 >
                   {formatBalance(amount)}
                 </text>
