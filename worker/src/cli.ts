@@ -53,7 +53,8 @@ async function main() {
     }
     case "job": {
       const config = await loadConfig(db);
-      const job = [...scheduledJobs(config, feed, alert).map((s) => s.job), ...onDemandJobs(feed, alert, picks)].find((j) => j.name === arg);
+      // On-demand first: by hand, context:espn runs unguarded even though its scheduled copy waits for props (STO-202).
+      const job = [...onDemandJobs(feed, alert, picks), ...scheduledJobs(config, feed, alert).map((s) => s.job)].find((j) => j.name === arg);
       if (!job) throw new Error(`Unknown job: ${arg}`);
       report(await runJob(db, job, alert));
       break;

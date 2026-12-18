@@ -5,7 +5,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import type { Db } from "../src/lib/db.js";
 import { loadConfig } from "../src/lib/config.js";
-import { optionalScheduledJobs, scheduledJobs, onDemandJobs, afterStory, contextXJob } from "../src/jobs/index.js";
+import { optionalScheduledJobs, scheduledJobs, onDemandJobs, afterStory, contextXJob, publishWatchJob } from "../src/jobs/index.js";
 import { nextRunEt } from "../src/scheduler.js";
 import { freshDb } from "./helpers/testDb.js";
 
@@ -19,22 +19,33 @@ const alerts: string[] = [];
 const alert = async (m: string) => { alerts.push(m); };
 const names = (s: { job: { name: string } }[]) => s.map((x) => x.job.name);
 
-test("the real database runs the morning chain in order and publishes before 7 AM ET, with an 8 AM retry (STO-194)", { skip }, async () => {
+test("the real database runs the chain in order, publishes before 7 AM ET, and retries every hour until 6 PM (STO-194, STO-202)", { skip }, async () => {
   alerts.length = 0;
   const boot = await loadConfig(db!);
   const all = [...scheduledJobs(boot, feed, alert), ...await optionalScheduledJobs(db!, feed, alert)];
-  assert.deepEqual(names(all), ["ingest", "context:espn", "price_poll", "ingest:watch", "context:x", "story", "curate", "publish", "settle", "game_status", "pick_feed"]);
+  assert.deepEqual(names(all), ["ingest", "context:espn", "price_poll", "ingest:watch", "context:x", "story", "curate", "publish", "publish:watch", "settle", "game_status", "pick_feed"]);
   assert.deepEqual(alerts, []);
-  const from = new Date("2026-11-25T05:00:00Z");   // midnight ET, so each pattern's first run is today's
-  const at = (name: string) => nextRunEt(all.find((s) => s.job.name === name)!.pattern!, from)!.getTime();
-  assert.ok(at("context:espn") < at("context:x") && at("context:x") < at("story") && at("story") < at("curate") && at("curate") < at("publish"));
-  assert.ok(at("ingest") < at("context:espn"), "the slate is ingested before the context pull");
-  assert.ok(at("publish") < new Date("2026-11-25T12:00:00Z").getTime(), "cards are live before 7 AM ET");
-  const second = (name: string) => nextRunEt(all.find((s) => s.job.name === name)!.pattern!, new Date(at(name)))!.getTime();
-  const ingestAt8 = new Date("2026-11-25T13:00:00Z").getTime();   // 8 AM ET
-  assert.ok(ingestAt8 < second("story") && second("story") < second("curate") && second("curate") < second("publish"),
-    "the retry runs story, curate, publish in order after the 8 AM ingest");
-  assert.ok(second("publish") < new Date("2026-11-25T14:00:00Z").getTime(), "and is done before 9 AM ET");
+  const runsOn = (name: string, fromIso: string, toIso: string) => {   // every run of a job between two instants
+    const pattern = all.find((s) => s.job.name === name)!.pattern!;
+    const out: number[] = [];
+    for (let t = nextRunEt(pattern, new Date(fromIso)); t && t.getTime() < new Date(toIso).getTime(); t = nextRunEt(pattern, t)) out.push(t.getTime());
+    return out;
+  };
+  const day = ["2026-11-25T05:00:00Z", "2026-11-26T05:00:00Z"] as const;   // midnight to midnight ET
+  const [ingest, espn, x, story, curate, publish] = ["ingest", "context:espn", "context:x", "story", "curate", "publish"].map((n) => runsOn(n, ...day)) as [number[], number[], number[], number[], number[], number[]];
+  assert.ok(ingest[0]! < espn[0]! && espn[0]! < x[0]! && x[0]! < story[0]! && story[0]! < curate[0]! && curate[0]! < publish[0]!, "6 AM: ingest, ESPN, X, story, curate, publish in order");
+  assert.ok(publish[0]! < new Date("2026-11-25T12:00:00Z").getTime(), "cards are live before 7 AM ET");
+  assert.equal(x.length, 1, "the X search stays once a day");
+  assert.equal(publish.length, 13, "publish runs every hour 6 AM-6 PM");
+  for (let h = 0; h < publish.length; h++) {
+    const hourIngest = ingest.filter((t) => t <= espn[h]!).at(-1)!;
+    assert.ok(publish[h]! - hourIngest < 60 * 60_000 && hourIngest < espn[h]! && espn[h]! < story[h]! && story[h]! < curate[h]! && curate[h]! < publish[h]!,
+      `retry ${h}: the hour's ingest, then ESPN, story, curate, publish, all inside the hour`);
+  }
+  assert.ok(publish.at(-1)! < new Date("2026-11-25T24:00:00Z").getTime(), "the last retry is done before 7 PM ET, the usual first tip-off");
+  assert.ok(ingest.some((t) => t > new Date("2026-11-26T02:00:00Z").getTime()), "ingest keeps an evening run for tip-off and injury changes");
+  const [watch] = runsOn("publish:watch", ...day);
+  assert.equal(watch, new Date("2026-11-25T17:00:00Z").getTime(), "the publish watch checks once, at noon ET");
 });
 
 test("a missing schedule row skips only that job and alerts; the worker's startup config and the other jobs are unaffected", { skip }, async () => {
@@ -43,7 +54,7 @@ test("a missing schedule row skips only that job and alerts; the worker's startu
   const boot = await loadConfig(db!);                                          // what every job reads at startup: still loads
   assert.equal(boot.cardsPerDay, 10);
   const optional = await optionalScheduledJobs(db!, feed, alert);
-  assert.deepEqual(names(optional), ["ingest:watch", "context:x", "curate", "publish", "settle", "game_status", "pick_feed"]);
+  assert.deepEqual(names(optional), ["ingest:watch", "context:x", "curate", "publish", "publish:watch", "settle", "game_status", "pick_feed"]);
   assert.equal(alerts.length, 1);
   assert.match(alerts[0]!, /story is not scheduled: missing story_schedule_et/);
 });
@@ -72,12 +83,12 @@ test("the scheduled X job makes no Grok call while the flag is off, whatever the
 test("a malformed schedule row is skipped the same way, for curate and publish too", { skip }, async () => {
   alerts.length = 0;
   await db!.query(`delete from app_config where key in ('curate_schedule_et', 'publish_schedule_et')`);
-  assert.deepEqual(names(await optionalScheduledJobs(db!, feed, alert)), ["ingest:watch", "settle", "game_status", "pick_feed"]);
+  assert.deepEqual(names(await optionalScheduledJobs(db!, feed, alert)), ["ingest:watch", "publish:watch", "settle", "game_status", "pick_feed"]);
   for (const j of ["context:x", "story", "curate", "publish"]) assert.equal(alerts.filter((a) => new RegExp(`${j} is not scheduled`).test(a)).length, 1, `${j} alerts once`);
   // The database refuses a bad shape on write; a value that passes the shape but croner can't parse is caught by the loader.
   await db!.query(`insert into app_config (key, value, value_type, is_public, description) values ('curate_schedule_et', '"99 99 * * *"', 'string', false, 'x')`);
   alerts.length = 0;
-  assert.deepEqual(names(await optionalScheduledJobs(db!, feed, alert)), ["ingest:watch", "settle", "game_status", "pick_feed"]);
+  assert.deepEqual(names(await optionalScheduledJobs(db!, feed, alert)), ["ingest:watch", "publish:watch", "settle", "game_status", "pick_feed"]);
   assert.ok(alerts.some((a) => /curate is not scheduled: curate_schedule_et/.test(a)));
 });
 
@@ -157,8 +168,8 @@ test("the real scheduled story and curate skip once today has cards; yesterday's
   alerts.length = 0;
   const before0 = await runRows();
   const r0 = await job("curate").run(db!) as { status: string };
-  assert.notEqual(r0.status, "skipped_already_published", "only yesterday has cards: today's scheduled curate must not skip");
-  assert.equal(await runRows(), before0, "past the guard, afterStory refuses (no ok story today) and writes nothing");
+  assert.equal(r0.status, "skipped_no_props", "only yesterday has cards (and props): today's scheduled curate doesn't skip as published");
+  assert.equal(await runRows(), before0, "and writes nothing");
 
   await card(today, 2);
   alerts.length = 0;
@@ -174,4 +185,65 @@ test("the real scheduled story and curate skip once today has cards; yesterday's
   assert.equal((await byHand.run(db!) as { status: string }).status, "no_shortlist", "by hand, curate runs even though today has cards");
   assert.equal(await runRows(), before1 + 1, "and it records its run");
   await db!.query(`delete from cards`);
+});
+
+// ---------------------------------------------------------------- the hourly catch-up waits quietly for props (STO-202)
+test("while today has no open prop on an untipped game, the scheduled ESPN pull, story, curate and publish do nothing and say nothing", { skip }, async () => {
+  const today = (await db!.query(`select storyline_today()::text as d`)).rows[0].d;
+  await db!.query(`delete from cards; delete from markets; delete from app_config where key in ('story_schedule_et', 'curate_schedule_et', 'publish_schedule_et')`);   // earlier tests left open props
+  for (const [k, v] of [["story_schedule_et", "25 6-18 * * *"], ["curate_schedule_et", "35 6-18 * * *"], ["publish_schedule_et", "50 6-18 * * *"]])
+    await db!.query(`insert into app_config (key, value, value_type, is_public, description) values ($1, to_jsonb($2::text), 'string', false, 'x')`, [k, v]);
+  const sched = [...scheduledJobs(await loadConfig(db!), feed, alert), ...await optionalScheduledJobs(db!, feed, alert)];
+  const job = (name: string) => sched.find((s) => s.job.name === name)!.job;
+  const runRows = async () => (await db!.query(`select count(*)::int as n from pipeline_runs`)).rows[0].n as number;
+  const chain = ["context:espn", "story", "curate", "publish"];
+  const game = "a9000000-0000-0000-0000-000000000001", player = "a9000000-0000-0000-0000-000000000011";
+  await db!.query(`
+    insert into teams (id, league, name, abbr) values (891,'nba','G1','GGG'), (892,'nba','H1','HHH') on conflict do nothing;
+    insert into games (id, league, slate_date, home_team_id, away_team_id, tip_off_at) values ('${game}','nba','${today}',891,892, now() - interval '1 hour');
+    insert into players (id, league, full_name, team_id) values ('${player}','nba','P9',891);
+    insert into markets (id, league, game_id, kind, title, player_id, stat, strike, yes_ask_cents, no_ask_cents, status, prices_updated_at)
+      values ('a9000000-0000-0000-0000-000000000021','nba','${game}','player_stat','m9','${player}','points',20,40,61,'open',now());`);
+
+  alerts.length = 0;
+  const before = await runRows();
+  for (const name of chain) assert.equal((await job(name).run(db!) as { status: string }).status, "skipped_no_props", `${name}: the only prop is on a game that has tipped`);
+  assert.equal(await runRows(), before, "no pipeline_runs row");
+  assert.deepEqual(alerts, [], "and no alert, every hour of a late-listing day");
+
+  await db!.query(`update games set tip_off_at = now() + interval '6 hours' where id = $1`, [game]);   // props listed for a game still to come
+  const r = await job("curate").run(db!) as { status: string };
+  assert.equal(r.status, "skipped_no_story", "with a prop listed, curate gets past the wait (and afterStory refuses: no story run yet)");
+  await db!.query(`delete from markets where game_id = $1`, [game]);
+  await db!.query(`delete from games where id = $1`, [game]);
+});
+
+test("the publish watch alerts once on a game day with no cards, and never on a day with cards or no games", { skip }, async () => {
+  const today = (await db!.query(`select storyline_today()::text as d`)).rows[0].d;
+  await db!.query(`delete from cards; delete from markets`);
+  await db!.query(`delete from games where slate_date = $1`, [today]);
+  const watch = publishWatchJob(alert);
+  alerts.length = 0;
+  assert.deepEqual(await watch.run(db!), { state: "no_games" });
+  assert.deepEqual(alerts, [], "a day with no games is quiet");
+
+  const game = "aa000000-0000-0000-0000-000000000001";
+  await db!.query(`insert into teams (id, league, name, abbr) values (893,'nba','I1','III'), (894,'nba','J1','JJJ') on conflict do nothing;
+    insert into games (id, league, slate_date, home_team_id, away_team_id, tip_off_at) values ('${game}','nba','${today}',893,894, now() + interval '6 hours');`);
+  assert.deepEqual(await watch.run(db!), { state: "empty", games: 1, openProps: 0, alerted: true });
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0]!, /no stories published yet .*1 game on the slate, 0 open props/);
+  assert.match(alerts[0]!, /hasn't listed props/);
+  assert.deepEqual(await watch.run(db!), { state: "empty", games: 1, openProps: 0, alerted: false }, "a second run the same day stays quiet");
+  assert.equal(alerts.length, 1);
+
+  const player = "aa000000-0000-0000-0000-000000000011", market = "aa000000-0000-0000-0000-000000000021";
+  await db!.query(`insert into players (id, league, full_name, team_id) values ('${player}','nba','P10',893);
+    insert into markets (id, league, game_id, kind, title, player_id, stat, strike, yes_ask_cents, no_ask_cents, status, prices_updated_at)
+      values ('${market}','nba','${game}','player_stat','m10','${player}','points',20,40,61,'open',now());
+    insert into cards (slate_date, sort_key, game_id, subject, player_id, market_id, blurb) values ('${today}', 1, '${game}', 'player', '${player}', '${market}', 'b');`);
+  assert.deepEqual(await watch.run(db!), { state: "published", cards: 1 });
+  assert.equal(alerts.length, 1, "a day with cards is quiet");
+  await db!.query(`delete from cards; delete from markets`);
+  await db!.query(`delete from games where id = $1`, [game]);
 });
