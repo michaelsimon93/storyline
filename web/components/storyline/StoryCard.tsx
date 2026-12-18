@@ -64,6 +64,11 @@ export interface CardDetails {
   period?: string;
   /** A pick is in flight: the buttons are off until place_pick answers, so a double tap can't place two. */
   busy?: boolean;
+  /**
+   * The pick sheet (STO-251): its tiles carry the money, so the footer keeps only words they can't say (Ruled out,
+   * Didn't play, Paused, Price delayed) and is dropped otherwise.
+   */
+  compactFooter?: boolean;
   /** A failed pick ("Couldn't place that pick..."), shown in the footer of an Open card. */
   pickError?: string | null;
   onPick?: (side: Side) => void;
@@ -170,6 +175,17 @@ function Footer({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
   }
 }
 
+// The pick sheet's footer (STO-251): the status words its tiles can't carry. Null drops the footer row.
+function compactFooter(p: Extract<StoryCardProps, { story?: unknown }>): React.ReactNode {
+  const muted = "text-center text-xs leading-5 text-text-muted";
+  switch (p.state) {
+    case "ruled-out": return <p className={muted}>Ruled out</p>;
+    case "void": return <p className={cn(muted, "text-void")}>{p.settlement?.ruledOut ? "Ruled out" : "Didn't play"}</p>;
+    case "paused": case "price-delayed": return <Footer p={p} />;
+    default: return null;
+  }
+}
+
 function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
   const { pick, prices } = p;
   const yes = prices?.yesCents ?? null;
@@ -255,7 +271,10 @@ export function StoryCard(props: StoryCardProps) {
           <div className="flex-1" />
           <PickArea p={p} />
           {/* Two lines tall on every card, so the longest footer (Out of funds, claimed) never moves the buttons. */}
-          <div className="min-h-10"><Footer p={p} /></div>
+          {p.compactFooter ? (() => {
+            const f = compactFooter(p);
+            return f ? <div className="min-h-10">{f}</div> : <div className="h-1" />;
+          })() : <div className="min-h-10"><Footer p={p} /></div>}
         </div>
       </div>
       {/* The sheen covers the whole card, text included (design.md §3). Contrast is tested with it on (STO-151). */}

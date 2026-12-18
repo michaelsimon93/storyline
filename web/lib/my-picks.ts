@@ -32,6 +32,8 @@ export interface MyPickTeam { id: number; primary_color: string | null; secondar
 
 export interface MyPickItem {
   id: string;
+  /** The card this pick is on: tapping the row opens that card's sheet (STO-251). */
+  cardId: string;
   marketId: string;
   kind: PickRowKind;
   playerName: string;
@@ -120,6 +122,7 @@ export function buildMyPicks(
     const team = card?.team_id != null ? teamById.get(card.team_id) : undefined;
     return {
       id: p.id,
+      cardId: p.card_id,
       marketId: p.market_id,
       kind,
       playerName: player?.full_name ?? card?.market_title ?? "Pick",

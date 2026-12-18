@@ -1,8 +1,10 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MyPicks } from "@/components/storyline/MyPicks";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
-import type { MyPickCard, MyPickRow } from "@/lib/my-picks";
+import type { FeedRow } from "@/lib/deck";
+import type { MyPickRow } from "@/lib/my-picks";
 import { TAB_ICONS } from "@/lib/tabs";
 
 const refresh = vi.fn();
@@ -25,16 +27,22 @@ vi.mock("@/lib/supabase/client", () => ({
 }));
 
 const NOW = Date.parse("2026-12-07T23:00:00Z");
-const card = (over: Partial<MyPickCard> = {}): MyPickCard => ({
+const card = (over: Partial<FeedRow> = {}): FeedRow => ({
   id: "c1", market_id: "m1", player_id: "p1", team_id: 1, is_out: false, state: "open", lock_at: "2026-12-07T22:30:00Z", market_title: "Jayson Tatum: 25+ points",
-  stat: "points", strike: 25, result: null, market_status: "open", yes_ask_cents: 58, no_ask_cents: 44, ...over,
+  stat: "points", strike: 25, result: null, market_status: "open", yes_ask_cents: 58, no_ask_cents: 44,
+  sort_key: 1, subject: "player", game_id: "g1", blurb: "Tatum has cleared 25 in four straight.", storyline_type: "hot_streak",
+  tip_off_at: "2026-12-07T22:30:00Z", prices_updated_at: "2026-12-07T22:59:30Z", ...over,
 });
 const pick = (over: Partial<MyPickRow> = {}): MyPickRow => ({
   id: "k1", card_id: "c1", market_id: "m1", side: "yes", price_cents: 58, stake_cents: 500, status: "open", payout_cents: null, credit_id: null,
   created_at: "2026-12-07T22:00:00Z", settled_at: null, ...over,
 });
-const data = (picks: MyPickRow[], cards: MyPickCard[] = [card()]): LoadedMyPicks => ({
-  loadedAt: NOW, picks, cards, players: [{ id: "p1", full_name: "Jayson Tatum", headshot_url: null }], teams: [{ id: 1, primary_color: "#007A33", secondary_color: "#BA9653" }],
+const data = (picks: MyPickRow[], cards: FeedRow[] = [card()]): LoadedMyPicks => ({
+  loadedAt: NOW, picks, cards,
+  players: [{ id: "p1", full_name: "Jayson Tatum", headshot_url: null, jersey_number: "0" }],
+  teams: [{ id: 1, abbr: "BOS", primary_color: "#007A33", secondary_color: "#BA9653" }, { id: 2, abbr: "PHI", primary_color: "#006BB6", secondary_color: "#ED174C" }],
+  games: [{ id: "g1", home_team_id: 1, away_team_id: 2 }],
+  maxPriceAgeSeconds: 120,
 });
 const update = (over: Record<string, unknown>) =>
   act(() => rt.onUpdate!({ new: { id: "m1", yes_ask_cents: 58, no_ask_cents: 44, prices_updated_at: "2026-12-07T23:00:00Z", status: "open", result: null, ...over } }));
@@ -110,5 +118,41 @@ describe("MyPicks (design.md §6)", () => {
     act(() => { vi.advanceTimersByTime(15_000); });
     expect(screen.getByText("Live · 58%")).toBeInTheDocument();
     vi.useRealTimers();
+  });
+
+  it("tapping a settled pick opens its sheet: the story card, the receipt and when it was made (STO-251)", async () => {
+    const won = pick({ status: "won", payout_cents: 862, settled_at: "2026-12-08T05:00:00Z" });
+    render(<MyPicks data={data([won], [card({ state: "settled", result: "yes", market_status: "settled" })])} />);
+    expect(screen.queryByTestId("pick-sheet")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Jayson Tatum/ }));
+    const sheet = await screen.findByTestId("pick-sheet");
+    expect(sheet).toHaveAttribute("data-halo", "win");
+    expect(within(sheet).getByRole("heading", { name: "BOS vs PHI" })).toBeInTheDocument();
+    expect(within(sheet).getByText("Tatum has cleared 25 in four straight.")).toBeInTheDocument();
+    expect(within(sheet).getByText("+$3.62")).toBeInTheDocument();
+    expect(within(sheet).getByText("Picked YES at 58% · Mon, Dec 7 · 5:00 PM ET")).toBeInTheDocument();
+    // The tiles carry the money, so the card's "WON · $8.62" footer is dropped.
+    expect(within(sheet).queryByText(/WON ·/)).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    // vaul keeps the sheet mounted for its slide-down, marked closed.
+    await vi.waitFor(() => expect(screen.getByTestId("pick-sheet")).toHaveAttribute("data-state", "closed"));
+  });
+
+  it("a lost pick's sheet gets the loss halo and a negative Return", async () => {
+    const lost = pick({ status: "lost", payout_cents: 0, settled_at: "2026-12-08T05:00:00Z" });
+    render(<MyPicks data={data([lost], [card({ state: "settled", result: "no", market_status: "settled" })])} />);
+    await userEvent.click(screen.getByRole("button", { name: /Jayson Tatum/ }));
+    const sheet = await screen.findByTestId("pick-sheet");
+    expect(sheet).toHaveAttribute("data-halo", "loss");
+    expect(within(sheet).getByText("−$5.00")).toBeInTheDocument();
+  });
+
+  it("an open pick's sheet keeps the card's live buttons and reads Return Pending", async () => {
+    render(<MyPicks data={data([pick()])} />);
+    await userEvent.click(screen.getByRole("button", { name: /Jayson Tatum/ }));
+    const sheet = await screen.findByTestId("pick-sheet");
+    expect(sheet).toHaveAttribute("data-halo", "none");
+    expect(within(sheet).getByText("Pending")).toBeInTheDocument();
+    expect(within(sheet).getByText("Pays")).toBeInTheDocument();
   });
 });

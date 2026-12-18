@@ -152,7 +152,7 @@ function StorylineComponents() {
         </div>
       </Section>
 
-      <Section title="MyPicks: stats, every pick cell status, and empty (STO-19, STO-213, STO-215)">
+      <Section title="MyPicks: stats, every pick cell status, and empty (STO-19, STO-213, STO-215). Tap a pick to open its sheet (STO-251).">
         <MyPicks data={SAMPLE_MY_PICKS} />
         <MyPicks data={{ ...SAMPLE_MY_PICKS, picks: [], cards: [] }} />
       </Section>

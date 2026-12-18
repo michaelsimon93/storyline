@@ -3,7 +3,8 @@
 import type { CardStory, StoryCardProps } from "@/components/storyline/StoryCard";
 import type { LeaderRow } from "@/lib/leaderboard";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
-import type { MyPickCard, MyPickRow } from "@/lib/my-picks";
+import type { MyPickRow } from "@/lib/my-picks";
+import type { FeedRow } from "@/lib/deck";
 
 export const GRAY_HEADSHOT =
   "data:image/svg+xml;utf8," +
@@ -79,9 +80,12 @@ export const ART_CARD = { stakeCents: 500, state: "open" as const, prices: PRICE
 // My Picks (STO-19): one row of each status, timed against a fixed clock so the catalog always shows the same rows.
 
 const PICKS_NOW = Date.parse("2026-12-07T23:00:00Z");
-const pickCard = (id: string, player: string, team: number, over: Partial<MyPickCard> = {}): MyPickCard => ({
+const pickCard = (id: string, player: string, team: number, over: Partial<FeedRow> = {}): FeedRow => ({
   id, market_id: `m-${id}`, player_id: player, team_id: team, is_out: false, state: "open", lock_at: "2026-12-08T00:30:00Z", market_title: player,
   stat: "points", strike: 25, result: null, market_status: "open", yes_ask_cents: 58, no_ask_cents: 44, ...over,
+  sort_key: 1, subject: "player", game_id: `g${team}`, storyline_type: "hot_streak", tip_off_at: over.lock_at ?? "2026-12-08T00:30:00Z",
+  prices_updated_at: "2026-12-07T22:59:30Z",
+  blurb: "Four straight games over this line, and the matchup tonight gives him plenty of room to keep it going.",
 });
 const myPick = (id: string, over: Partial<MyPickRow> = {}): MyPickRow => ({
   id: `k-${id}`, card_id: id, market_id: `m-${id}`, side: "yes", price_cents: 55, stake_cents: 500, status: "open", payout_cents: null, credit_id: null,
@@ -112,14 +116,17 @@ export const SAMPLE_MY_PICKS: LoadedMyPicks = {
   ],
   // A few headshots and a few initials discs, so the catalog shows both (STO-213).
   players: [
-    { id: "p1", full_name: "Jayson Tatum", headshot_url: GRAY_HEADSHOT }, { id: "p2", full_name: "Victor Wembanyama", headshot_url: null },
-    { id: "p3", full_name: "Stephen Curry", headshot_url: GRAY_HEADSHOT }, { id: "p4", full_name: "LeBron James", headshot_url: null },
-    { id: "p5", full_name: "Shai Gilgeous-Alexander", headshot_url: GRAY_HEADSHOT }, { id: "p6", full_name: "Domantas Sabonis", headshot_url: null },
-    { id: "p7", full_name: "Lauri Markkanen", headshot_url: null },
+    { id: "p1", full_name: "Jayson Tatum", headshot_url: GRAY_HEADSHOT, jersey_number: "0" }, { id: "p2", full_name: "Victor Wembanyama", headshot_url: null, jersey_number: "0" },
+    { id: "p3", full_name: "Stephen Curry", headshot_url: GRAY_HEADSHOT, jersey_number: "0" }, { id: "p4", full_name: "LeBron James", headshot_url: null, jersey_number: "0" },
+    { id: "p5", full_name: "Shai Gilgeous-Alexander", headshot_url: GRAY_HEADSHOT, jersey_number: "0" }, { id: "p6", full_name: "Domantas Sabonis", headshot_url: null, jersey_number: "0" },
+    { id: "p7", full_name: "Lauri Markkanen", headshot_url: null, jersey_number: "0" },
   ],
   teams: (["BOS", "SAS", "GSW", "LAL", "OKC", "SAC", "UTA"] as const).map((abbr, i) => ({
-    id: i + 1, primary_color: TEAM_COLORS[abbr].primaryColor, secondary_color: TEAM_COLORS[abbr].secondaryColor,
+    id: i + 1, abbr, primary_color: TEAM_COLORS[abbr].primaryColor, secondary_color: TEAM_COLORS[abbr].secondaryColor,
   })),
+  // Each sample team hosts the next one, so each sheet's header reads "BOS vs SAS" and so on.
+  games: [1, 2, 3, 4, 5, 6, 7].map((t) => ({ id: `g${t}`, home_team_id: t, away_team_id: (t % 7) + 1 })),
+  maxPriceAgeSeconds: 120,
 };
 
 /** Leaderboard sample (STO-236): the B2 board's names, with you at #14. */
