@@ -49,13 +49,13 @@ This setup is built for where Storyline is today: one always-on worker running j
 | 6:10–6:15 | context | ESPN game logs, injuries and news. X posts from approved reporters (via Grok) are collected for review, not yet used in stories |
 | 6:25 | story | Detectors find candidate storylines: hot streaks, players back from injury, backups stepping in |
 | 6:35 | curate | Claude ranks the stories, picks the line that fits each one, and writes the blurb. Every claim must cite a supplied fact |
-| 6:50 | publish | Cards go live, so fans have them before 7 AM. Retries run later in the morning if Kalshi lists props late |
+| 6:50 | publish | Cards go live, so fans have them before 7 AM. If Kalshi lists props late, the chain retries every hour until 6 PM |
 | All day | `price_poll` | Prices refresh about every 30s, backing off when rate-limited |
 | Tip-off | | Picks lock. Prices stay live |
 | During games | `game_status` | Every 2 minutes, ESPN's scoreboard moves cards to Live, then Final |
 | During and after games | settle | Every minute, Kalshi's results settle picks (a Yes can win mid-game). Payouts hit the ledger exactly once |
 
-**Why 7 AM:** early enough that fans wake up to something new, late enough that Kalshi has usually listed the day's props. Listing times vary (some days props appear mid-morning), so the schedule has later retries and will keep being tuned to avoid empty mornings.
+**Why 7 AM:** early enough that fans wake up to something new, late enough that Kalshi has usually listed the day's props. Listing times vary (some days props appear mid-morning), so the pipeline retries every hour until evening and stays quiet until props appear.
 
 ## What's interesting here
 
