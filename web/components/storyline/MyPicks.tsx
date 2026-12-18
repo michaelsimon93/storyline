@@ -4,11 +4,15 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
-import { buildMyPicks, type MyPickCard, type MyPickItem } from "@/lib/my-picks";
+import { buildDeck, type FeedRow } from "@/lib/deck";
+import { buildMyPicks, type MyPickItem } from "@/lib/my-picks";
+import { pickSheetView } from "@/lib/pick-sheet";
 import { useLivePrices, type MarketPatch } from "@/lib/live-prices";
 import { TAB_ICONS } from "@/lib/tabs";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import { PickRow } from "./PickRow";
+import { PickSheet } from "./PickSheet";
+import { cardProps } from "./StoryDeck";
 import { MessageIcon, MessageScreen } from "./MessageScreen";
 import { PicksStats } from "./PicksStats";
 
@@ -22,7 +26,7 @@ import { PicksStats } from "./PicksStats";
 // A new pick appears without a manual refresh because Picks is rendered on the server each time you open the tab.
 const TICK_MS = 15_000;
 
-function Section({ title, items }: { title: string; items: MyPickItem[] }) {
+function Section({ title, items, onSelect }: { title: string; items: MyPickItem[]; onSelect: (id: string) => void }) {
   if (items.length === 0) return null;
   const id = `picks-${title.toLowerCase()}`;
   return (
@@ -44,6 +48,7 @@ function Section({ title, items }: { title: string; items: MyPickItem[] }) {
             timeLabel={p.timeLabel}
             nowCents={p.nowCents}
             refunded={p.refunded}
+            onSelect={() => onSelect(p.id)}
           />
         ))}
       </ul>
@@ -55,6 +60,8 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
   const router = useRouter();
   const [nowMs, setNowMs] = React.useState(data.loadedAt);
   const [patches, setPatches] = React.useState<Record<string, MarketPatch>>({});
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = React.useState(false);
 
   // A new load from the server holds the newest rows: drop the patches and restart the clock from its time.
   React.useEffect(() => {
@@ -67,15 +74,38 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
     return () => clearInterval(t);
   }, []);
 
-  const cards = React.useMemo<MyPickCard[]>(
+  const cards = React.useMemo<FeedRow[]>(
     () =>
       data.cards.map((c) => {
         const p = patches[c.market_id];
-        return p ? { ...c, yes_ask_cents: p.yesCents, no_ask_cents: p.noCents } : c;
+        return p ? { ...c, yes_ask_cents: p.yesCents, no_ask_cents: p.noCents, prices_updated_at: p.pricesUpdatedAt } : c;
       }),
     [data.cards, patches],
   );
   const view = React.useMemo(() => buildMyPicks(data.picks, cards, data.players, data.teams, nowMs), [data, cards, nowMs]);
+
+  // The sheet (STO-251): the selected pick's card, built by Stories' own buildDeck so its state and story match Stories.
+  // The selection is kept through a close so the sheet's slide-down still has content to show.
+  const sheet = React.useMemo(() => {
+    const row = selectedId ? data.picks.find((p) => p.id === selectedId) : undefined;
+    const item = row && [...view.open, ...view.settled].find((p) => p.id === row.id);
+    const feed = row && cards.find((c) => c.id === row.card_id);
+    if (!row || !item || !feed) return null;
+    const [deckCard] = buildDeck([feed], data.players, data.teams, data.games, {
+      nowMs,
+      maxPriceAgeSeconds: data.maxPriceAgeSeconds,
+      picks: data.picks.filter((p) => p.card_id === row.card_id),
+    });
+    if (!deckCard) return null;
+    return {
+      card: cardProps(deckCard, { stakeCents: row.stake_cents, balanceCents: 0 }, {}),
+      view: pickSheetView(row, item.kind, deckCard),
+    };
+  }, [selectedId, data, cards, view, nowMs]);
+  const select = React.useCallback((id: string) => {
+    setSelectedId(id);
+    setSheetOpen(true);
+  }, []);
 
   // Only open picks can still change; a settled pick never does.
   const openMarkets = React.useMemo(() => [...new Set(view.open.map((p) => p.marketId))].sort(), [view.open]);
@@ -125,8 +155,9 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
   return (
     <div className="flex flex-col gap-6 pt-4">
       <PicksStats won={view.won} lost={view.lost} returnCents={view.netCents} volumeCents={view.volumeCents} />
-      <Section title="Tonight" items={view.open} />
-      <Section title="Settled" items={view.settled} />
+      <Section title="Tonight" items={view.open} onSelect={select} />
+      <Section title="Settled" items={view.settled} onSelect={select} />
+      <PickSheet open={sheetOpen} onOpenChange={setSheetOpen} card={sheet?.card ?? null} view={sheet?.view ?? null} />
     </div>
   );
 }

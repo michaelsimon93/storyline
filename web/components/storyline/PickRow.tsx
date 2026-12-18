@@ -39,6 +39,8 @@ export interface PickRowProps {
   nowCents?: number;
   /** Ruled out: true once the market voided and the stake is back. */
   refunded?: boolean;
+  /** Opens the pick's sheet (STO-251). The whole cell is the button. */
+  onSelect?: () => void;
   className?: string;
 }
 
@@ -105,29 +107,42 @@ export function PickRow(p: PickRowProps) {
   const sub = `${p.lineLabel} · ${p.side.toUpperCase()} at ${formatPct(p.priceCents)}`;
 
   return (
-    <li
-      data-kind={p.kind}
-      data-testid="pick-cell"
-      data-glow-start={start}
-      data-glow-end={end}
-      className={cn("flex min-h-[76px] items-center gap-3 rounded-tile border border-border-subtle bg-surface p-3", p.className)}
-      style={{ backgroundImage: `linear-gradient(100deg, ${start} 0%, ${start} 25%, ${end} 75%, ${end} 100%)` }}
-    >
-      <HeadshotDisc name={p.playerName} url={p.headshotUrl ?? null} primary={p.teamColor} secondary={p.secondaryColor ?? FALLBACK_TEAM_SECONDARY} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold text-text">{p.playerName}</p>
-        {/* The market line, as before the cells (Michael, Dec 8: the side chip read as a button). */}
-        <p className="mt-0.5 truncate text-[13px] text-text-muted">{sub}</p>
-        {p.liveStat && <p className="text-[13px] text-text-muted">{p.liveStat}</p>}
-      </div>
-      <div className="shrink-0 text-right">
-        <p className={cn("inline-flex items-center gap-1.5 text-[13px] font-bold tracking-[0.04em] uppercase", tone)}>
-          {/* The Live dot, always beside the word, as on the card's line row (design.md §3, STO-197). */}
-          {p.kind === "live" && <span aria-hidden="true" className="size-1.5 rounded-pill bg-live" />}
-          {status}
-        </p>
-        {detail && <p className="text-[13px] text-text-muted">{detail}</p>}
-      </div>
+    <li className={p.className}>
+      <Cell
+        onSelect={p.onSelect}
+        data-kind={p.kind}
+        data-testid="pick-cell"
+        data-glow-start={start}
+        data-glow-end={end}
+        className="flex min-h-[76px] w-full items-center gap-3 rounded-tile border border-border-subtle bg-surface p-3 text-left"
+        style={{ backgroundImage: `linear-gradient(100deg, ${start} 0%, ${start} 25%, ${end} 75%, ${end} 100%)` }}
+      >
+        <HeadshotDisc name={p.playerName} url={p.headshotUrl ?? null} primary={p.teamColor} secondary={p.secondaryColor ?? FALLBACK_TEAM_SECONDARY} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold text-text">{p.playerName}</p>
+          {/* The market line, as before the cells (Michael, Dec 8: the side chip read as a button). */}
+          <p className="mt-0.5 truncate text-[13px] text-text-muted">{sub}</p>
+          {p.liveStat && <p className="text-[13px] text-text-muted">{p.liveStat}</p>}
+        </div>
+        <div className="shrink-0 text-right">
+          <p className={cn("inline-flex items-center gap-1.5 text-[13px] font-bold tracking-[0.04em] uppercase", tone)}>
+            {/* The Live dot, always beside the word, as on the card's line row (design.md §3, STO-197). */}
+            {p.kind === "live" && <span aria-hidden="true" className="size-1.5 rounded-pill bg-live" />}
+            {status}
+          </p>
+          {detail && <p className="text-[13px] text-text-muted">{detail}</p>}
+        </div>
+      </Cell>
     </li>
+  );
+}
+
+// A button when the row opens its sheet (STO-251), a plain box otherwise (the catalog's static rows).
+function Cell({ onSelect, children, ...rest }: React.HTMLAttributes<HTMLElement> & { onSelect?: () => void; [k: `data-${string}`]: string }) {
+  if (!onSelect) return <div {...rest}>{children}</div>;
+  return (
+    <button type="button" aria-haspopup="dialog" onClick={onSelect} {...rest} className={cn(rest.className, "cursor-pointer active:opacity-80")}>
+      {children}
+    </button>
   );
 }

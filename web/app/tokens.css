@@ -64,6 +64,12 @@
   --error: #ff8a8a;
   /* The Live dot beside the word "Live" on the card's line row (STO-197). Red reads as "on air". */
   --live: #ff5c5c;
+  /* The pick sheet's halo behind a won or lost card (STO-251): --win / --loss light from behind the card plus a faint
+     wash. The loss is softer (~75%), so a bad night isn't rubbed in. Michael tunes the strength on device here. */
+  --halo-win: radial-gradient(75% 48% at 50% 46%, rgba(123, 216, 143, 0.38) 0%, rgba(123, 216, 143, 0.12) 55%, transparent 80%),
+    linear-gradient(180deg, rgba(123, 216, 143, 0.1), rgba(123, 216, 143, 0.06));
+  --halo-loss: radial-gradient(75% 48% at 50% 46%, rgba(255, 138, 138, 0.28) 0%, rgba(255, 138, 138, 0.09) 55%, transparent 80%),
+    linear-gradient(180deg, rgba(255, 138, 138, 0.075), rgba(255, 138, 138, 0.045));
 
   /* Glass, scrim, sheen */
   --glass-bg: rgba(21, 24, 33, 0.72);

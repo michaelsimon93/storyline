@@ -37,6 +37,17 @@ describe("StoryCard states (design.md §3)", () => {
     expect(footer(container)).toBe(text);
   });
 
+  // STO-251: on the pick sheet the tiles carry the money, so the footer is dropped, except where a word explains an
+  // icon-only badge (Ruled out, Didn't play) or says why the card is stuck (Paused, Price delayed).
+  it.each([
+    ["won", null], ["lost", null], ["picked", null], ["final-pending", null], ["live", null], ["locked (picked)", null],
+    ["ruled-out (picked)", "Ruled out"], ["void (didn't play)", "Didn't play"], ["void (ruled out)", "Ruled out"],
+    ["paused", "Picks paused until trading resumes"],
+  ])("compactFooter: %s keeps footer %s", (name, text) => {
+    const { container } = render(<StoryCard {...sample(name)} compactFooter />);
+    expect(footer(container) ?? null).toBe(text);
+  });
+
   // STO-197: the game's status takes the tip-off time's place in the line row; Live and Final have no corner badge.
   it.each([
     ["open", "at NYK · 7:30 PM ET"],

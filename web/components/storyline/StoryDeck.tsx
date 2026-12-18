@@ -47,7 +47,8 @@ const PICK_ERROR = {
 } as const;
 
 // A settled card is built with its pick or result, so the type that forbids a Won card without a pick is satisfied here.
-function cardProps(c: DeckCard, ctx: { stakeCents: number; balanceCents: number }, extra: Partial<StoryCardProps>): StoryCardProps {
+// Exported for the pick sheet (STO-251), so a pick's card is built exactly as Stories builds it.
+export function cardProps(c: DeckCard, ctx: { stakeCents: number; balanceCents: number }, extra: Partial<StoryCardProps>): StoryCardProps {
   const base = {
     story: c.story, prices: c.prices, pricesUpdatedAt: c.facts.pricesUpdatedAt, stakeCents: ctx.stakeCents, balanceCents: ctx.balanceCents,
     ...extra,

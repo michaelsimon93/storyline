@@ -13,3 +13,18 @@ export function formatSince(iso: string): string {
   if (Number.isNaN(d.getTime())) return "";
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }).format(d);
 }
+
+const ET_DATE = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" });
+const ET_TIME = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+
+/** A timestamp -> "Thu, Dec 18", in ET: the pick sheet's game date (STO-251). */
+export function formatGameDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : ET_DATE.format(d);
+}
+
+/** A timestamp -> "Thu, Dec 18 · 2:41 PM ET": when a pick was made, on the pick sheet (STO-251). */
+export function formatPickedAt(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `${ET_DATE.format(d)} · ${ET_TIME.format(d)} ET`;
+}

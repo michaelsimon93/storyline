@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatSince } from "@/lib/day-format";
+import { formatDay, formatGameDate, formatPickedAt, formatSince } from "@/lib/day-format";
 
 describe("formatDay", () => {
   it("reads the storyline day as a plain date, with no timezone shift", () => {
@@ -18,5 +18,16 @@ describe("formatSince", () => {
   });
   it("returns nothing for a value that isn't a timestamp", () => {
     expect(formatSince("soon")).toBe("");
+  });
+});
+
+describe("formatGameDate / formatPickedAt (STO-251)", () => {
+  it("uses ET, so a night game's UTC date doesn't roll over", () => {
+    expect(formatGameDate("2026-12-19T00:30:00Z")).toBe("Fri, Dec 18");
+    expect(formatPickedAt("2026-12-19T03:05:00Z")).toBe("Fri, Dec 18 · 10:05 PM ET");
+  });
+  it("returns nothing for a value that isn't a timestamp", () => {
+    expect(formatGameDate("soon")).toBe("");
+    expect(formatPickedAt("soon")).toBe("");
   });
 });

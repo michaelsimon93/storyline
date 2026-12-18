@@ -10,7 +10,7 @@ export function StatTile({
 }: {
   label: string;
   value: string;
-  tone?: "default" | "win" | "loss";
+  tone?: "default" | "win" | "loss" | "void";
   className?: string;
 }) {
   return (
@@ -19,7 +19,7 @@ export function StatTile({
       <span
         className={cn(
           "font-display text-[28px] leading-none font-extrabold",
-          tone === "win" ? "text-win" : tone === "loss" ? "text-loss" : "text-text",
+          tone === "win" ? "text-win" : tone === "loss" ? "text-loss" : tone === "void" ? "text-void" : "text-text",
         )}
       >
         {value}
