@@ -138,6 +138,21 @@ describe("ClaimProvider: spinning", () => {
     await waitFor(() => expect(pill()).toHaveTextContent(/^Balance \$30$/));
   });
 
+  it("outside a BalanceProvider, a win still closes and is announced (no balance to roll)", async () => {
+    pays(1500, 3500);
+    render(
+      <ClaimProvider status={READY}>
+        <OutOfFundsButton />
+      </ClaimProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Spin" }));
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("status")).toHaveTextContent("$15 added");
+    expect(screen.queryByText("card spin")).toBeNull();
+    expect(nav.refresh).toHaveBeenCalled();
+  });
+
   it("disables Spin while the request is in flight", async () => {
     let finish!: (v: unknown) => void;
     rpc.mockImplementation((name: string) =>

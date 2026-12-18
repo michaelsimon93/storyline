@@ -201,6 +201,19 @@ select t_eq('spin: 100k real rolls land within a point of every weight',
          from (select claim_spin_pick('base', claim_spin_roll()) as amount from generate_series(1, 100000)) x group by amount) d
    join claim_spin_odds o on o.tier = 'base' and o.amount_cents = d.amount), true);
 
+-- the roll itself (qa, PR 148 round 2): in [0, 1), a fresh value per call within one statement, and none of its 52 bits
+-- fixed (taking the UUID's version nibble would pin 4 of them, e.g. the low 4 bits always 0100)
+select t_eq('spin: 2000 rolls in one statement are all in [0, 1) and all distinct',
+  (select bool_and(r >= 0 and r < 1) and count(distinct r) = 2000
+   from (select claim_spin_roll() as r from generate_series(1, 2000)) x), true);
+select t_eq('spin: every one of the roll''s 52 bits is sometimes 0 and sometimes 1',
+  (select count(*)::int from (
+     select b from (select (claim_spin_roll() * 4503599627370496)::bigint as v from generate_series(1, 2000)) x,
+       generate_series(0, 51) b
+     group by b having bool_or((v >> b) & 1 = 1) and bool_or((v >> b) & 1 = 0)) y), 52);
+select t_eq('spin: the largest possible roll is still below 1',
+  ('x' || repeat('f', 13))::bit(52)::bigint / 4503599627370496.0 < 1, true);
+
 -- the odds table is the source: retune it and both the wheel and the payout follow, no app change
 begin;
 delete from claim_spin_odds where tier = 'base' and amount_cents <> 2500;
