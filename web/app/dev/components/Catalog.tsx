@@ -32,6 +32,8 @@ import { StoryCard } from "@/components/storyline/StoryCard";
 import { Leaderboard } from "@/components/storyline/Leaderboard";
 import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, GRAY_HEADSHOT, SAMPLE_LEADERS, SAMPLE_MY_PICKS, TEAM_COLORS } from "./sample-data";
 
+const SAMPLE_WHEEL = [500, 1000, 1500, 2500, 5000, 10000];
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3 border-b border-border-subtle py-6">
@@ -105,7 +107,7 @@ function StorylineComponents() {
         <PayoutLine variant="before" stakeCents={500} yesCents={58} noCents={42} />
         <PayoutLine variant="after" side="yes" priceCents={58} stakeCents={500} />
         <PayoutLine variant="after" side="no" priceCents={42} stakeCents={500} />
-        <PayoutLine variant="low-balance" balanceCents={320} claimCents={1000} claimAvailable={false} />
+        <PayoutLine variant="low-balance" balanceCents={320} claimAvailable={false} />
       </Section>
 
       <Section title="StatusBadge">
@@ -139,7 +141,7 @@ function StorylineComponents() {
           <BalanceChip balanceCents={10000} />
           <AvatarButton name="hoop_dreams_hoop_dre" />
           <BalanceChip balanceCents={320} />
-          <BalanceChip balanceCents={8000} claimCents={1000} onClaim={() => setClaimOpen(true)} />
+          <BalanceChip balanceCents={8000} onClaim={() => setClaimOpen(true)} />
           <BalanceChip key={rollKey} balanceCents={12183} rollFromCents={rolling ? 11183 : undefined} onRollEnd={() => setRolling(false)} />
           <Button variant="secondary" onClick={() => { setRollKey((k) => k + 1); setRolling(true); }}>Roll after claim</Button>
         </div>
@@ -183,9 +185,16 @@ function StorylineComponents() {
         </div>
       </Section>
 
-      <Section title="ClaimModal">
+      <Section title="ClaimModal: the daily spin (STO-248). Lands on a random wheel amount here; the app asks claim_daily().">
         <div><Button variant="secondary" onClick={() => setClaimOpen(true)}>Open claim modal</Button></div>
-        <ClaimModal open={claimOpen} onOpenChange={setClaimOpen} amountCents={1000} onCollect={() => { setClaimOpen(false); setRollKey((k) => k + 1); setRolling(true); }} onDismiss={() => setClaimOpen(false)} />
+        <ClaimModal
+          open={claimOpen}
+          onOpenChange={setClaimOpen}
+          wheelCents={SAMPLE_WHEEL}
+          onSpin={async () => SAMPLE_WHEEL[Math.floor(Math.random() * SAMPLE_WHEEL.length)]}
+          onDone={() => { setClaimOpen(false); setRollKey((k) => k + 1); setRolling(true); }}
+          onDismiss={() => setClaimOpen(false)}
+        />
       </Section>
 
       <Section title="NameField: valid, too short, too long, invalid characters, taken, reserved">
@@ -213,7 +222,7 @@ function StorylineComponents() {
         <AppHeader name="SwishFan482" balanceCents={10000} record={{ won: 7, lost: 4 }} since="2026-11-14T20:00:00Z" />
         {/* Claim ready (STO-22): the pill glows gold and opens the claim modal. Collecting here calls the real RPC, so it fails without a session. */}
         <BalanceProvider serverCents={8000}>
-          <ClaimProvider status={{ claimable: true, amountCents: 1000, modalShownToday: true }}>
+          <ClaimProvider status={{ claimable: true, wheelCents: SAMPLE_WHEEL, modalShownToday: true }}>
             <AppHeader name="SwishFan482" balanceCents={8000} />
           </ClaimProvider>
         </BalanceProvider>

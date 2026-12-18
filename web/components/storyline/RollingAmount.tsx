@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { formatBalance } from "@/lib/money";
+import { tokenMs } from "@/lib/motion";
 
 // Why: after the daily claim the balance rolls up like a slot machine instead of a "$10 added" toast, which sat on top
 // of the ticker and tab bar on iPhone (STO-224, Michael Dec 10). Only the digits that change spin: each one makes one
@@ -10,12 +11,6 @@ import { formatBalance } from "@/lib/money";
 // is no roll: the new amount just shows and onDone fires at once.
 // Visual only: the caller puts the real amount in screen-reader text and hides this from assistive tech.
 
-/** A CSS time token ("700ms", "0.7s") in ms, or 0 when it's missing (tests, where tokens.css isn't loaded). */
-function tokenMs(name: string): number {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const ms = raw.endsWith("ms") ? parseFloat(raw) : raw.endsWith("s") ? parseFloat(raw) * 1000 : NaN;
-  return ms > 0 ? ms : 0;
-}
 
 const DIGIT = /\d/;
 // One digit's height. Inline rather than a Tailwind arbitrary value (design.md §2): it must follow the pill's font size.

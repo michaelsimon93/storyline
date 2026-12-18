@@ -132,6 +132,11 @@
   --motion-roll-stagger: 160ms;
   --motion-roll-hold: 500ms;
   --ease-roll: cubic-bezier(0.15, 0.6, 0.2, 1); /* fast spin that slows into the landing, like a reel stopping */
+  /* The daily spin wheel (STO-248): about five turns that slow into the landing with a hair of overshoot, then the
+     result holds a beat on the wheel before the copy changes. */
+  --motion-spin: 5000ms;
+  --motion-spin-hold: 400ms;
+  --ease-spin: cubic-bezier(0.12, 0.72, 0.16, 1.015);
 
   /* Spacing beyond Tailwind's 4px scale */
   --screen-padding: 24px;

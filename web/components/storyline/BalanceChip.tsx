@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 // plain; the colors ease back over --motion-sheet. The roll is hidden from screen readers, which read the new amount.
 export function BalanceChip({
   balanceCents,
-  claimCents,
   onClaim,
   rollFromCents,
   onRollEnd,
@@ -24,8 +23,6 @@ export function BalanceChip({
   /** Set right after the daily claim is collected: the amount rolls up from this balance, then onRollEnd fires. */
   rollFromCents?: number;
   onRollEnd?: () => void;
-  /** The claim's size, shown in the button's name. */
-  claimCents?: number;
   /** Set while the daily claim is ready: the pill glows and opens the claim modal. */
   onClaim?: () => void;
   className?: string;
@@ -39,7 +36,7 @@ export function BalanceChip({
         type="button"
         data-slot="balance"
         onClick={onClaim}
-        aria-label={`Balance ${formatBalance(balanceCents)}. Your daily ${formatBalance(claimCents ?? 0)} is ready`}
+        aria-label={`Balance ${formatBalance(balanceCents)}. Your daily spin is ready`}
         className={cn(
           base,
           gold,

@@ -13,13 +13,16 @@ vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ rpc }) }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/sonner", () => ({ toast }));
 
-const READY: ClaimStatus = { claimable: true, amountCents: 1000, modalShownToday: false };
+const READY: ClaimStatus = { claimable: true, wheelCents: [500, 1000, 1500, 2500, 5000, 10000], modalShownToday: false };
 const pill = () => document.querySelector<HTMLElement>("[data-slot=balance]")!;
 const logged = (event: string) => rpc.mock.calls.filter(([n, a]) => n === "log_claim_modal" && a.p_event === event).length;
+const pays = (amount_cents: number, balance_cents: number) =>
+  rpc.mockImplementation(async (name: string) =>
+    name === "claim_daily" ? { data: { amount_cents, balance_cents }, error: null } : { data: null, error: null });
 
 function OutOfFundsButton() {
   const claim = useClaim();
-  return claim?.available ? <button onClick={() => void claim.collect()}>card collect</button> : null;
+  return claim?.available ? <button onClick={claim.open}>card spin</button> : null;
 }
 function mount(status: ClaimStatus | null, balance = 2000) {
   return render(
@@ -45,7 +48,7 @@ beforeEach(() => {
 describe("ClaimProvider: the once-a-day modal", () => {
   it("opens by itself on Stories when the claim is ready and no device has shown it today, and logs that", () => {
     mount(READY);
-    expect(screen.getByRole("dialog", { name: "Your daily $10" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Spin for daily reward" })).toBeInTheDocument();
     expect(logged("claim_modal_shown")).toBe(1);
   });
 
@@ -65,8 +68,8 @@ describe("ClaimProvider: the once-a-day modal", () => {
     await userEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(logged("claim_modal_dismissed")).toBe(1);
-    await userEvent.click(screen.getByRole("button", { name: "Balance $20. Your daily $10 is ready" }));
-    expect(screen.getByRole("dialog", { name: "Your daily $10" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Balance $20. Your daily spin is ready" }));
+    expect(screen.getByRole("dialog", { name: "Spin for daily reward" })).toBeInTheDocument();
     expect(logged("claim_modal_shown")).toBe(1); // reopening from the pill isn't a second automatic showing
     await userEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(logged("claim_modal_dismissed")).toBe(1); // ...so its dismissal isn't logged either: the two events pair up
@@ -89,59 +92,76 @@ describe("ClaimProvider: the balance pill", () => {
   ])("stays a plain, non-interactive pill when %s", (_why, status) => {
     mount(status);
     expect(pill().tagName).toBe("DIV");
-    expect(screen.queryByText("card collect")).toBeNull();
+    expect(screen.queryByText("card spin")).toBeNull();
   });
 });
 
-describe("ClaimProvider: collecting", () => {
-  it("adds the money in place, says so, and every claim entry point goes quiet", async () => {
-    rpc.mockImplementation(async (name: string) =>
-      name === "claim_daily" ? { data: { amount_cents: 1000, balance_cents: 3000 }, error: null } : { data: null, error: null });
+describe("ClaimProvider: spinning", () => {
+  it("pays what the server picked, rolls the balance only after Done, and every entry point goes quiet", async () => {
+    pays(2500, 4500);
     document.documentElement.style.setProperty("--motion-roll-hold", "300ms"); // long enough to see the gold pill
     mount(READY);
-    await userEvent.click(screen.getByRole("button", { name: "Collect $10" }));
+    await userEvent.click(screen.getByRole("button", { name: "Spin" }));
+    expect(screen.getByRole("dialog", { name: "You won $25!" })).toBeInTheDocument();
+    expect(pill()).toHaveTextContent("$20"); // the roll waits for Done, so it isn't hidden behind the modal
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(pill().tagName).toBe("DIV");
-    expect(screen.queryByText("card collect")).toBeNull();
+    expect(screen.queryByText("card spin")).toBeNull();
     // No toast (it covered the tab bar on iPhone, STO-224): the pill rolls up while still gold, then goes plain...
     expect(toast).not.toHaveBeenCalled();
     expect(pill()).toHaveClass("shadow-reward-glow");
     expect(pill()).not.toHaveClass("animate-reward-pulse");
     expect(pill().querySelector("[data-reel]")).not.toBeNull();
-    expect(pill().querySelector(".sr-only")).toHaveTextContent(/^Balance \$30$/); // the name while it rolls
+    expect(pill().querySelector(".sr-only")).toHaveTextContent(/^Balance \$45$/);
     await waitFor(() => expect(pill()).not.toHaveClass("shadow-reward-glow"));
-    expect(pill()).toHaveTextContent(/^Balance \$30$/);
+    expect(pill()).toHaveTextContent(/^Balance \$45$/);
     // ...and screen readers still hear it once.
-    expect(screen.getByRole("status")).toHaveTextContent("$10 added");
+    expect(screen.getByRole("status")).toHaveTextContent("$25 added");
     expect(nav.refresh).toHaveBeenCalled();
     expect(rpc.mock.calls.filter(([n]) => n === "claim_daily")).toHaveLength(1);
   });
 
-  it("disables Collect while the request is in flight", async () => {
+  it("keeps the result up through a refresh that already says claimed", async () => {
+    pays(1000, 3000);
+    const view = mount(READY);
+    await userEvent.click(screen.getByRole("button", { name: "Spin" }));
+    view.rerender(
+      <BalanceProvider serverCents={3000}>
+        <ClaimProvider status={{ ...READY, claimable: false }}>
+          <AppHeader name="Tester" balanceCents={3000} />
+        </ClaimProvider>
+      </BalanceProvider>,
+    );
+    expect(screen.getByRole("dialog", { name: "You won $10!" })).toBeInTheDocument();
+  });
+
+  it("disables Spin while the request is in flight", async () => {
     let finish!: (v: unknown) => void;
     rpc.mockImplementation((name: string) =>
       name === "claim_daily" ? new Promise((r) => (finish = r)) : Promise.resolve({ data: null, error: null }));
     mount(READY);
-    await userEvent.click(screen.getByRole("button", { name: "Collect $10" }));
-    expect(screen.getByRole("button", { name: "Collect $10" })).toBeDisabled();
-    await act(async () => finish({ data: { amount_cents: 1000, balance_cents: 3000 }, error: null }));
+    await userEvent.click(screen.getByRole("button", { name: "Spin" }));
+    expect(screen.getByRole("button", { name: "Spin" })).toBeDisabled();
+    await act(async () => finish({ data: { amount_cents: 500, balance_cents: 2500 }, error: null }));
     expect(rpc.mock.calls.filter(([n]) => n === "claim_daily")).toHaveLength(1);
   });
 
-  it("from the Out of funds card, collects without the modal", async () => {
-    rpc.mockImplementation(async (name: string) =>
-      name === "claim_daily" ? { data: { amount_cents: 1000, balance_cents: 1300 }, error: null } : { data: null, error: null });
+  it("the Out of funds card opens the spin instead of collecting a fixed amount", async () => {
+    pays(500, 800);
     mount({ ...READY, modalShownToday: true }, 300);
-    await userEvent.click(screen.getByText("card collect"));
-    await waitFor(() => expect(pill()).toHaveTextContent("$13"));
+    await userEvent.click(screen.getByText("card spin"));
+    await userEvent.click(screen.getByRole("button", { name: "Spin" }));
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(pill()).toHaveTextContent("$8"));
   });
 
   it("already collected elsewhere: no money added here, the claim just goes away", async () => {
     rpc.mockImplementation(async (name: string) =>
       name === "claim_daily" ? { data: null, error: { message: "already_claimed" } } : { data: null, error: null });
-    mount({ ...READY, modalShownToday: true });
-    await userEvent.click(screen.getByText("card collect"));
+    mount(READY);
+    await userEvent.click(screen.getByRole("button", { name: "Spin" }));
     await waitFor(() => expect(pill().tagName).toBe("DIV"));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(pill()).toHaveTextContent("$20");
     expect(toast).not.toHaveBeenCalled();
     expect(nav.refresh).toHaveBeenCalled();
@@ -152,14 +172,15 @@ describe("ClaimProvider: collecting", () => {
       if (name === "claim_daily") throw new TypeError("fetch failed");
       return { data: null, error: null };
     });
-    mount({ ...READY, modalShownToday: true });
-    await act(async () => screen.getByText("card collect").click());
-    expect(toast).toHaveBeenCalledWith("Couldn't collect your $10. Check your connection and try again.");
+    mount(READY);
+    await userEvent.click(screen.getByRole("button", { name: "Spin" }));
+    expect(toast).toHaveBeenCalledWith("Couldn't spin. Check your connection and try again.");
+    expect(screen.getByRole("button", { name: "Spin" })).toBeEnabled();
     expect(pill().tagName).toBe("BUTTON");
   });
 });
 
-// The messages are exactly what claim_daily raises (supabase/migrations/20261209203000_daily_claim.sql).
+// The messages are exactly what claim_daily raises (supabase/migrations/20261218003000_daily_spin.sql).
 describe("mapClaimError", () => {
   it.each([
     ["already_claimed", { kind: "gone" }],
