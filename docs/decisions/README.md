@@ -32,3 +32,4 @@ Short records of the decisions that shaped Storyline: the context, the options c
 | 026 | [Design system: restyled shadcn blocks, Storyline tokens, a /dev page as the catalog](026-design-system-shadcn-tokens-dev-catalog.md) |
 | 027 | [A follower line for X accounts, from Grok's counts, shown before it filters](027-x-follower-line.md) |
 | 028 | [The daily spin's amount is picked by the server from a weighted odds table](028-weighted-daily-spin.md) |
+| 029 | [Live stats are stored as one row per game and one row per carded player](029-live-stats-storage.md) |

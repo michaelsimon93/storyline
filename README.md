@@ -118,5 +118,5 @@ cd web && npm install && npm run dev
 ## Roadmap
 
 - **Shipped:** daily AI-curated storylines, Yes/No picks with live prices, settlement from Kalshi results, display names and profiles, My Picks (with a tap-through sheet per pick), a daily reward wheel ($5 to $100, weighted odds picked by the server), leaderboard, Discord alerts and pick feed
-- **Next:** more story types (revenge games, milestones, matchups, breakouts), team markets (spread, moneyline, total), a "What we're watching" view for days with no games, live stat progress on cards
+- **Next:** more story types (revenge games, milestones, matchups, breakouts), team markets (spread, moneyline, total), a "What we're watching" view for days with no games, live stat progress on cards (a stats side each card opens on during a game, with a meter toward the line)
 - **Later:** sign-in, follows and sharing, contests, an admin dashboard over the existing risk views, NFL

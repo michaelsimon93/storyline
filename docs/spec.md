@@ -132,11 +132,32 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 | **Open** | Published, before tip | Live Yes/No prices + payout lines; pick buttons enabled (or the user's pick, if made) |
 | **Out** | Player listed **Out** by ESPN, or Kalshi market paused, before tip | "Ruled out". New picks disabled. Existing picks stay **Locked** and are resulted by Kalshi like any other pick (a DNP comes back `scalar`, so it voids with a refund). If ESPN lifts the Out status before tip, the card reopens. |
 | **Locked** | After tip-off (v1) | "Locked" + the user's pick, if any |
-| **Live** *(v1.1)* | After tip-off | Replaces Locked: the user's pick + **live stat progress** from ESPN, e.g. "Wemby: 22 pts · needs 30 · Q3 4:12". Shown to everyone, pick or not. |
+| **Live** *(v1.1)* | ESPN says the game is in progress | Replaces Locked: the card opens on its **stats side** (score, quarter, the player's progress toward the line, a few box-score stats), with the story one flip away. Shown to everyone, pick or not. See "Live stats" below. |
 | **Final, result pending** | ESPN says the game is final and Kalshi has no result yet (`final_pending` in `card_feed`). A market that is only `closed` doesn't count: Kalshi can stop trading before the game ends. | Badge "Final", footer "Result pending"; pick buttons as in Locked (design §3) |
 | **Settled** | Kalshi result in | Final stat + outcome (Won / Lost / Void) for the user's pick |
 
 - *(v1.1)* Live stats come from ESPN game summaries. The worker polls them about every 60 seconds per in-progress game.
+
+**Live stats** *(v1.1, STO-23; design in `docs/design.md` §3 and §6; storage in ADR-029)*
+- **One side story, the other stats.** A card always has a story side and a stats side. Before tip-off it opens on the story; once the game is live it opens on the stats side, and the flip button shows the story. A pre-game stats side (e.g. last 5 games) isn't designed yet, so until then the flip button is hidden before tip-off.
+- **What the stats side shows:** the scoreboard (both teams' scores, "LIVE" over the quarter), the player's progress toward the line ("18 OF 25 PTS", "7 to go"), a meter, and four box-score stats chosen by the card's stat:
+
+| Card stat | Box stats |
+|---|---|
+| Points | MIN · FG · 3PT · AST |
+| Rebounds | MIN · PTS · OREB · BLK |
+| Assists | MIN · PTS · FG · REB |
+| Threes | MIN · PTS · 3PA · FG |
+| Points + rebounds + assists | MIN · PTS · REB · AST |
+
+  Always minutes, plus points on any line that isn't points (Michael, Dec 18). PRA's value is summed from points, rebounds and assists; threes made is the first half of ESPN's "3PT" ("4-9" → 4).
+- **Progress wording:** short of the line, "N to go" (= line − value) for a YES pick or no pick, "N to spare" (= line − value − 1, since "12+" hits at 12) for a NO pick. Once the line is reached, nothing (the meter shows it). No game clock in v1: a 60-second poll would make it jump. Breaks read HALF, END Q3, OT, 2OT.
+- **No stats yet** (tip-off just happened, or ESPN hasn't posted the box score): the card stays on the story side with no flip button, as Live does today.
+- **Stale:** if the newest stats are older than `live_stats_stale_seconds` (an `app_config` row, 180), the stats side shows "Updated 9:42 PM" and keeps the last numbers.
+- **Hasn't played yet** (in the box score with no minutes): progress reads "Hasn't played yet". **Scratched after tip-off** (`didNotPlay`): "Not playing · $5 back when the game settles" for a picker, "Not playing" otherwise. We still never void picks ourselves; Kalshi's result decides.
+- **ESPN corrections** can move a number down (a rebound taken away). The card shows what ESPN says now; the meter can move backwards.
+- **Final:** the scoreboard reads FINAL, the loser's score is muted, and the meter and box stats freeze at ESPN's final numbers. The footer follows the result states (Won, Lost, Result pending, Final no pick).
+- A `live_stats` flag (ADR-018) turns the poller and the stats side off together; off, Live cards look as they do today.
 - **We never void picks ourselves.** "Out" only blocks new picks. Every result comes from Kalshi, so if a player listed Out ends up playing, his picks settle on what actually happened.
 
 **Before storylines are published**
@@ -158,6 +179,10 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - [ ] Swiping past the last card shows the end card, and swiping past the end card shows the first card. Swiping back from the first card shows the end card.
 - [ ] When ESPN lists a carded player as Out, the card switches to "Ruled out" within 5 minutes and rejects new picks. Existing picks are untouched until Kalshi settles.
 - [ ] *(v1.1)* During a game, a Live card's stat is never more than 2 minutes behind ESPN.
+- [ ] *(v1.1)* A Live card opens on the stats side once stats exist, and the flip shows the story; with no stats yet it stays on the story side with no flip button.
+- [ ] *(v1.1)* Each card stat shows the box stats in the table above, and the progress line matches the pick's side ("to go" for YES or no pick, "to spare" for NO).
+- [ ] *(v1.1)* Stats older than `live_stats_stale_seconds` show "Updated" with the time instead of looking current.
+- [ ] *(v1.1)* With `live_stats` off, Live cards look as they did before v1.1 and the worker makes no summary calls.
 - [ ] *(v1.1)* If the price moved more than 3 points, the pick isn't placed until the user confirms.
 
 ---
@@ -256,6 +281,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - A **price poller** refreshes today's published-card markets every 30–60s and writes to the cache. It respects rate limits with backoff on 429s.
 - Times are stored in UTC and the business rules are applied in ET (the storyline day, which also bounds the daily claim).
 - Every scheduled job (curation, price poller, live-stats poller, settlement) logs its runs and failures.
+- *(v1.1)* The **live-stats poller** reads ESPN's game summary for each game on the slate that is in progress, about once a minute, and writes the score and the carded players' stats to `game_live` and `player_live` (ADR-029). The app gets them through Realtime like prices.
 
 **Blurb feedback loop:** Michael gives feedback on published cards in conversation with Claude. That feedback is captured in `blurb-style-guide.md` in the repo, which the curation step includes in its prompt every day. Edit the guide and the next day's blurbs change. A feedback UI is a later iteration.
 
