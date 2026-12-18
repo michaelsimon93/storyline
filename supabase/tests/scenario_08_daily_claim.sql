@@ -46,19 +46,23 @@ update profiles set created_at = now() - interval '1 day' where user_id = 'a8000
 set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a1');
 select t_eq('claim: claimable the day after sign-up', (select claimable from claim_status()), true);
 select t_eq('claim: reason is available', (select reason from claim_status()), 'available');
-select t_eq('claim: amount comes from app_config', (select amount_cents from claim_status()), 1000);
+select t_eq('claim: status carries the wheel''s amounts, smallest first (STO-247)',
+  (select wheel_cents from claim_status()), array[500, 1000, 1500, 2500, 5000, 10000]);
 reset role;  -- the helper itself isn't granted to users; auth.uid() still reads the same session
 select t_eq('claim: offer expires at the next rollover',
   (select expires_at from claim_status()), storyline_day_ends_at(storyline_today()));
 set role authenticated;
-select t_eq('claim: collecting returns the amount and new balance',
-  (select (amount_cents, balance_cents)::text from claim_daily()), '(1000,11000)');
+create temp table spin_result as select * from claim_daily();
+select t_eq('claim: collecting returns a wheel amount and the new balance',
+  (select amount_cents = any (array[500, 1000, 1500, 2500, 5000, 10000]) and balance_cents = 10000 + amount_cents
+   from spin_result), true);
 select t_err('claim: a second collect the same day is refused', $q$select claim_daily()$q$, 'already_claimed');
 select t_eq('claim: still one ledger row, dated today',
   (select string_agg(grant_date::text || ':' || amount_cents, ',') from ledger_entries where type = 'daily_grant'),
-  storyline_today()::text || ':1000');
+  storyline_today()::text || ':' || (select amount_cents from spin_result));
 select t_eq('claim: balance counted the grant once',
-  (select balance_cents from wallet_balances where user_id = 'a8000000-0000-0000-0000-0000000000a1'), 11000);
+  (select balance_cents from wallet_balances where user_id = 'a8000000-0000-0000-0000-0000000000a1'),
+  10000 + (select amount_cents from spin_result));
 select t_eq('claim: status shows claimed', (select (claimable, reason, claimed_today)::text from claim_status()), '(f,claimed,t)');
 reset role;
 select t_eq('claim: grant_claimed logged once, in the same transaction',
@@ -76,7 +80,9 @@ select user_id, id, 'daily_grant', 1000, storyline_today() - 1 from wallets wher
 update profiles set created_at = now() - interval '3 days' where user_id = 'a8000000-0000-0000-0000-0000000000a2';
 set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a2');
 select t_eq('claim: yesterday''s grant doesn''t block today''s', (select claimable from claim_status()), true);
-select t_eq('claim: today''s grant is dated today', (select amount_cents from claim_daily()), 1000);
+select claim_daily() \g /dev/null
+select t_eq('claim: today''s grant is dated today',
+  (select max(grant_date) from ledger_entries where type = 'daily_grant' and user_id = auth.uid()), storyline_today());
 
 -- ---------------------------------------------------------------- sign-up day is the storyline day, not the calendar day
 set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a3');
@@ -135,7 +141,7 @@ update profiles set created_at = now() - interval '3 days' where user_id = 'a800
 set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a5');
 select t_eq('claim: claimable and collectable on a day with no games',
   ((select count(*) from games where slate_date = storyline_today()) = 0
-   and (select claimable from claim_status()) and (select amount_cents from claim_daily()) = 1000), true);
+   and (select claimable from claim_status()) and (select amount_cents from claim_daily()) > 0), true);
 reset role;
 rollback;
 
@@ -175,4 +181,56 @@ select t_err('modal: signed out = not authenticated', $q$select log_claim_modal(
 reset role;
 set role anon;
 select t_err('modal: anon can''t log modal events', $q$select log_claim_modal('claim_modal_shown')$q$, '%permission denied%');
+reset role;
+
+-- ---------------------------------------------------------------- the spin (STO-247, ADR-028)
+-- the pick at its exact edges: base weights 60/22/9/5/3/1, walked smallest first
+select t_eq('spin: weighted pick at each edge',
+  (select string_agg(claim_spin_pick('base', r)::text, ',' order by r)
+   from unnest(array[0, 0.5999, 0.60, 0.8199, 0.82, 0.9099, 0.91, 0.9599, 0.96, 0.9899, 0.99, 0.999999]::float8[]) r),
+  '500,500,1000,1000,1500,1500,2500,2500,5000,5000,10000,10000');
+select t_err('spin: a roll of 1 is refused', $q$select claim_spin_pick('base', 1)$q$, 'invalid_roll');
+select t_err('spin: a negative roll is refused', $q$select claim_spin_pick('base', -0.1)$q$, 'invalid_roll');
+select t_err('spin: a null roll is refused', $q$select claim_spin_pick('base', null)$q$, 'invalid_roll');
+select t_err('spin: a tier with no odds is a named error, not a null payout', $q$select claim_spin_pick('gold', 0.5)$q$, 'no_spin_odds');
+
+-- the real random() lands near the weights (100k draws; every share within 1 point, about 4.5 standard errors at $5)
+select t_eq('spin: 100k random draws land within a point of every weight',
+  (select bool_and(abs(d.share - o.weight / 100.0) < 0.01) and count(*) = 6
+   from (select amount, count(*)::numeric / 100000 as share
+         from (select claim_spin_pick('base', random()) as amount from generate_series(1, 100000)) x group by amount) d
+   join claim_spin_odds o on o.tier = 'base' and o.amount_cents = d.amount), true);
+
+-- the odds table is the source: retune it and both the wheel and the payout follow, no app change
+begin;
+delete from claim_spin_odds where tier = 'base' and amount_cents <> 2500;
+set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a3');
+reset role;
+update profiles set created_at = now() - interval '2 days' where user_id = 'a8000000-0000-0000-0000-0000000000a3';
+set role authenticated;
+select t_eq('spin: the wheel shows what the table holds', (select wheel_cents from claim_status()), array[2500]);
+select t_eq('spin: the payout comes from the table', (select amount_cents from claim_daily()), 2500);
+reset role;
+select t_eq('spin: grant_claimed records the amount paid and the tier, matching the ledger',
+  (select (e.props->>'amount_cents')::int = l.amount_cents and e.props->>'tier' = 'base'
+   from events e join ledger_entries l on l.user_id = e.user_id and l.type = 'daily_grant' and l.grant_date = storyline_today()
+   where e.user_id = 'a8000000-0000-0000-0000-0000000000a3' and e.event = 'grant_claimed'), true);
+select t_eq('spin: odds changes are audited',
+  (select count(*)::int from config_audit where target = 'spin_odds' and key like 'base:%' and new_value is null), 5);
+rollback;
+
+-- bad odds can't be written, even by the owner
+select t_err('spin: a zero weight is rejected', $q$insert into claim_spin_odds values ('base_x', 700, 0)$q$, '%check constraint%');
+select t_err('spin: a zero amount is rejected', $q$insert into claim_spin_odds values ('base_x', 0, 5)$q$, '%check constraint%');
+
+-- can't do it: users never touch the odds or the pick directly
+set role authenticated; select as_user('a8000000-0000-0000-0000-0000000000a2');
+select t_err('spin: a user can''t read the odds', $q$select * from claim_spin_odds$q$, '%permission denied%');
+select t_err('spin: a user can''t rewrite the odds',
+  $q$update claim_spin_odds set weight = 1000 where amount_cents = 10000$q$, '%permission denied%');
+select t_err('spin: a user can''t roll their own pick', $q$select claim_spin_pick('base', 0.999)$q$, '%permission denied%');
+select t_err('spin: a user can''t pick their tier', $q$select claim_spin_tier(auth.uid())$q$, '%permission denied%');
+reset role;
+set role anon;
+select t_err('spin: anon can''t read the odds', $q$select * from claim_spin_odds$q$, '%permission denied%');
 reset role;
