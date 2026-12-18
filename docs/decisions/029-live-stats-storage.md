@@ -1,6 +1,6 @@
 # ADR-029: Live stats are stored as one row per game and one row per carded player
 
-**Status:** Proposed (Michael's pick pending) · **Date:** 2026-12-18 · For STO-23 (spec §4 Live stats, design.md §3 Live stats side)
+**Status:** Accepted (Michael, Dec 18) · **Date:** 2026-12-18 · For STO-23 (spec §4 Live stats, design.md §3 Live stats side)
 
 ## Context
 v1.1 shows live progress on cards during games: the score and period, the carded player's stat against the line, and four box-score stats picked per card stat. Only the worker calls ESPN (ADR-003), so it polls each in-progress game's summary about once a minute and must store what the app reads. The app already gets prices through Supabase Realtime. Later features (contests, a live leaderboard, the pre-game "last 5" side) may want player stats in SQL too.
