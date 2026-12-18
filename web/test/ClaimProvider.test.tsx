@@ -180,7 +180,7 @@ describe("ClaimProvider: spinning", () => {
   });
 });
 
-// The messages are exactly what claim_daily raises (supabase/migrations/20261218003000_daily_spin.sql).
+// The messages are exactly what claim_daily raises (supabase/migrations/20261218013000_daily_spin.sql).
 describe("mapClaimError", () => {
   it.each([
     ["already_claimed", { kind: "gone" }],
