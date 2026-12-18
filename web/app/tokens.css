@@ -48,6 +48,15 @@
   --medal-bronze: #c98a5a;
   --medal-ink: #07080b; /* the rank numeral on a medal badge */
 
+  /* Holiday: the Christmas Eve Stories empty state only (STO-246). Not for any other screen. */
+  --holiday: #6fcf97; /* the tree's stroke */
+  --holiday-soft: #16301f; /* the tile's lit center */
+  --holiday-deep: #0e1a13; /* the tile's edge fade */
+  --holiday-border: #24432f;
+  --holiday-tile: radial-gradient(circle at 50% 30%, var(--holiday-soft) 0%, var(--holiday-deep) 70%);
+  --holiday-glow: drop-shadow(0 0 6px rgba(245, 184, 46, 0.25)); /* a faint gold light around the tree */
+  --snow: rgba(244, 245, 247, 0.22); /* still snow specks behind the tile */
+
   /* Results: always paired with a text label */
   --win: #7bd88f;
   --loss: #ff8a8a;
@@ -162,6 +171,9 @@
   --color-medal-silver: var(--medal-silver);
   --color-medal-bronze: var(--medal-bronze);
   --color-medal-ink: var(--medal-ink);
+  --color-holiday: var(--holiday);
+  --color-holiday-border: var(--holiday-border);
+  --color-snow: var(--snow);
   --color-win: var(--win);
   --color-loss: var(--loss);
   --color-void: var(--void);

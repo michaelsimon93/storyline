@@ -155,11 +155,12 @@ function StorylineComponents() {
         <MyPicks data={{ ...SAMPLE_MY_PICKS, picks: [], cards: [] }} />
       </Section>
 
-      <Section title="EmptyState: waiting, running late, no games">
+      <Section title="EmptyState: waiting, running late, no games, Christmas Eve">
         <EmptyState variant="waiting" slateLine="9 games tonight · first game 7:00 PM" />
         <EmptyState variant="waiting" />
         <EmptyState variant="running-late" />
         <EmptyState variant="no-games" />
+        <EmptyState variant="christmas-eve" />
       </Section>
 
       <Section title="Leaderboard: ranked, not ranked yet, empty (STO-236)">

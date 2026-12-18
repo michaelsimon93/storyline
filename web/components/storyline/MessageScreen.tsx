@@ -12,31 +12,37 @@ export function MessageScreen({
   headline,
   line,
   action,
+  backdrop,
   className,
   ...rest
 }: {
   /** A 40px stroke icon (24 viewBox). */
   icon: React.ReactNode;
-  /** "reward" only where design.md §2 lists gold (the Leaders trophy). */
-  tone?: "neutral" | "reward";
+  /** "reward" only where design.md §2 lists gold (the Leaders trophy); "holiday" only on Christmas Eve (STO-246). */
+  tone?: "neutral" | "reward" | "holiday";
   headline: React.ReactNode;
   line: React.ReactNode;
   action?: React.ReactNode;
+  /** Still decoration drawn behind the content (Christmas Eve's snow). Hidden from screen readers by the caller. */
+  backdrop?: React.ReactNode;
   className?: string;
 } & Omit<React.HTMLAttributes<HTMLElement>, "children">) {
   return (
     <section
       {...rest}
       className={cn(
-        "flex min-h-[calc(100dvh-12rem)] flex-col items-center gap-5 px-4 pt-[max(0px,calc((100dvh-12rem-21rem)/2))] text-center",
+        "relative isolate flex min-h-[calc(100dvh-12rem)] flex-col items-center gap-5 px-4 pt-[max(0px,calc((100dvh-12rem-21rem)/2))] text-center",
         className,
       )}
     >
+      {backdrop}
       <div
         aria-hidden="true"
         className={cn(
           "flex size-[88px] shrink-0 items-center justify-center rounded-card border",
-          tone === "reward" ? "border-reward-border bg-reward-soft text-reward" : "border-border bg-surface-2 text-text-2",
+          tone === "reward" && "border-reward-border bg-reward-soft text-reward",
+          tone === "holiday" && "border-holiday-border bg-(image:--holiday-tile) text-holiday",
+          tone === "neutral" && "border-border bg-surface-2 text-text-2",
         )}
       >
         {icon}
