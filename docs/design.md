@@ -143,10 +143,11 @@ Glass surfaces (half sheet, profile sheet) use `--glass-bg`, `--glass-border` an
 | `--ease-roll` | `cubic-bezier(0.15, 0.6, 0.2, 1)` | The reels: a fast spin that slows into the landing |
 | `--motion-spin` / `--motion-spin-hold` | 5000ms / 400ms | The daily spin wheel's turn, then a beat on the landed slice before the result copy (STO-248) |
 | `--ease-spin` | `cubic-bezier(0.12, 0.72, 0.16, 1.015)` | The wheel: fast, slowing into the landing with a hair of overshoot |
+| `--motion-flip` | 450ms | The card flip between the story and stats sides (v1.1; Michael, Dec 18, picked over 250ms, which felt rushed for a 180° turn). Same speed both ways |
 | `--toast-duration` | 2600ms | Toasts (failed pick, failed collect) |
 
 - Under `prefers-reduced-motion`, transitions become opacity only: no slide, scale or shimmer.
-- **Card flip** (v1.1, §3 Live stats side): the card turns on its vertical axis over `--motion-sheet` with `--ease-standard`. Under reduced motion the two sides crossfade.
+- **Card flip** (v1.1, §3 Live stats side): the card turns on its vertical axis over `--motion-flip` with `--ease-standard`, the same both ways. Under reduced motion the two sides crossfade.
 - **Live numbers** (score, quarter, stats, the meter's knob) update in place, like prices (§4): no count-up, slide, flash or announcement on each poll.
 - Nothing loops or pulses except the Live dot (v1.1) and the balance pill's gold glow while the daily claim is ready (Michael, Dec 9): it breathes between `--shadow-reward-glow` and `--shadow-reward-glow-peak` over `--motion-pulse` (2.4s), changing only the shadow so nothing moves. Under `prefers-reduced-motion` it holds still at `--shadow-reward-glow`.
 - The daily spin wheel turns once, about five turns over `--motion-spin`, and stops on a slice showing the amount the server paid (STO-248). It plays once per claim, so it isn't a loop. Under `prefers-reduced-motion` it doesn't turn: the landed slice and the result just appear.
