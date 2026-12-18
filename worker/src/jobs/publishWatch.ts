@@ -20,17 +20,17 @@ export type PublishWatchResult =
 
 export async function runPublishWatch(db: Db, opts: { alert: Alert; date?: string }): Promise<PublishWatchResult> {
   const slateDate = await resolveSlateDate(db, opts.date);
-  return withRun(db, JOB, slateDate, async () => {
+  return withRun<PublishWatchResult>(db, JOB, slateDate, async () => {
     const { rows: [c] } = await db.query<{ cards: number; games: number; alerted: number }>(
       `select (select count(*)::int from cards where slate_date = $1) as cards,
               (select count(*)::int from games where league = $2 and slate_date = $1) as games,
               (select count(*)::int from pipeline_runs where job = $3 and slate_date = $1 and status = 'ok' and outputs->>'alerted' = 'true') as alerted`,
       [slateDate, LEAGUE, JOB]);
-    if (c!.cards > 0) return { state: "published", cards: c!.cards } as PublishWatchResult;
-    if (c!.games === 0) return { state: "no_games" } as PublishWatchResult;
+    if (c!.cards > 0) return { state: "published", cards: c!.cards };
+    if (c!.games === 0) return { state: "no_games" };
 
     const openProps = (await loadOpenMarkets(db, slateDate)).length;
-    if (c!.alerted > 0) return { state: "empty", games: c!.games, openProps, alerted: false } as PublishWatchResult;
+    if (c!.alerted > 0) return { state: "empty", games: c!.games, openProps, alerted: false };
 
     await opts.alert(alertText({
       severity: "warning", job: JOB,
@@ -40,6 +40,6 @@ export async function runPublishWatch(db: Db, opts: { alert: Alert; date?: strin
         : "Props are listed, so something in the chain is failing: check pipeline_runs for today's story, curate and publish runs. The hourly catch-up retries until 6 PM ET; " +
           "by hand: npm run job -- context:espn, then story, curate, publish.",
     }));
-    return { state: "empty", games: c!.games, openProps, alerted: true } as PublishWatchResult;
+    return { state: "empty", games: c!.games, openProps, alerted: true };
   });
 }
