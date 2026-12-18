@@ -92,7 +92,7 @@ order by 1, 2;
 
 Healthy means:
 - `price_poll`: about 2 `ok` runs a minute. Until curation ships there are no cards, so each run reports `carded: 0` and makes no Kalshi calls.
-- `ingest`: one `ok` run every 2 hours from 6am to 10pm ET (`ingest_schedule_et`), with games and markets in `outputs`.
+- `ingest`: one `ok` run every hour from 6am to 6pm ET, then 8pm and 10pm (`ingest_schedule_et`), with games and markets in `outputs`.
 - No rows stuck in `running` for more than a few minutes, and no `failed` rows (or each one has an explanation in `error`).
 
 Real data landed:

@@ -211,7 +211,7 @@ async function loadStoredSignals(db: Db, slate: Slate, slateDate: string, lookba
 }
 
 /** Open player markets of tonight's games that haven't tipped off (status says scheduled AND the tip-off time is ahead: status can lag). The band and spread are applied when matching. */
-async function loadOpenMarkets(db: Db, slateDate: string): Promise<MarketRow[]> {
+export async function loadOpenMarkets(db: Db, slateDate: string): Promise<MarketRow[]> {
   const { rows } = await db.query<{ id: string; player_id: string; game_id: string; stat: string; strike: number; bid: number | null; ask: number | null }>(
     `select m.id, m.player_id, m.game_id, m.stat, m.strike::float8 as strike, m.yes_bid_cents as bid, m.yes_ask_cents as ask
        from markets m join games g on g.id = m.game_id
