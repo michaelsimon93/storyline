@@ -26,7 +26,7 @@
 
 | Release | Scope | Goal |
 |---|---|---|
-| **v1 — core loop** | Curation pipeline, cards (Open / Out / Locked / Settled), $5 picks, settlement, My Picks, $100 starting balance, daily $10 claim, display name, waiting state, carousel, events logging | See real progress fast; friends picking on real cards |
+| **v1 — core loop** | Curation pipeline, cards (Open / Out / Locked / Settled), $5 picks, settlement, My Picks, $100 starting balance, daily claim (a spin for $5 to $100 since STO-247), display name, waiting state, carousel, events logging | See real progress fast; friends picking on real cards |
 | **v1.1 — retention** | Live stat progress on cards, "price moved" prompt | Reasons to come back daily and during games |
 | **v2+** | Login, onboarding, leaderboard tabs beyond Return, consensus split, share my picks, where to watch, cash out, user-set wager/line, admin dashboard | — |
 
@@ -154,7 +154,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - [ ] The card's line never changes after publish.
 - [ ] Prices are assumed current: a card always shows its last price and can be picked. If an open card's price is older than `max_price_age_seconds` (15 minutes), its buttons are disabled and it shows "Last updated 2:45 PM ET" (STO-177).
 - [ ] A pick submitted after tip-off is rejected by the server, even if the client still shows the card as open.
-- [ ] A user with a balance under $5 can view all cards, but the pick buttons are disabled. The message points to the daily claim: "Collect $10" if it's available, otherwise when the next one unlocks (`docs/design.md` §3).
+- [ ] A user with a balance under $5 can view all cards, but the pick buttons are disabled. The message points to the daily claim: "Spin to keep playing" if it's available, otherwise when the next one unlocks (`docs/design.md` §3).
 - [ ] Swiping past the last card shows the end card, and swiping past the end card shows the first card. Swiping back from the first card shows the end card.
 - [ ] When ESPN lists a carded player as Out, the card switches to "Ruled out" within 5 minutes and rejects new picks. Existing picks are untouched until Kalshi settles.
 - [ ] *(v1.1)* During a game, a Live card's stat is never more than 2 minutes behind ESPN.
@@ -168,7 +168,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 |---|---|
 | Starting balance | **$100** on first visit |
 | Pick size | **$5 fixed** (user-chosen amounts in v2/v3) |
-| Daily claim | **$10** (`daily_grant_cents`), once per storyline day, any time that day. Opens at the day rollover (03:00 ET by default) and expires at the next one. Unclaimed claims don't carry over. Not on the storyline day the user signed up: they already have the full $100 (Michael, Dec 9). `claim_daily()` pays it; `claim_status()` tells the UI. |
+| Daily claim | **A spin for $5 to $100** (STO-247, ADR-028): the server picks the amount by weight inside `claim_daily()` ($5 60 / $10 22 / $15 9 / $25 5 / $50 3 / $100 1, about $10.30 a day on average; weights in `claim_spin_odds`), and the wheel animates to it. Once per storyline day, any time that day. Opens at the day rollover (03:00 ET by default) and expires at the next one. Unclaimed claims don't carry over. Not on the storyline day the user signed up: they already have the full $100 (Michael, Dec 9). `claim_daily()` pays it; `claim_status()` tells the UI. |
 | Out of funds | User can browse but can't pick until they have ≥ $5. The daily claim is the way back in. |
 
 **Payout math (Kalshi-style):** a $5 pick at ask price *p* buys 5/*p* contracts. Each contract pays $1 if it wins. Shown before a pick as "$5 pick · YES pays $8.62 · NO pays $11.90" (`docs/design.md` §4).
@@ -184,7 +184,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 | Entry type | Amount |
 |---|---|
 | `signup_grant` | +100 |
-| `daily_grant` | +10 |
+| `daily_grant` | +5 to +100 (the spin) |
 | `pick_stake` | −5 |
 | `pick_payout` | +5/p |
 | `pick_refund` | +5 |
@@ -196,7 +196,9 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - [ ] A new ID gets exactly one `signup_grant`.
 - [ ] The daily claim can be collected only once per storyline day, and an unclaimed one can't be collected after the next rollover.
 - [ ] The daily claim can't be collected on the storyline day the user signed up; the first one opens at the next rollover.
-- [ ] The "Collect $10" prompt is visible and obvious while a grant is claimable.
+- [ ] The spin prompt is visible and obvious while a grant is claimable.
+- [ ] The spin's amount is picked by the server, by weight, in the same transaction as the ledger row; nothing the client sends changes it.
+- [ ] The wheel shows every amount the server can pay (from `claim_status().wheel_cents`) and lands on a slice showing the amount paid. Under reduced motion it doesn't turn.
 - [ ] A pick and its `pick_stake` entry are written in a single transaction. A pick never exists without its stake, and vice versa.
 - [ ] The balance can never go below $0.
 
@@ -351,5 +353,5 @@ None for v1.
 - **10 cards/day** to start. Later this becomes variable: as many as clear a quality bar.
 - **No minimum-volume filter in v1.** The spread filter (≤ 5¢) is the only liquidity check. Revisit if thin markets start appearing.
 - Picks are final (no cancel or edit). Cash-out comes later.
-- The daily $10 is claimable every day, including days with no games.
+- The daily spin is claimable every day, including days with no games.
 - Leaderboard scoring will be based on winnings, streaks, referrals, and other factors. It's defined later.
