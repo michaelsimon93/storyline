@@ -239,12 +239,14 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - Shows today's picks first, then past picks.
 - For each pick: player, line, side, price at pick, state, and payout.
 - Shows the current balance and the W–L record.
+- Tapping a pick opens its sheet (STO-251, design.md §6): the story card as it is now, what was staked and came back, and when the pick was made.
 
 **Leaderboard** (STO-236): ranks everyone with a won or lost pick by Return, all-time; Wins and Volume tabs are "coming soon" (design.md §6).
 
 **Acceptance criteria**
 - [ ] The user's ID survives a page reload and a browser restart.
 - [ ] My Picks reflects a newly placed pick without a manual refresh.
+- [ ] Tapping any pick, from any day, opens its story card with a Return that matches the My Picks total's math.
 
 ---
 
