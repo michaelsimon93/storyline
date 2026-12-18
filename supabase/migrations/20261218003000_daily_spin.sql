@@ -46,7 +46,7 @@ create function claim_spin_tier(p_user uuid) returns text
 language sql stable as $$ select 'base'::text $$;
 
 -- The weighted pick, as a pure function of a roll in [0, 1), so tests can hit exact boundaries. claim_daily passes
--- random(). Amounts are walked smallest first: with base weights, rolls [0, .60) pay $5, [.60, .82) $10, and so on.
+-- claim_spin_roll(). Amounts are walked smallest first: with base weights, rolls [0, .60) pay $5, [.60, .82) $10, and so on.
 create function claim_spin_pick(p_tier text, p_roll double precision) returns integer
 language plpgsql stable set search_path = public as $$
 declare
@@ -64,6 +64,13 @@ begin
   ) w where w.upto > v_target order by w.upto limit 1;
   return v_amount;
 end $$;
+
+-- The roll: 52 random bits from gen_random_uuid() (the OS's secure generator), as a number in [0, 1). Not random():
+-- any session can call setseed() and choose random()'s next value, which would choose the payout (qa, PR 148).
+create function claim_spin_roll() returns double precision
+language sql volatile as $$
+  select ('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 13))::bit(52)::bigint / 4503599627370496.0
+$$;
 
 -- ---------------------------------------------------------------- claim_status: the wheel's amounts replace the flat amount
 -- The app draws its slices from wheel_cents (smallest first), so changing the odds table never needs an app release.
@@ -92,8 +99,8 @@ begin
   return query select
     not v_claimed and v_joined < v_today,
     case when v_claimed then 'claimed' when v_joined >= v_today then 'signup_day' else 'available' end,
-    (select array_agg(o.amount_cents order by o.amount_cents) from claim_spin_odds o
-      where o.tier = claim_spin_tier(v_uid)),
+    coalesce((select array_agg(o.amount_cents order by o.amount_cents) from claim_spin_odds o
+               where o.tier = claim_spin_tier(v_uid)), '{}'),
     v_today,
     storyline_day_ends_at(v_today),
     v_claimed,
@@ -121,7 +128,7 @@ begin
   if v_joined >= v_today then raise exception 'claim_signup_day'; end if;
 
   v_tier := claim_spin_tier(v_uid);
-  amount_cents := claim_spin_pick(v_tier, random());
+  amount_cents := claim_spin_pick(v_tier, claim_spin_roll());
   begin
     insert into ledger_entries (user_id, wallet_id, type, amount_cents, grant_date, memo)
     values (v_uid, v_wallet, 'daily_grant', amount_cents, v_today, 'Daily spin');
@@ -138,7 +145,7 @@ begin
 end $$;
 
 -- Locked down (ADR-016). Users reach the odds only through claim_status/claim_daily, which run as their owner.
-revoke all on function claim_spin_tier(uuid), claim_spin_pick(text, double precision), audit_spin_odds_change(),
+revoke all on function claim_spin_tier(uuid), claim_spin_pick(text, double precision), claim_spin_roll(), audit_spin_odds_change(),
   claim_status() from public, anon, authenticated;
 grant execute on function claim_status() to authenticated;
 

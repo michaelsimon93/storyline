@@ -16,7 +16,7 @@ The daily claim was a flat $10 (`daily_grant_cents`). Michael wanted it more ent
 
 ## Decision
 1. `claim_spin_odds(tier, amount_cents, weight)`. Weights are relative integers, so one row can be retuned without the rest adding up to 100. Only `base` exists: $5 60, $10 22, $15 9, $25 5, $50 3, $100 1 (about $10.30 a day on average).
-2. `claim_spin_pick(tier, roll)` is a pure function of a roll in [0, 1): amounts are walked smallest first and the roll lands in one by cumulative weight. `claim_daily()` passes `random()`. Tests pass exact rolls to check every edge.
+2. `claim_spin_pick(tier, roll)` is a pure function of a roll in [0, 1): amounts are walked smallest first and the roll lands in one by cumulative weight. `claim_daily()` passes `claim_spin_roll()`: 52 bits from `gen_random_uuid()`, not `random()`, because any session can call `setseed()` and choose `random()`'s next value (found by qa on PR 148). Tests pass exact rolls to check every edge.
 3. `claim_spin_tier(user)` is the one seam for streaks. It returns `base` today; a streak build changes only this function and adds rows.
 4. `claim_status()` returns `wheel_cents` (the tier's amounts) in place of `amount_cents`, so the app draws its slices from the table and a retune needs no release.
 5. If two claims race, the roll in the transaction that loses is thrown away with its rollback, so retrying can't re-roll a win. `ledger_one_daily` still decides who wins.
@@ -24,6 +24,6 @@ The daily claim was a flat $10 (`daily_grant_cents`). Michael wanted it more ent
 
 ## Consequences
 - `daily_grant_cents` is no longer read by the claim. It stays in `app_config` (the worker's config loader expects it) with its description updated.
-- `random()` isn't cryptographic. That's fine for play money: a user can't see or steer the server's generator.
+- The roll comes from the OS's secure generator through `gen_random_uuid()`, so a user can't see or steer it, even with `setseed()`.
 - A wheel layout designed for six amounts lives in the app (`web/lib/spin.ts`). A tier with a different number of amounts falls back to one slice per amount, so the wheel always shows every amount the server can pay.
 - The odds can be read only by the definer functions, so the app can't show "the odds" until we choose to expose them.

@@ -194,11 +194,11 @@ select t_err('spin: a negative roll is refused', $q$select claim_spin_pick('base
 select t_err('spin: a null roll is refused', $q$select claim_spin_pick('base', null)$q$, 'invalid_roll');
 select t_err('spin: a tier with no odds is a named error, not a null payout', $q$select claim_spin_pick('gold', 0.5)$q$, 'no_spin_odds');
 
--- the real random() lands near the weights (100k draws; every share within 1 point, about 4.5 standard errors at $5)
-select t_eq('spin: 100k random draws land within a point of every weight',
+-- the real roll lands near the weights (100k draws; every share within 1 point, about 4.5 standard errors at $5)
+select t_eq('spin: 100k real rolls land within a point of every weight',
   (select bool_and(abs(d.share - o.weight / 100.0) < 0.01) and count(*) = 6
    from (select amount, count(*)::numeric / 100000 as share
-         from (select claim_spin_pick('base', random()) as amount from generate_series(1, 100000)) x group by amount) d
+         from (select claim_spin_pick('base', claim_spin_roll()) as amount from generate_series(1, 100000)) x group by amount) d
    join claim_spin_odds o on o.tier = 'base' and o.amount_cents = d.amount), true);
 
 -- the odds table is the source: retune it and both the wheel and the payout follow, no app change
@@ -230,7 +230,57 @@ select t_err('spin: a user can''t rewrite the odds',
   $q$update claim_spin_odds set weight = 1000 where amount_cents = 10000$q$, '%permission denied%');
 select t_err('spin: a user can''t roll their own pick', $q$select claim_spin_pick('base', 0.999)$q$, '%permission denied%');
 select t_err('spin: a user can''t pick their tier', $q$select claim_spin_tier(auth.uid())$q$, '%permission denied%');
+select t_err('spin: a user can''t call the roll directly', $q$select claim_spin_roll()$q$, '%permission denied%');
 reset role;
 set role anon;
 select t_err('spin: anon can''t read the odds', $q$select * from claim_spin_odds$q$, '%permission denied%');
 reset role;
+
+-- attacks claim_daily's wiring to the pick: a constant roll (e.g. always $5) would pass every test above, which roll
+-- claim_spin_pick directly or retune the table to one amount. 200 real claims must pay more than one wheel amount.
+begin;
+do $$
+declare i int; v_uid uuid;
+begin
+  for i in 1..200 loop
+    v_uid := ('a8100000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid;
+    insert into auth.users (id) values (v_uid);
+    perform as_user(v_uid::text);
+    perform create_profile('Spinner_' || i);
+    update profiles set created_at = now() - interval '2 days' where user_id = v_uid;
+    perform claim_daily();
+  end loop;
+  perform as_user('');
+end $$;
+select t_eq('spin: 200 real claims pay more than one amount, every one from the wheel',
+  (select count(distinct l.amount_cents) > 1
+          and bool_and(l.amount_cents in (select amount_cents from claim_spin_odds where tier = 'base'))
+          and count(*) = 200
+   from ledger_entries l where l.type = 'daily_grant' and l.user_id::text like 'a8100000-%'), true);
+rollback;
+
+-- attacks "a user can't steer the server's generator" (ADR-028): a signed-in session that can call setseed() before
+-- claim_daily() picks its own roll (setseed(0.059) pays $100 every time on PG16). 30 users seeding alike must not all
+-- be paid the same. Holds whether the fix revokes setseed or rolls from a source setseed can't touch.
+begin;
+insert into auth.users (id) select ('a8200000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid from generate_series(1, 30) g;
+do $$ begin
+  for g in 1..30 loop
+    perform as_user('a8200000-0000-0000-0000-' || lpad(g::text, 12, '0'));
+    perform create_profile('Seeder_' || g);
+  end loop;
+end $$;
+update profiles set created_at = now() - interval '2 days' where user_id::text like 'a8200000-%';
+set role authenticated;
+do $$ begin
+  for g in 1..30 loop
+    perform as_user('a8200000-0000-0000-0000-' || lpad(g::text, 12, '0'));
+    begin perform setseed(0.059); exception when insufficient_privilege then null; end;
+    perform claim_daily();
+  end loop;
+  perform as_user('');
+end $$;
+reset role;
+select t_eq('spin: seeding random() before claiming doesn''t fix the amount paid',
+  (select count(distinct amount_cents) > 1 from ledger_entries where type = 'daily_grant' and user_id::text like 'a8200000-%'), true);
+rollback;
