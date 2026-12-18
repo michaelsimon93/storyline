@@ -33,4 +33,16 @@ describe("CardsPage", () => {
     const full = render(await CardsPage());
     expect(full.getByTestId("deck")).toBeInTheDocument();
   });
+
+  it("on Christmas Eve an empty slate shows the holiday screen, but cards still win (STO-246)", async () => {
+    loadProfile.mockResolvedValue({ displayName: "x", balanceCents: 0 });
+    loadDeck.mockResolvedValue({ day: "2026-12-24", stakeCents: 500, picksToday: 0, ifAllHitCents: 0, cards: [] });
+    const empty = render(await CardsPage());
+    expect(empty.getByRole("heading", { name: "No games, just eggnog" })).toBeInTheDocument();
+    empty.unmount();
+    loadDeck.mockResolvedValue({ day: "2026-12-24", stakeCents: 500, picksToday: 0, ifAllHitCents: 0, cards: [{ id: "c" }] });
+    const full = render(await CardsPage());
+    expect(full.getByTestId("deck")).toBeInTheDocument();
+    expect(full.queryByRole("heading", { name: "No games, just eggnog" })).not.toBeInTheDocument();
+  });
 });
