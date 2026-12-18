@@ -67,9 +67,11 @@ end $$;
 
 -- The roll: 52 random bits from gen_random_uuid() (the OS's secure generator), as a number in [0, 1). Not random():
 -- any session can call setseed() and choose random()'s next value, which would choose the payout (qa, PR 148).
+-- Hex digits 1-12 and 14: digit 13 is the UUID's fixed version nibble (reviewer, PR 148).
 create function claim_spin_roll() returns double precision
 language sql volatile as $$
-  select ('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 13))::bit(52)::bigint / 4503599627370496.0
+  select ('x' || substr(h, 1, 12) || substr(h, 14, 1))::bit(52)::bigint / 4503599627370496.0
+  from (select replace(gen_random_uuid()::text, '-', '') as h) u
 $$;
 
 -- ---------------------------------------------------------------- claim_status: the wheel's amounts replace the flat amount
