@@ -119,18 +119,18 @@ export function PickRow(p: PickRowProps) {
       >
         <HeadshotDisc name={p.playerName} url={p.headshotUrl ?? null} primary={p.teamColor} secondary={p.secondaryColor ?? FALLBACK_TEAM_SECONDARY} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold text-text">{p.playerName}</p>
+          <span className="block truncate text-[15px] font-semibold text-text">{p.playerName}</span>
           {/* The market line, as before the cells (Michael, Dec 8: the side chip read as a button). */}
-          <p className="mt-0.5 truncate text-[13px] text-text-muted">{sub}</p>
-          {p.liveStat && <p className="text-[13px] text-text-muted">{p.liveStat}</p>}
+          <span className="mt-0.5 block truncate text-[13px] text-text-muted">{sub}</span>
+          {p.liveStat && <span className="block text-[13px] text-text-muted">{p.liveStat}</span>}
         </div>
         <div className="shrink-0 text-right">
-          <p className={cn("inline-flex items-center gap-1.5 text-[13px] font-bold tracking-[0.04em] uppercase", tone)}>
+          <span className={cn("inline-flex items-center gap-1.5 text-[13px] font-bold tracking-[0.04em] uppercase", tone)}>
             {/* The Live dot, always beside the word, as on the card's line row (design.md §3, STO-197). */}
             {p.kind === "live" && <span aria-hidden="true" className="size-1.5 rounded-pill bg-live" />}
             {status}
-          </p>
-          {detail && <p className="text-[13px] text-text-muted">{detail}</p>}
+          </span>
+          {detail && <span className="block text-[13px] text-text-muted">{detail}</span>}
         </div>
       </Cell>
     </li>

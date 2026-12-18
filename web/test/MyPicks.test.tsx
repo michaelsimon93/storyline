@@ -138,6 +138,15 @@ describe("MyPicks (design.md §6)", () => {
     await vi.waitFor(() => expect(screen.getByTestId("pick-sheet")).toHaveAttribute("data-state", "closed"));
   });
 
+  it("a lost pick's sheet gets the loss halo and a negative Return", async () => {
+    const lost = pick({ status: "lost", payout_cents: 0, settled_at: "2026-12-08T05:00:00Z" });
+    render(<MyPicks data={data([lost], [card({ state: "settled", result: "no", market_status: "settled" })])} />);
+    await userEvent.click(screen.getByRole("button", { name: /Jayson Tatum/ }));
+    const sheet = await screen.findByTestId("pick-sheet");
+    expect(sheet).toHaveAttribute("data-halo", "loss");
+    expect(within(sheet).getByText("−$5.00")).toBeInTheDocument();
+  });
+
   it("an open pick's sheet keeps the card's live buttons and reads Return Pending", async () => {
     render(<MyPicks data={data([pick()])} />);
     await userEvent.click(screen.getByRole("button", { name: /Jayson Tatum/ }));

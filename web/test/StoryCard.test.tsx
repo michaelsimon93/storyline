@@ -42,7 +42,7 @@ describe("StoryCard states (design.md §3)", () => {
   it.each([
     ["won", null], ["lost", null], ["picked", null], ["final-pending", null], ["live", null], ["locked (picked)", null],
     ["ruled-out (picked)", "Ruled out"], ["void (didn't play)", "Didn't play"], ["void (ruled out)", "Ruled out"],
-    ["paused", "Picks paused until trading resumes"],
+    ["paused", "Picks paused until trading resumes"], ["price-delayed", "Last updated 2:45 PM ET"],
   ])("compactFooter: %s keeps footer %s", (name, text) => {
     const { container } = render(<StoryCard {...sample(name)} compactFooter />);
     expect(footer(container) ?? null).toBe(text);
