@@ -43,6 +43,7 @@ export function ClaimModal({
   const [rotation, setRotation] = React.useState(0);
   const [duration, setDuration] = React.useState(0);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  const doneRef = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => () => clearTimeout(timer.current), []);
 
   const spin = React.useCallback(async () => {
@@ -88,6 +89,9 @@ export function ClaimModal({
   }, [open]);
 
   const done = phase === "won" && won !== null;
+  // The Spin button the focus was on is gone once the result is up, so focus moves to Done (keyboard users keep their
+  // place, and screen readers land on the result's screen). The title is a polite live region, so the win is said.
+  React.useEffect(() => { if (done) doneRef.current?.focus(); }, [done]);
   return (
     <Dialog
       open={open}
@@ -110,11 +114,11 @@ export function ClaimModal({
           disabled={phase !== "ready"}
           onFlick={() => void spin()}
         />
-        <DialogTitle className="mt-5">{done ? `You won ${formatBalance(won)}!` : "Spin for daily reward"}</DialogTitle>
+        <DialogTitle className="mt-5" aria-live="polite">{done ? `You won ${formatBalance(won)}!` : "Spin for daily reward"}</DialogTitle>
         {done ? (
           <>
             <DialogDescription className="mt-2">Come back tomorrow for another.</DialogDescription>
-            <Button variant="reward" className="mt-6 w-full" onClick={() => { onOpenChange(false); close(); }}>
+            <Button ref={doneRef} variant="reward" className="mt-6 w-full" onClick={() => { onOpenChange(false); close(); }}>
               Done
             </Button>
           </>

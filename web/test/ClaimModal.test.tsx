@@ -30,6 +30,8 @@ describe("ClaimModal: the daily spin", () => {
     expect(screen.getByRole("dialog", { name: "You won $25!" })).toBeInTheDocument();
     expect(screen.getByText("Come back tomorrow for another.")).toBeInTheDocument();
     expect(wheel().querySelector('path[fill="var(--reward)"] + text')).toHaveTextContent("$25"); // landed on a $25
+    expect(screen.getByRole("button", { name: "Done" })).toHaveFocus(); // focus follows to the result screen
+    expect(screen.getByRole("heading", { name: "You won $25!" })).toHaveAttribute("aria-live", "polite");
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onDone).toHaveBeenCalledWith(2500);
     expect(onSpin).toHaveBeenCalledOnce();

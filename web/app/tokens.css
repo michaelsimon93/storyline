@@ -114,7 +114,7 @@
   --shadow-reward-glow-peak: 0 0 0 4px rgba(245, 184, 46, 0.3), 0 0 30px rgba(245, 184, 46, 0.65);
   /* The #1 podium avatar's gold halo (STO-236). */
   --shadow-podium-gold: 0 0 28px rgba(245, 184, 46, 0.35);
-  /* The claim modal's $10 coin halo. */
+  /* The old claim coin's halo; unused since the spin wheel (STO-248). */
   --shadow-reward-coin: 0 0 40px rgba(245, 184, 46, 0.35);
 
   /* Motion */

@@ -289,8 +289,8 @@ export function Catalog() {
           <Button variant="secondary">Secondary</Button>
           <Button variant="secondary" disabled>Disabled</Button>
           <Button variant="ghost">Ghost</Button>
-          <Button variant="reward">Collect $10</Button>
-          <Button variant="reward" disabled>Collect $10</Button>
+          <Button variant="reward">Spin</Button>
+          <Button variant="reward" disabled>Spin</Button>
           <Button variant="ghost" disabled>Ghost</Button>
         </div>
         <div className="flex flex-wrap items-center gap-3">
