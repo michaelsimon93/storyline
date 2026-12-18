@@ -15,12 +15,13 @@ import { runEspnContext, JOB as CONTEXT_ESPN_JOB, type ContextRunResult } from "
 import type { Alert } from "../lib/alert.js";
 import { runXContext, JOB as CONTEXT_X_JOB, KEY_ENV as XAI_KEY_ENV } from "./contextX.js";
 import { xSummaryMessages } from "../lib/xText.js";
-import { runStories, JOB as STORY_JOB } from "./stories.js";
+import { runStories, loadOpenMarkets, JOB as STORY_JOB } from "./stories.js";
 import { runCuration, JOB as CURATE_JOB } from "./curate.js";
 import { postCuration } from "../lib/curationText.js";
 import { runSettlement, JOB as SETTLE_JOB } from "./settle.js";
 import { runPublish, JOB as PUBLISH_JOB } from "./publish.js";
 import { runGameStatus, JOB as GAME_STATUS_JOB } from "./gameStatus.js";
+import { runPublishWatch, JOB as PUBLISH_WATCH_JOB } from "./publishWatch.js";
 import { postPublish } from "../lib/publishText.js";
 import { runPickFeed, JOB as PICK_FEED_JOB, type PostPicks } from "./pickFeed.js";
 import type { CurationRequest } from "../sources/curate.js";
@@ -172,9 +173,9 @@ export function afterStory(inner: Job, alert: Alert, date?: string): Job {
 }
 
 /**
- * The daily chain runs twice each morning: early, then a retry after the next ingest in case Kalshi listed props late (STO-194).
- * Once the day has cards, the scheduled story and curate runs do nothing: no pipeline_runs row, no ESPN or Claude calls, no alert.
- * Publish needs no wrapper (it already does nothing on a published day). Not applied to `npm run job -- story|curate`.
+ * The daily chain runs at 6 AM, then again every hour until 6 PM in case Kalshi listed props late (STO-194, STO-202).
+ * Once the day has cards, the scheduled ESPN pull, story and curate runs do nothing: no pipeline_runs row, no ESPN or Claude
+ * calls, no alert. Publish needs no wrapper (it already does nothing on a published day). Not applied to `npm run job -- …`.
  */
 export function untilPublished(inner: Job, date?: string): Job {
   return {
@@ -186,6 +187,28 @@ export function untilPublished(inner: Job, date?: string): Job {
       return inner.run(db);
     },
   };
+}
+
+/**
+ * The hourly catch-up's quiet wait (STO-202): while today has no open player prop on a game that hasn't tipped, the scheduled
+ * ESPN pull, story, curate and publish runs do nothing (no pipeline_runs row, no alert), so a day Kalshi lists late, or a day
+ * with no games, stays silent until props appear. The noon publish watch is the one alert if they never do. Uses the story
+ * step's own market query, so "props are listed" means exactly what story can build from. Not applied to `npm run job -- …`.
+ */
+export function whenPropsListed(inner: Job, date?: string): Job {
+  return {
+    name: inner.name,
+    run: async (db) => {
+      const slateDate = await resolveSlateDate(db, date);
+      if ((await loadOpenMarkets(db, slateDate)).length === 0) return { status: "skipped_no_props", slateDate };
+      return inner.run(db);
+    },
+  };
+}
+
+/** One alert at noon if a game day still has no cards (STO-202). Scheduled through its own tolerant loader; by hand: `npm run job -- publish:watch`. */
+export function publishWatchJob(alert: Alert, date?: string): Job {
+  return { name: PUBLISH_WATCH_JOB, run: (db) => runPublishWatch(db, { alert, date }) };
 }
 
 /**
@@ -216,13 +239,13 @@ export function pickFeedJob(post: PostPicks | null, alert?: Alert): Job {
 
 /** Jobs that run only when asked (`npm run job -- <name>`), not on a schedule. */
 export function onDemandJobs(feed: TestFeed, alert: Alert, picks: PostPicks | null = null): Job[] {
-  return [ingestWatchJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed), gameStatusJob(), pickFeedJob(picks, alert)];
+  return [ingestWatchJob(alert), publishWatchJob(alert), contextEspnJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed), gameStatusJob(), pickFeedJob(picks, alert)];
 }
 
 export function scheduledJobs(config: Config, feed: TestFeed, alert: Alert): Scheduled[] {
   return [
     { job: ingestJob(feed), pattern: config.ingestScheduleEt },
-    { job: contextEspnJob(alert), pattern: config.contextEspnScheduleEt },
+    { job: untilPublished(whenPropsListed(contextEspnJob(alert))), pattern: config.contextEspnScheduleEt },
     { job: { name: "price_poll", run: (db) => pollPrices(db) }, everySeconds: config.pollerIntervalSeconds },
   ];
 }
@@ -232,14 +255,15 @@ export function gameStatusJob(date?: string): Job {
   return { name: GAME_STATUS_JOB, run: (db) => runGameStatus(db, { date }) };
 }
 
-/** The X search, story, curate, publish, settlement, game-status and pick-feed steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
+/** The X search, story, curate, publish, publish watch, settlement, game-status and pick-feed steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
 export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert, picks: PostPicks | null = null): Promise<Scheduled[]> {
   return loadOptionalSchedules(db, alert, [
     { key: "ingest_watch_schedule_et", job: ingestWatchJob(alert) },
     { key: "context_x_schedule_et", job: contextXJob(alert, feed) },
-    { key: "story_schedule_et", job: untilPublished(storyJob(alert, feed)) },
-    { key: "curate_schedule_et", job: untilPublished(afterStory(curateJob(alert, feed), alert)) },
-    { key: "publish_schedule_et", job: publishJob(alert, feed) },
+    { key: "story_schedule_et", job: untilPublished(whenPropsListed(storyJob(alert, feed))) },
+    { key: "curate_schedule_et", job: untilPublished(whenPropsListed(afterStory(curateJob(alert, feed), alert))) },
+    { key: "publish_schedule_et", job: whenPropsListed(publishJob(alert, feed)) },
+    { key: "publish_watch_schedule_et", job: publishWatchJob(alert) },
     { key: "settlement_schedule_et", job: settleJob(alert, feed) },
     { key: "game_status_schedule_et", job: gameStatusJob() },
     { key: "pick_feed_schedule_et", job: pickFeedJob(picks, alert) },
