@@ -24,6 +24,7 @@ import { runGameStatus, JOB as GAME_STATUS_JOB } from "./gameStatus.js";
 import { runPublishWatch, JOB as PUBLISH_WATCH_JOB } from "./publishWatch.js";
 import { postPublish } from "../lib/publishText.js";
 import { runPickFeed, JOB as PICK_FEED_JOB, type PostPicks } from "./pickFeed.js";
+import { runLiveStats, JOB as LIVE_STATS_JOB } from "./liveStats.js";
 import type { CurationRequest } from "../sources/curate.js";
 import type { BlurbRequest } from "../sources/claudeBlurbs.js";
 import type { Curator } from "../sources/types.js";
@@ -237,9 +238,14 @@ export function pickFeedJob(post: PostPicks | null, alert?: Alert): Job {
   return { name: PICK_FEED_JOB, run: (db) => runPickFeed(db, post, alert) };
 }
 
+/** The live-stats poll (STO-254): score and carded players' box stats during games. By hand: `npm run job -- live_stats`. */
+export function liveStatsJob(date?: string): Job {
+  return { name: LIVE_STATS_JOB, run: (db) => runLiveStats(db, { date }) };
+}
+
 /** Jobs that run only when asked (`npm run job -- <name>`), not on a schedule. */
 export function onDemandJobs(feed: TestFeed, alert: Alert, picks: PostPicks | null = null): Job[] {
-  return [ingestWatchJob(alert), publishWatchJob(alert), contextEspnJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed), gameStatusJob(), pickFeedJob(picks, alert)];
+  return [ingestWatchJob(alert), publishWatchJob(alert), contextEspnJob(alert), contextXJob(alert, feed), storyJob(alert, feed), curateJob(alert, feed), publishJob(alert, feed), settleJob(alert, feed), gameStatusJob(), pickFeedJob(picks, alert), liveStatsJob()];
 }
 
 export function scheduledJobs(config: Config, feed: TestFeed, alert: Alert): Scheduled[] {
@@ -255,7 +261,7 @@ export function gameStatusJob(date?: string): Job {
   return { name: GAME_STATUS_JOB, run: (db) => runGameStatus(db, { date }) };
 }
 
-/** The X search, story, curate, publish, publish watch, settlement, game-status and pick-feed steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
+/** The X search, story, curate, publish, publish watch, settlement, game-status, pick-feed and live-stats steps, each on its own `app_config` schedule; a bad or missing row skips only that job and alerts. */
 export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert, picks: PostPicks | null = null): Promise<Scheduled[]> {
   return loadOptionalSchedules(db, alert, [
     { key: "ingest_watch_schedule_et", job: ingestWatchJob(alert) },
@@ -267,5 +273,6 @@ export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert, pick
     { key: "settlement_schedule_et", job: settleJob(alert, feed) },
     { key: "game_status_schedule_et", job: gameStatusJob() },
     { key: "pick_feed_schedule_et", job: pickFeedJob(picks, alert) },
+    { key: "live_stats_schedule_et", job: liveStatsJob() },
   ]);
 }

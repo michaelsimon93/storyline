@@ -23,7 +23,7 @@ test("the real database runs the chain in order, publishes before 7 AM ET, and r
   alerts.length = 0;
   const boot = await loadConfig(db!);
   const all = [...scheduledJobs(boot, feed, alert), ...await optionalScheduledJobs(db!, feed, alert)];
-  assert.deepEqual(names(all), ["ingest", "context:espn", "price_poll", "ingest:watch", "context:x", "story", "curate", "publish", "publish:watch", "settle", "game_status", "pick_feed"]);
+  assert.deepEqual(names(all), ["ingest", "context:espn", "price_poll", "ingest:watch", "context:x", "story", "curate", "publish", "publish:watch", "settle", "game_status", "pick_feed", "live_stats"]);
   assert.deepEqual(alerts, []);
   const runsOn = (name: string, fromIso: string, toIso: string) => {   // every run of a job between two instants
     const pattern = all.find((s) => s.job.name === name)!.pattern!;
@@ -54,7 +54,7 @@ test("a missing schedule row skips only that job and alerts; the worker's startu
   const boot = await loadConfig(db!);                                          // what every job reads at startup: still loads
   assert.equal(boot.cardsPerDay, 10);
   const optional = await optionalScheduledJobs(db!, feed, alert);
-  assert.deepEqual(names(optional), ["ingest:watch", "context:x", "curate", "publish", "publish:watch", "settle", "game_status", "pick_feed"]);
+  assert.deepEqual(names(optional), ["ingest:watch", "context:x", "curate", "publish", "publish:watch", "settle", "game_status", "pick_feed", "live_stats"]);
   assert.equal(alerts.length, 1);
   assert.match(alerts[0]!, /story is not scheduled: missing story_schedule_et/);
 });
@@ -83,12 +83,12 @@ test("the scheduled X job makes no Grok call while the flag is off, whatever the
 test("a malformed schedule row is skipped the same way, for curate and publish too", { skip }, async () => {
   alerts.length = 0;
   await db!.query(`delete from app_config where key in ('curate_schedule_et', 'publish_schedule_et')`);
-  assert.deepEqual(names(await optionalScheduledJobs(db!, feed, alert)), ["ingest:watch", "publish:watch", "settle", "game_status", "pick_feed"]);
+  assert.deepEqual(names(await optionalScheduledJobs(db!, feed, alert)), ["ingest:watch", "publish:watch", "settle", "game_status", "pick_feed", "live_stats"]);
   for (const j of ["context:x", "story", "curate", "publish"]) assert.equal(alerts.filter((a) => new RegExp(`${j} is not scheduled`).test(a)).length, 1, `${j} alerts once`);
   // The database refuses a bad shape on write; a value that passes the shape but croner can't parse is caught by the loader.
   await db!.query(`insert into app_config (key, value, value_type, is_public, description) values ('curate_schedule_et', '"99 99 * * *"', 'string', false, 'x')`);
   alerts.length = 0;
-  assert.deepEqual(names(await optionalScheduledJobs(db!, feed, alert)), ["ingest:watch", "publish:watch", "settle", "game_status", "pick_feed"]);
+  assert.deepEqual(names(await optionalScheduledJobs(db!, feed, alert)), ["ingest:watch", "publish:watch", "settle", "game_status", "pick_feed", "live_stats"]);
   assert.ok(alerts.some((a) => /curate is not scheduled: curate_schedule_et/.test(a)));
 });
 
