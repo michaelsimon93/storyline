@@ -64,7 +64,7 @@ const card = (n: number, over: Partial<CardFacts> = {}): DeckCard => {
   return { id: `c${n}`, marketId: `m${n}`, story: { ...STORY, playerName: `Player ${n}`, lineLabel: `${n}+ PTS` }, facts, ...cardView(facts, NOW, 900) };
 };
 const deck = (n = 3): LoadedDeck => ({
-  day: "2026-12-07", stakeCents: 500, maxPriceAgeSeconds: 900, loadedAt: NOW, picksToday: 0, ifAllHitCents: 0,
+  day: "2026-12-07", stakeCents: 500, maxPriceAgeSeconds: 900, loadedAt: NOW, picksToday: 0, ifAllHitCents: 0, liveStaleSeconds: null,
   cards: Array.from({ length: n }, (_, i) => card(i + 1)),
 });
 
