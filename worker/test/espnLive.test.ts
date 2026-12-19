@@ -88,3 +88,20 @@ test("the client asks the web host's summary route for the event", async () => {
     assert.match(f.calls[0]!, /^https:\/\/site\.web\.api\.espn\.com\/apis\/site\/v2\/sports\/basketball\/nba\/summary\?event=401910133$/);
   } finally { f.restore(); }
 });
+
+// Attacks: ESPN's pre-tip status (scheduled, period 0, seen at tip-off before the summary catches up) read as "Q0" live.
+test("a summary still pre-game (period 0) is never read as a live Q0", () => {
+  const d = live(); d.header.competitions[0].status = { period: 0, type: { name: "STATUS_SCHEDULED" } };
+  let s: ReturnType<typeof parseLiveSummary> | null = null;
+  try { s = parseLiveSummary(d); } catch { /* refusing it is fine: the job skips that game */ }
+  assert.ok(s === null || (s.periodLabel !== "Q0" && s.period !== 0), `read as ${s?.phase} ${s?.periodLabel}`);
+});
+
+// Attacks: ESPN listing one athlete twice; the later row silently replaces the first, which can flip played to false.
+test("an athlete listed twice fails loudly instead of the last row winning", () => {
+  const d = live();
+  const athletes = d.boxscore.players[0].statistics[0].athletes;
+  const sga = athletes.find((a: any) => a.athlete.id === SGA);
+  athletes.push({ ...structuredClone(sga), stats: [] });
+  assert.throws(() => parseLiveSummary(d), /SGA|4278073|twice|duplicate/i, `SGA read as ${JSON.stringify(parseLiveSummary(d).players.get(SGA))}`);
+});

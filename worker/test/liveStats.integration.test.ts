@@ -6,6 +6,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { runLiveStats } from "../src/jobs/liveStats.js";
+import { optionalScheduledJobs } from "../src/jobs/index.js";
+import { nextRunEt } from "../src/scheduler.js";
 import type { Db } from "../src/lib/db.js";
 import { freshDb } from "./helpers/testDb.js";
 import { fixture, installFetch, json } from "./helpers/mockFetch.js";
@@ -131,4 +133,94 @@ test("final: the final box score is written once, then the game is never polled 
     assert.equal(f.calls.length, 1, "no second summary call after final");
     assert.equal(await runs(), runsBefore, "an idle run writes no pipeline_runs row");
   } finally { f.restore(); }
+});
+
+// --- QA (STO-254 review): each game below is new, carded with SGA, and on today's slate. ---
+let seq = 10;
+/** A carded game on today's slate (SGA's card), with this ESPN event id, between two new teams. Unless `noTeamIds`,
+ *  the teams get ESPN ids "<n>1" (home) and "<n>2" (away); the summary bodies are rewritten to match with `as()`. */
+async function cardedGame(id: string, event: string, opts: { noTeamIds?: boolean; status?: string; tipAgo?: string } = {}) {
+  const n = seq++, L = String.fromCharCode(55 + n);   // 10 → A, 11 → B…
+  await db!.query(`
+    insert into teams (id, league, name, abbr) values (${n * 10 + 1},'nba','H${n}','HQ${L}'), (${n * 10 + 2},'nba','A${n}','AQ${L}');
+    ${opts.noTeamIds ? "" : `insert into external_ids (source, kind, league, external_id, team_id) values ('espn','team','nba','${n}1',${n * 10 + 1}), ('espn','team','nba','${n}2',${n * 10 + 2});`}
+    insert into games (id, league, slate_date, home_team_id, away_team_id, tip_off_at, status) values
+      ('${id}','nba',storyline_today(),${n * 10 + 1},${n * 10 + 2}, now() - interval '${opts.tipAgo ?? "60 minutes"}','${opts.status ?? "in_progress"}');
+    insert into external_ids (source, kind, league, external_id, game_id) values ('espn','game','nba','${event}','${id}');
+    insert into markets (id, league, game_id, kind, title, player_id, stat, strike, yes_ask_cents, no_ask_cents, status, prices_updated_at)
+      values ('a9000000-0000-0000-0000-0000000${n}d00','nba','${id}','player_stat','x','${SGA}','points',30,40,61,'open',now());
+    insert into cards (id, slate_date, sort_key, game_id, subject, player_id, team_id, market_id, blurb)
+      values ('a9000000-0000-0000-0000-0000000${n}c00', storyline_today(), ${n}, '${id}', 'player', '${SGA}', 2, 'a9000000-0000-0000-0000-0000000${n}d00', 'b');`);
+  return (body: any) => {   // this game's teams on ESPN's side of a summary
+    for (const c of body.header.competitions[0].competitors) c.team.id = `${n}${c.homeAway === "home" ? 1 : 2}`;
+    return body;
+  };
+}
+/** ESPN answering each event id with its own body; unknown events 404. */
+function useEspnByEvent(bodies: Record<string, object>) {
+  return installFetch((url) => {
+    if (!url.pathname.endsWith("/summary")) return undefined;
+    const b = bodies[url.searchParams.get("event") ?? ""];
+    return b ? json(b) : new Response("not found", { status: 404 });
+  });
+}
+const liveRow = async (id: string) => (await db!.query(`select home_score, away_score, period, period_label, phase from game_live where game_id = $1`, [id])).rows[0];
+const done = (id: string) => db!.query(`update games set status = 'final' where id = $1; insert into game_live (game_id, home_score, away_score, period_label, phase) values ($1, 0, 0, 'FINAL', 'final') on conflict (game_id) do update set phase = 'final'`.replace("$1", `'${id}'`).replace("$1", `'${id}'`));
+
+// Attacks: ESPN's pre-tip summary (status scheduled, period 0) for one game breaking the run for every other game.
+test("a summary still pre-game at tip-off (period 0) writes no Q0 row and doesn't stop the next game's stats", { skip }, async () => {
+  const PRE = "a9000000-0000-0000-0000-0000000001e1", NEXT = "a9000000-0000-0000-0000-0000000001e2";
+  const asPre = await cardedGame(PRE, "401910201", { tipAgo: "2 minutes" });      // polled first (earlier tip-off)...
+  const asNext = await cardedGame(NEXT, "401910202", { tipAgo: "1 minute" });     // ...then this one
+  const pre = asPre(live());
+  pre.header.competitions[0].status = { period: 0, type: { name: "STATUS_SCHEDULED" } };
+  pre.header.competitions[0].competitors.forEach((c: any) => { c.score = "0"; });
+  delete pre.boxscore;
+  const f = useEspnByEvent({ "401910201": pre, "401910202": asNext(live()) });
+  try {
+    await runLiveStats(db!).catch(() => {});
+    assert.notEqual((await liveRow(PRE))?.period_label, "Q0", "a game that hasn't tipped isn't shown as Q0 live");
+    assert.deepEqual(await liveRow(NEXT), { home_score: 76, away_score: 69, period: 3, period_label: "Q3", phase: "live" },
+      "one game's bad summary must not stop the others (liveStats.ts header)");
+  } finally { f.restore(); await done(PRE); await done(NEXT); }
+});
+
+// Attacks: the team check silently skipped when our teams have no ESPN id, so a wrong event id paints another game's score.
+test("a game whose teams have no ESPN ids doesn't take an unverified event's score", { skip }, async () => {
+  const G = "a9000000-0000-0000-0000-0000000002e1";
+  await cardedGame(G, "401910133", { noTeamIds: true });            // some other game, but the event id is OKC @ CHA's
+  const f = useEspnByEvent({ "401910133": live() });
+  try {
+    await runLiveStats(db!).catch(() => {});
+    assert.equal(await liveRow(G), undefined, "OKC @ CHA's 76-69 written onto another game with no team check");
+  } finally { f.restore(); await done(G); }
+});
+
+// Attacks: a final summary with no box score marking the game final, so the carded players' final lines are never written.
+test("a final summary without a box score doesn't freeze the game before the final box score is written", { skip }, async () => {
+  const G = "a9000000-0000-0000-0000-0000000003e1";
+  const as = await cardedGame(G, "401910203", { status: "final" });
+  const bare = as(structuredClone(fixture("espn-summary-401910133-final.json")));
+  delete bare.boxscore;
+  const f = useEspnByEvent({ "401910203": bare });
+  try {
+    await runLiveStats(db!).catch(() => {});
+    f.restore();
+    const g = useEspnByEvent({ "401910203": as(structuredClone(fixture("espn-summary-401910133-final.json"))) });
+    try {
+      await runLiveStats(db!).catch(() => {});
+      const sga = (await db!.query(`select points from player_live where game_id = $1 and player_id = $2`, [G, SGA])).rows[0];
+      assert.equal(sga?.points, 20, "SGA's final line is never written: the game was frozen as final with no players");
+    } finally { g.restore(); }
+  } finally { f.restore(); await done(G); }
+});
+
+// Attacks: acceptance criterion "never more than 2 minutes behind ESPN": the shipped schedule must poll at least every 2 minutes, all evening.
+test("the shipped live-stats schedule polls at least every 2 minutes through a game night, across midnight ET", { skip }, async () => {
+  const jobs = await optionalScheduledJobs(db!, { post: async () => {} }, async () => {});
+  const pattern = jobs.find((j) => j.job.name === "live_stats")!.pattern!;
+  const from = new Date("2026-12-18T23:00:00Z"), to = new Date("2026-12-19T08:00:00Z");   // 6 PM to 3 AM ET
+  let gap = 0;
+  for (let prev = from, t = nextRunEt(pattern, from); t && t < to; prev = t, t = nextRunEt(pattern, t)) gap = Math.max(gap, t.getTime() - prev.getTime());
+  assert.ok(gap > 0 && gap <= 2 * 60_000, `longest gap between polls is ${gap / 1000}s`);
 });
