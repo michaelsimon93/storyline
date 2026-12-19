@@ -36,7 +36,7 @@ function madeOf(v: unknown, what: string): [number, number] {
   return [Number(m[1]), Number(m[2])];
 }
 
-export type LivePhase = "live" | "break" | "final";
+export type LivePhase = "pre" | "live" | "break" | "final";
 
 export interface LivePlayer {
   minutes: number;
@@ -56,7 +56,7 @@ export interface LiveSummary {
   phase: LivePhase;
   /** What the scoreboard's center shows under LIVE: "Q3", "HALF", "END Q3", "OT", "2OT", "END OT"; "FINAL" once over. */
   periodLabel: string;
-  /** The period number ESPN gives (1–4, 5 = OT); null when ESPN gives none (final). */
+  /** The period number ESPN gives (1–4, 5 = OT); null when ESPN gives none (final). "pre" = not started: never written. */
   period: number | null;
   home: { espnTeamId: string; score: number };
   away: { espnTeamId: string; score: number };
@@ -73,6 +73,8 @@ export function periodName(period: number): string {
 /** The scoreboard label and phase from ESPN's status name and period. Unknown names read as live, labelled by period. */
 export function periodLabel(statusName: string, period: number | null): { phase: LivePhase; label: string } {
   if (statusName === "STATUS_FINAL") return { phase: "final", label: "FINAL" };
+  // The summary can lag the scoreboard by a minute at tip-off (qa, PR 152): still scheduled, period 0. Not live yet.
+  if (statusName === "STATUS_SCHEDULED" || period === 0) return { phase: "pre", label: "" };
   if (period === null) throw new Error(`ESPN summary: no period for status ${statusName}`);
   if (statusName === "STATUS_HALFTIME") return { phase: "break", label: "HALF" };
   if (statusName === "STATUS_END_PERIOD") return { phase: "break", label: `END ${periodName(period)}` };
@@ -92,6 +94,7 @@ export function parseLiveSummary(raw: unknown): LiveSummary {
   const name = str(obj(status.type, "status.type").name, "status name");
   const period = status.period === undefined ? null : int(status.period, "period");
   const { phase, label } = periodLabel(name, period);
+  const shownPeriod = phase === "pre" ? null : period;
 
   const side = (s: "home" | "away") => {
     const c = obj(arr(comp.competitors, "competitors").find((x) => (x as Obj)?.homeAway === s), `${s} competitor`);
@@ -114,6 +117,7 @@ export function parseLiveSummary(raw: unknown): LiveSummary {
     for (const a of arr(block.athletes, "athletes")) {
       const row = obj(a, "athlete row");
       const id = str(obj(row.athlete, "athlete").id, "athlete id");
+      if (players.has(id)) throw new Error(`ESPN summary lists athlete ${id} twice`);
       const stats = arr(row.stats ?? [], "athlete stats");
       if (!stats.length) { players.set(id, null); continue; }
       const [fgMade, fgAttempted] = madeOf(stats[idx.fg], "FG");
@@ -126,5 +130,5 @@ export function parseLiveSummary(raw: unknown): LiveSummary {
       });
     }
   }
-  return { phase, periodLabel: label, period, home: side("home"), away: side("away"), players };
+  return { phase, periodLabel: label, period: shownPeriod, home: side("home"), away: side("away"), players };
 }

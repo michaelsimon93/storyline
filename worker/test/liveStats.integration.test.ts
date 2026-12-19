@@ -6,6 +6,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { runLiveStats } from "../src/jobs/liveStats.js";
+import { parseLiveSummary } from "../src/domain/espnLive.js";
 import { optionalScheduledJobs } from "../src/jobs/index.js";
 import { nextRunEt } from "../src/scheduler.js";
 import type { Db } from "../src/lib/db.js";
@@ -223,4 +224,26 @@ test("the shipped live-stats schedule polls at least every 2 minutes through a g
   let gap = 0;
   for (let prev = from, t = nextRunEt(pattern, from); t && t < to; prev = t, t = nextRunEt(pattern, t)) gap = Math.max(gap, t.getTime() - prev.getTime());
   assert.ok(gap > 0 && gap <= 2 * 60_000, `longest gap between polls is ${gap / 1000}s`);
+});
+
+test("summaries are fetched together, each with live_stats_deadline_seconds, so one slow game can't hold up the run", { skip }, async () => {
+  const G1 = "a9000000-0000-0000-0000-0000000004e1", G2 = "a9000000-0000-0000-0000-0000000004e2";
+  const as1 = await cardedGame(G1, "401910401", {});
+  const as2 = await cardedGame(G2, "401910402", {});
+  const asked: [string, number][] = [];
+  let inFlight = 0, most = 0;
+  const getSummary = async (id: string, deadlineMs: number) => {
+    asked.push([id, deadlineMs]); inFlight++; most = Math.max(most, inFlight);
+    await new Promise((r) => setTimeout(r, 20));
+    inFlight--;
+    if (id === "401910401") throw new Error("deadline passed");
+    return parseLiveSummary(as2(live()));
+  };
+  try {
+    const r = await runLiveStats(db!, { getSummary });
+    assert.equal(most, 2, "both summaries were in flight at once");
+    assert.deepEqual(asked.map(([, d]) => d), [40_000, 40_000]);
+    assert.ok(r.status === "ok" && r.failed.some((f) => /deadline passed/.test(f)));
+    assert.equal((await liveRow(G2))?.period_label, "Q3", "the slow game's failure didn't stop the other");
+  } finally { await done(G1); await done(G2); }
 });

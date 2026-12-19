@@ -103,5 +103,5 @@ test("an athlete listed twice fails loudly instead of the last row winning", () 
   const athletes = d.boxscore.players[0].statistics[0].athletes;
   const sga = athletes.find((a: any) => a.athlete.id === SGA);
   athletes.push({ ...structuredClone(sga), stats: [] });
-  assert.throws(() => parseLiveSummary(d), /SGA|4278073|twice|duplicate/i, `SGA read as ${JSON.stringify(parseLiveSummary(d).players.get(SGA))}`);
+  assert.throws(() => parseLiveSummary(d), /SGA|4278073|twice|duplicate/i, "a duplicate athlete must throw, not overwrite");
 });

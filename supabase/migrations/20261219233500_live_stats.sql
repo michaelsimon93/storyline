@@ -46,6 +46,8 @@ alter publication supabase_realtime add table game_live, player_live;
 insert into app_config (key, value, value_type, min_value, max_value, is_public, description) values
   ('live_stats_schedule_et', '"* * * * *"', 'string', null, null, false,
    'When the live-stats poll runs (cron, ET). It asks ESPN only while a carded game is in progress, or just went final, so idle runs are one cheap query and write no pipeline_runs row'),
+  ('live_stats_deadline_seconds', '40', 'int', 10, 55, false,
+   'How long the live-stats poll waits for one game''s ESPN summary, retries included. Summaries are fetched together, so this caps a run, keeping it under the next minute''s poll'),
   ('live_stats_stale_seconds', '180', 'int', 60, 3600, true,
    'A Live card shows "Updated 9:42 PM" once its game''s stats were last checked longer ago than this (spec §4)');
 
