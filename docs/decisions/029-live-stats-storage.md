@@ -13,7 +13,7 @@ v1.1 shows live progress on cards during games: the score and period, the carded
 1. `game_live` keyed by `game_id`, with `checked_at` (every poll) apart from `updated_at` (a value changed), so a quiet minute sends no Realtime update but staleness still reads true; `player_live` keyed by (`game_id`, `player_id`), only for players on today's cards. Both are written by the live-stats job through `withRun`, upserted, so a re-run writes the same rows (tier 1 idempotency test).
 2. Rows are readable by signed-in users (they're public box scores) and writable only by the worker's role, with a "can't do it" test (ADR-016).
 3. Values are whatever ESPN says now. A correction can lower a number; we don't keep history (spec §4).
-4. The poll interval and the stale threshold are `app_config` rows; a `live_stats` flag turns the job and the stats side off together (ADR-018).
+4. The poll schedule (`live_stats_schedule_et`), each summary's deadline (`live_stats_deadline_seconds`; summaries are fetched together, so it caps a run) and the stale threshold (`live_stats_stale_seconds`) are `app_config` rows; a `live_stats` flag turns the job and the stats side off together (ADR-018).
 5. The opponent's team colors for the scoreboard need no feed change: `load-deck` already loads every team on the slate, and `deck.ts` already looks up the opponent.
 
 ## Consequences

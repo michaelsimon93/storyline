@@ -1,8 +1,9 @@
 // The live-stats poll (STO-254, STO-23; spec §4 "Live stats", ADR-029). While a carded game is on, it reads ESPN's game
 // summary about once a minute and writes the score to game_live and each carded player's box stats to player_live.
 //
-// - Which games: today's slate (storyline_today()), with at least one card, that ESPN's status poll (STO-199) says are in
-//   progress, plus games that went final but whose final box score isn't written yet. Once game_live reads final the
+// - Which games: today's slate (storyline_today()) and yesterday's, with at least one card, that are in progress, plus
+//   games that went final but whose final box score isn't written yet. Yesterday's is there so a game still running at
+//   the 03:00 rollover gets its final box score (reviewer, PR 152); it stops once that's written. Once game_live reads final the
 //   game is never polled again, so the final numbers stay as Final cards and settled pick cells show them.
 // - Which players: only those on a card for that game. A carded player ESPN doesn't list is left alone.
 // - Safe to re-run: every write is an upsert keyed by game (and player). A row only changes when a value did, so
@@ -48,7 +49,7 @@ async function targets(db: Db, slateDate: string): Promise<Target[]> {
        join external_ids ge on ge.game_id = g.id and ge.source = $3 and ge.kind = 'game'
        left join external_ids he on he.team_id = g.home_team_id and he.source = $3 and he.kind = 'team'
        left join external_ids ae on ae.team_id = g.away_team_id and ae.source = $3 and ae.kind = 'team'
-      where g.slate_date = $1::date and g.league = $2::league
+      where g.slate_date in ($1::date, $1::date - 1) and g.league = $2::league
         and g.status in ('in_progress', 'final')
         and exists (select 1 from cards c where c.game_id = g.id)
         and not exists (select 1 from game_live gl where gl.game_id = g.id and gl.phase = 'final')

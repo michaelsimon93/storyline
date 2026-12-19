@@ -247,3 +247,18 @@ test("summaries are fetched together, each with live_stats_deadline_seconds, so 
     assert.equal((await liveRow(G2))?.period_label, "Q3", "the slow game's failure didn't stop the other");
   } finally { await done(G1); await done(G2); }
 });
+
+test("a game still running at the 03:00 rollover (yesterday's slate) still gets its final box score, then stops", { skip }, async () => {
+  const G = "a9000000-0000-0000-0000-0000000005e1";
+  const as = await cardedGame(G, "401910501", {});
+  await db!.query(`update games set slate_date = storyline_today() - 1 where id = $1`, [G]);
+  await db!.query(`update cards set slate_date = storyline_today() - 1 where game_id = $1`, [G]);
+  const f = useEspnByEvent({ "401910501": as(structuredClone(fixture("espn-summary-401910133-final.json"))) });
+  try {
+    await runLiveStats(db!);
+    assert.equal((await liveRow(G))?.phase, "final");
+    const calls = f.calls.length;
+    await runLiveStats(db!);
+    assert.equal(f.calls.filter((u) => u.includes("401910501")).length, calls, "not polled again once final is written");
+  } finally { f.restore(); await done(G); }
+});
