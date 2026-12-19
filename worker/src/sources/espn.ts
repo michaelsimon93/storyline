@@ -4,6 +4,7 @@
 import { fetchJson, HttpError, type FetchOptions } from "../lib/http.js";
 import type { RosterPlayer } from "../domain/names.js";
 import { mostSevere } from "../domain/injuryStatus.js";
+import { parseLiveSummary, type LiveSummary } from "../domain/espnLive.js";
 
 /** This provider's name in external_ids (ADR-021). */
 export const SOURCE = "espn";
@@ -123,4 +124,9 @@ export async function getRoster(teamEspnId: string): Promise<EspnRosterPlayer[]>
     headshotUrl: a.headshot?.href || null,
     jersey: jerseyOf(a.jersey),
   }));
+}
+
+/** One game's live (or final) score and box score, from its summary (STO-23). Shape-checked by parseLiveSummary. */
+export async function getLiveSummary(eventId: string, opts?: FetchOptions): Promise<LiveSummary> {
+  return parseLiveSummary(await fetchEspn<unknown>(`${BASE}/summary?event=${encodeURIComponent(eventId)}`, opts));
 }
