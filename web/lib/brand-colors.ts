@@ -12,3 +12,6 @@ export const FALLBACK_TEAM_SECONDARY = "#9aa0ad";
 // (STO-213). A test keeps these equal to --surface and --text-muted.
 export const SURFACE_COLOR = "#10121a";
 export const TEXT_MUTED_COLOR = "#9aa0ae";
+// Why: the live meter's track. The team-color fill must hold 2:1 on it (design.md §3 Live stats side), so the rule needs
+// the hex. A test keeps it equal to --surface-raised.
+export const TRACK_COLOR = "#2a2f3d";
