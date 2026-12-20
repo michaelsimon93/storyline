@@ -13,7 +13,7 @@ alter table game_live add column clock text check (clock ~ '^[0-9]{1,2}(:[0-9]{2
 delete from app_config where key = 'live_stats_schedule_et';
 insert into app_config (key, value, value_type, min_value, max_value, is_public, description) values
   ('live_stats_interval_seconds', '15', 'int', 10, 60, false,
-   'How often the live-stats poll runs, in seconds (STO-264: often enough that the game clock stays close). It asks ESPN only while a carded game is in progress, or just went final, so idle runs are one cheap query and write no pipeline_runs row');
+   'How often the live-stats poll runs, in seconds (STO-264: often enough that the game clock stays close). It asks ESPN only while a carded game is in progress, or just went final, so idle runs are one cheap query and write no pipeline_runs row. Keep it above live_stats_deadline_seconds, or polls get skipped');
 
 -- A run must finish inside the interval, or the scheduler skips the next one (no overlap).
 update app_config
