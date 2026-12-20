@@ -59,9 +59,8 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
     const tags = container.querySelectorAll("[data-testid=hook-tag]");
     expect(tags).toHaveLength(2);
     for (const tag of tags) {
-      const face = tag.closest("[class*='backface-visibility']")!;
-      expect(face.className).toContain("[&_*]:[backface-visibility:hidden]");
-      expect(face.className).toContain("[&_*]:[-webkit-backface-visibility:hidden]");
+      const face = tag.closest("[class*='backface-hidden']")!;
+      expect(face.className).toContain("**:backface-hidden");
     }
   });
 
