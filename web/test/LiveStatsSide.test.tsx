@@ -54,6 +54,13 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
     expect(stats().closest("[inert]")!.className).toContain("motion-reduce:opacity-0");
   });
 
+  it("makes each face its own stacking context, so WebKit can't paint the far side's z-10 hook tag mirrored", () => {
+    const { container } = render(<StoryCard {...sample("live")} live={view()} />);
+    const tags = container.querySelectorAll("[data-testid=hook-tag]");
+    expect(tags).toHaveLength(2);
+    for (const tag of tags) expect(tag.closest("[class*='backface-visibility']")!.className).toMatch(/\bisolate\b/);
+  });
+
   it("has no flip and no stats side before tip-off, or with no stats yet", () => {
     render(<StoryCard {...sample("open")} live={view()} />);
     expect(screen.queryByTestId("live-stats")).toBeNull();

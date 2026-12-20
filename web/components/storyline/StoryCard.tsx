@@ -262,7 +262,9 @@ function FlipButton({ toStory, onFlip }: { toStory: boolean; onFlip: () => void 
 // Why both faces stay mounted: the turn is one CSS transform over --motion-flip, the same both ways (Michael, Dec 18),
 // and a face that unmounts can't turn. The face you can't see is inert and hidden from screen readers. Under reduced
 // motion nothing rotates: the faces crossfade over the same time (design.md §2).
-const FACE = "absolute inset-0 flex flex-col overflow-hidden rounded-card-inner bg-surface [backface-visibility:hidden] motion-reduce:transition-opacity motion-reduce:duration-(--motion-flip)";
+// Why `isolate`: WebKit (every iPhone browser) lifts a z-indexed child out of a face that isn't its own stacking
+// context, so the stats side's z-10 hook tag painted mirrored on the story side (STO-257). Reproduced in WebKitGTK.
+const FACE = "absolute inset-0 isolate flex flex-col overflow-hidden rounded-card-inner bg-surface [backface-visibility:hidden] motion-reduce:transition-opacity motion-reduce:duration-(--motion-flip)";
 
 const FRAME = "relative h-(--card-h) w-[300px] shrink-0 overflow-hidden rounded-card shadow-card";
 
