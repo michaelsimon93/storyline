@@ -29,7 +29,7 @@ export const COLUMNS = {
   teams: "id, abbr, primary_color, secondary_color",
   games: "id, home_team_id, away_team_id",
   picks: "card_id, side, price_cents, stake_cents, status",
-  game_live: "game_id, home_score, away_score, period_label, phase, checked_at",
+  game_live: "game_id, home_score, away_score, period_label, phase, clock, checked_at",
   player_live: "game_id, player_id, played, minutes, points, rebounds, assists, offensive_rebounds, blocks, fouls, fg_made, fg_attempted, threes_made, threes_attempted",
 } as const;
 

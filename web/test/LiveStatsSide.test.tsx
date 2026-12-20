@@ -6,7 +6,7 @@ import { liveSummary } from "@/components/storyline/LiveStatsSide";
 import { liveView, LINE_AT, type GameLiveRow, type LiveViewInput, type PlayerLiveRow } from "@/lib/live-stats";
 
 const NOW = Date.parse("2026-12-19T02:43:00Z");
-const G: GameLiveRow = { game_id: "g1", home_score: 78, away_score: 74, period_label: "Q3", phase: "live", checked_at: "2026-12-19T02:42:00Z" };
+const G: GameLiveRow = { game_id: "g1", home_score: 78, away_score: 74, period_label: "Q3", phase: "live", clock: "6:20", checked_at: "2026-12-19T02:42:00Z" };
 const P: PlayerLiveRow = {
   game_id: "g1", player_id: "p1", played: true, minutes: 28, points: 18, rebounds: 7, assists: 5, offensive_rebounds: 2,
   blocks: 1, fouls: 3, fg_made: 7, fg_attempted: 15, threes_made: 2, threes_attempted: 6,
@@ -24,10 +24,12 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
   it("a Live card with stats opens on the stats side, reading as one sentence", () => {
     const { container } = render(<StoryCard {...sample("live")} live={view()} />);
     expect(container.querySelector("article")).toHaveAttribute("data-side", "stats");
-    expect(stats()).toHaveAccessibleName("BOS 74, NYK 78, third quarter. Jayson Tatum 18 of 25 points, 7 to go.");
+    expect(stats()).toHaveAccessibleName("BOS 74, NYK 78, 6:20 left in the third quarter. Jayson Tatum 18 of 25 points, 7 to go.");
     // The center is the period alone: no LIVE label (Michael, STO-262). Each side shows the team's logo.
     expect(within(stats()).queryByText("LIVE")).toBeNull();
     expect(within(stats()).getByTestId("live-period")).toHaveTextContent(/^Q3$/);
+    // The clock sits under the quarter (STO-266).
+    expect(within(stats()).getByTestId("live-clock")).toHaveTextContent(/^6:20$/);
     expect(within(stats()).getAllByTestId("team-logo").map((i) => i.getAttribute("src"))).toEqual([
       "https://a.espncdn.com/i/teamlogos/nba/500/bos.png",
       "https://a.espncdn.com/i/teamlogos/nba/500/ny.png",
@@ -38,6 +40,11 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
     expect(within(stats()).getAllByText(/^(MIN|FG|3PT|AST)$/)).toHaveLength(4);
     // The footer on this side matches the story side's Live footer.
     expect(screen.getAllByText("Your YES at 58% · now 71%")[0]).toBeInTheDocument();
+  });
+
+  it("under a minute the clock shows ESPN's tenths as sent", () => {
+    render(<StoryCard {...sample("live")} live={view({}, { clock: "45.3" })} />);
+    expect(screen.getByTestId("live-clock")).toHaveTextContent(/^45\.3$/);
   });
 
   it("the flip button shows the story and back, and the hidden side is inert", () => {
@@ -99,6 +106,14 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
     expect(within(board).getAllByTestId("team-logo")).toHaveLength(1);
   });
 
+  it("no clock at a break or on Final, even if a stale one is in the row", () => {
+    const { rerender } = render(<StoryCard {...sample("live")} live={view({}, { period_label: "HALF", phase: "break", clock: "0.0" })} />);
+    expect(screen.queryByTestId("live-clock")).toBeNull();
+    expect(screen.getByTestId("live-period")).toHaveTextContent("HALF");
+    rerender(<StoryCard {...sample("won")} live={view({}, { phase: "final", period_label: "FINAL", clock: null })} />);
+    expect(screen.queryByTestId("live-clock")).toBeNull();
+  });
+
   it("never highlights the leader during a game", () => {
     render(<StoryCard {...sample("live")} live={view()} />);
     const board = screen.getByTestId("live-scoreboard");
@@ -130,7 +145,9 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
 describe("liveSummary", () => {
   it("reads breaks, overtime and final in words", () => {
     expect(liveSummary(view({}, { period_label: "END Q3", phase: "break" }), "X")).toContain("end of the third quarter");
-    expect(liveSummary(view({}, { period_label: "2OT" }), "X")).toContain("double overtime");
+    expect(liveSummary(view({}, { period_label: "2OT" }), "X")).toContain("6:20 left in double overtime");
+    expect(liveSummary(view({}, { clock: null }), "X")).toContain("NYK 78, third quarter.");
+    expect(liveSummary(view({}, { clock: "45.3", period_label: "Q4" }), "X")).toContain("45.3 seconds left in the fourth quarter");
     expect(liveSummary(view({}, { period_label: "HALF", phase: "break" }), "X")).toContain("halftime");
     expect(liveSummary(view({}, { phase: "final", period_label: "FINAL" }), "X")).toMatch(/NYK 78, final\. X 18 of 25 points\.$/);
   });

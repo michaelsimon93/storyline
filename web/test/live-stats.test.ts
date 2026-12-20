@@ -8,7 +8,7 @@ const P: PlayerLiveRow = {
   game_id: "g1", player_id: "p1", played: true, minutes: 28, points: 18, rebounds: 7, assists: 5, offensive_rebounds: 2,
   blocks: 1, fouls: 3, fg_made: 7, fg_attempted: 15, threes_made: 2, threes_attempted: 6,
 };
-const G: GameLiveRow = { game_id: "g1", home_score: 78, away_score: 74, period_label: "Q3", phase: "live", checked_at: "2026-12-19T02:42:00Z" };
+const G: GameLiveRow = { game_id: "g1", home_score: 78, away_score: 74, period_label: "Q3", phase: "live", clock: "6:20", checked_at: "2026-12-19T02:42:00Z" };
 const NOW = Date.parse("2026-12-19T02:43:00Z");
 
 describe("statValue", () => {
