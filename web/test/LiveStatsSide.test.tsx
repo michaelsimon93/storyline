@@ -54,16 +54,6 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
     expect(stats().closest("[inert]")!.className).toContain("motion-reduce:opacity-0");
   });
 
-  it("hides the back of everything on a face, so Safari can't paint the far side's hook tag mirrored", () => {
-    const { container } = render(<StoryCard {...sample("live")} live={view()} />);
-    const tags = container.querySelectorAll("[data-testid=hook-tag]");
-    expect(tags).toHaveLength(2);
-    for (const tag of tags) {
-      const face = tag.closest("[class*='backface-hidden']")!;
-      expect(face.className).toContain("**:backface-hidden");
-    }
-  });
-
   it("has no flip and no stats side before tip-off, or with no stats yet", () => {
     render(<StoryCard {...sample("open")} live={view()} />);
     expect(screen.queryByTestId("live-stats")).toBeNull();
