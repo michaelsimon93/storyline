@@ -25,6 +25,7 @@ test("the real database runs the chain in order, publishes before 7 AM ET, and r
   const all = [...scheduledJobs(boot, feed, alert), ...await optionalScheduledJobs(db!, feed, alert)];
   assert.deepEqual(names(all), ["ingest", "context:espn", "price_poll", "ingest:watch", "context:x", "story", "curate", "publish", "publish:watch", "settle", "game_status", "pick_feed", "live_stats"]);
   assert.deepEqual(alerts, []);
+  assert.equal(all.find((s) => s.job.name === "live_stats")!.everySeconds, 15, "the live-stats poll runs every 15s, for the game clock (STO-264)");
   const runsOn = (name: string, fromIso: string, toIso: string) => {   // every run of a job between two instants
     const pattern = all.find((s) => s.job.name === name)!.pattern!;
     const out: number[] = [];

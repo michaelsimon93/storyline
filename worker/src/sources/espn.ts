@@ -34,13 +34,18 @@ function otherHost(url: string): string | undefined {
  * timeout, 404) is fetchJson's to handle, and is not retried on the other host.
  */
 export async function fetchEspn<T>(url: string, opts?: FetchOptions): Promise<T> {
+  // One deadline for both hosts: the retry gets what's left of the caller's time, not a fresh one (qa, PR 163), so a
+  // live-stats run can't overrun its 15s poll.
+  const end = opts?.deadlineMs === undefined ? undefined : Date.now() + opts.deadlineMs;
   try {
     return await fetchJson<T>(url, opts);
   } catch (err) {
     const alt = err instanceof HttpError && err.status === 403 ? otherHost(url) : undefined;
     if (!alt) throw err;
+    const left = end === undefined ? undefined : end - Date.now();
+    if (left !== undefined && left <= 0) throw err;
     try {
-      return await fetchJson<T>(alt, opts);
+      return await fetchJson<T>(alt, left === undefined ? opts : { ...opts, deadlineMs: left });
     } catch {
       throw err;
     }

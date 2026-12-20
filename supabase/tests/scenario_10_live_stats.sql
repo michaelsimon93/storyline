@@ -15,6 +15,10 @@ insert into player_live (game_id, player_id, played, minutes, points)
 select t_err('live stats: made can''t exceed attempted', $q$insert into player_live (game_id, player_id, played, fg_made, fg_attempted)
   values ('ba000000-0000-0000-0000-0000000000e1', 'ba000000-0000-0000-0000-0000000000b1', true, 5, 4)$q$, '%');
 select t_err('live stats: phase is live, break or final', $q$update game_live set phase = 'halftime'$q$, '%game_live_phase_check%');
+-- Attacks STO-264: clock shapes the parser keeps but the integration tests never write must pass the column check, or that game's whole score write fails.
+with w as (update game_live set clock = '12:00' where game_id = 'ba000000-0000-0000-0000-0000000000e1' returning clock) select t_eq('live stats: the clock column takes ESPN''s "12:00"', (select clock from w), '12:00');
+with w as (update game_live set clock = '45.3' where game_id = 'ba000000-0000-0000-0000-0000000000e1' returning clock) select t_eq('live stats: the clock column takes ESPN''s "45.3"', (select clock from w), '45.3');
+with w as (update game_live set clock = '0.0' where game_id = 'ba000000-0000-0000-0000-0000000000e1' returning clock) select t_eq('live stats: the clock column takes ESPN''s "0.0"', (select clock from w), '0.0');
 
 set role authenticated; select as_user('ba000000-0000-0000-0000-0000000000a1');
 select t_eq('live stats: a signed-in user reads the score', (select home_score || '-' || away_score || ' ' || period_label from game_live where game_id = 'ba000000-0000-0000-0000-0000000000e1'), '78-74 Q3');

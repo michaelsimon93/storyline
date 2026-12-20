@@ -8,6 +8,7 @@
 //   played a minute by the final). So didNotPlay alone never means "scratched"; the card asks ESPN's Out status for that.
 // - athlete.active means "on the court right now", not "on the roster": it isn't read.
 // - The final summary has no period or clock; the period label comes from the status name.
+// - displayClock is only kept while the period is being played: at a break it still shows the last value ("0.0").
 
 type Obj = Record<string, unknown>;
 
@@ -58,6 +59,8 @@ export interface LiveSummary {
   periodLabel: string;
   /** The period number ESPN gives (1–4, 5 = OT); null when ESPN gives none (final). "pre" = not started: never written. */
   period: number | null;
+  /** ESPN's game clock ("6:20", "45.3") while live; null at breaks, final, or when ESPN sends none or an odd value. */
+  clock: string | null;
   home: { espnTeamId: string; score: number };
   away: { espnTeamId: string; score: number };
   /** Keyed by ESPN athlete id. A player with no stats yet (hasn't checked in, or didn't play) is null. */
@@ -87,6 +90,9 @@ const KEYS = {
   fg: "fieldGoalsMade-fieldGoalsAttempted", threes: "threePointFieldGoalsMade-threePointFieldGoalsAttempted",
 } as const;
 
+/** "6:20", "12:00", "45.3", "9": the shapes ESPN's displayClock takes. Same rule as game_live.clock's check. */
+const CLOCK = /^\d{1,2}(:\d{2}|\.\d)?$/;
+
 export function parseLiveSummary(raw: unknown): LiveSummary {
   const data = obj(raw, "summary");
   const comp = obj(arr(obj(data.header, "header").competitions, "header.competitions")[0], "competition");
@@ -95,6 +101,8 @@ export function parseLiveSummary(raw: unknown): LiveSummary {
   const period = status.period === undefined ? null : int(status.period, "period");
   const { phase, label } = periodLabel(name, period);
   const shownPeriod = phase === "pre" ? null : period;
+  // Tolerant on purpose: a missing or odd clock hides the clock, it doesn't stop the score and stats from being written.
+  const clock = phase === "live" && typeof status.displayClock === "string" && CLOCK.test(status.displayClock) ? status.displayClock : null;
 
   const side = (s: "home" | "away") => {
     const c = obj(arr(comp.competitors, "competitors").find((x) => (x as Obj)?.homeAway === s), `${s} competitor`);
@@ -130,5 +138,5 @@ export function parseLiveSummary(raw: unknown): LiveSummary {
       });
     }
   }
-  return { phase, periodLabel: label, period: shownPeriod, home: side("home"), away: side("away"), players };
+  return { phase, periodLabel: label, period: shownPeriod, clock, home: side("home"), away: side("away"), players };
 }

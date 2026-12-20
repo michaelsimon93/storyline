@@ -8,7 +8,6 @@ import assert from "node:assert/strict";
 import { runLiveStats } from "../src/jobs/liveStats.js";
 import { parseLiveSummary } from "../src/domain/espnLive.js";
 import { optionalScheduledJobs } from "../src/jobs/index.js";
-import { nextRunEt } from "../src/scheduler.js";
 import type { Db } from "../src/lib/db.js";
 import { freshDb } from "./helpers/testDb.js";
 import { fixture, installFetch, json } from "./helpers/mockFetch.js";
@@ -26,7 +25,7 @@ function useEspn(body: string | object) {
     ? json(typeof body === "string" ? fixture(body) : body) : undefined);
 }
 const live = () => structuredClone(fixture("espn-summary-401910133-live.json")) as any;
-const gameRow = async () => (await db!.query(`select home_score, away_score, period, period_label, phase, checked_at, updated_at from game_live where game_id = $1`, [GAME])).rows[0];
+const gameRow = async () => (await db!.query(`select home_score, away_score, period, period_label, phase, clock, checked_at, updated_at from game_live where game_id = $1`, [GAME])).rows[0];
 const playerRows = async () => (await db!.query(`select player_id, played, minutes, points, fg_made, fg_attempted, threes_made, updated_at from player_live order by player_id`)).rows;
 const runs = async () => Number((await db!.query(`select count(*) n from pipeline_runs where job = 'live_stats'`)).rows[0].n);
 const flag = (on: boolean) => db!.query(`update feature_flags set enabled = $1 where key = 'live_stats'`, [on]);
@@ -71,10 +70,10 @@ test("live: the score and Q3 go to game_live; only carded players go to player_l
   try {
     const r = await runLiveStats(db!);
     assert.equal(r.status, "ok");
-    assert.deepEqual(r.status === "ok" && r.games, ["OKC @ CHA: 69-76 Q3"]);
+    assert.deepEqual(r.status === "ok" && r.games, ["OKC @ CHA: 69-76 Q3 6:20"]);
     assert.equal(f.calls.length, 1, "the uncarded game is never polled");
     const g = await gameRow();
-    assert.deepEqual([g.home_score, g.away_score, g.period, g.period_label, g.phase], [76, 69, 3, "Q3", "live"]);
+    assert.deepEqual([g.home_score, g.away_score, g.period, g.period_label, g.phase, g.clock], [76, 69, 3, "Q3", "live", "6:20"]);
     const p = await playerRows();
     assert.deepEqual(p.map((x: any) => [x.player_id, x.played, x.minutes, x.points, x.fg_made, x.fg_attempted, x.threes_made]), [
       [SGA, true, 22, 9, 3, 15, 1],
@@ -92,6 +91,19 @@ test("a re-run with the same answer is safe: same rows, nothing rewritten, only 
     assert.deepEqual(await playerRows(), before.p, "player rows (updated_at included) are untouched");
     assert.equal(g.updated_at.getTime(), before.g.updated_at.getTime(), "no value changed, so updated_at holds");
     assert.ok(g.checked_at > before.g.checked_at, "checked_at records the poll");
+  } finally { f.restore(); }
+});
+
+test("a clock that ticked with nothing else changed is a change: written, and updated_at moves so Realtime sends it", { skip }, async () => {
+  const before = await gameRow();
+  const d = live();
+  d.header.competitions[0].status.displayClock = "5:58";
+  const f = useEspn(d);
+  try {
+    await runLiveStats(db!);
+    const g = await gameRow();
+    assert.equal(g.clock, "5:58");
+    assert.ok(g.updated_at > before.updated_at);
   } finally { f.restore(); }
 });
 
@@ -126,7 +138,7 @@ test("final: the final box score is written once, then the game is never polled 
   try {
     await runLiveStats(db!);
     const g = await gameRow();
-    assert.deepEqual([g.home_score, g.away_score, g.period, g.period_label, g.phase], [121, 109, null, "FINAL", "final"]);
+    assert.deepEqual([g.home_score, g.away_score, g.period, g.period_label, g.phase, g.clock], [121, 109, null, "FINAL", "final", null]);
     const p = await playerRows();
     assert.deepEqual(p.map((x: any) => [x.player_id, x.played, x.minutes, x.points]), [[SGA, true, 35, 20], [BARN, true, 1, 0]]);
     const runsBefore = await runs();
@@ -217,13 +229,12 @@ test("a final summary without a box score doesn't freeze the game before the fin
 });
 
 // Attacks: acceptance criterion "never more than 2 minutes behind ESPN": the shipped schedule must poll at least every 2 minutes, all evening.
-test("the shipped live-stats schedule polls at least every 2 minutes through a game night, across midnight ET", { skip }, async () => {
+test("the shipped live-stats poll runs every 15 seconds, and one summary's deadline fits inside it (STO-264)", { skip }, async () => {
   const jobs = await optionalScheduledJobs(db!, { post: async () => {} }, async () => {});
-  const pattern = jobs.find((j) => j.job.name === "live_stats")!.pattern!;
-  const from = new Date("2026-12-18T23:00:00Z"), to = new Date("2026-12-19T08:00:00Z");   // 6 PM to 3 AM ET
-  let gap = 0;
-  for (let prev = from, t = nextRunEt(pattern, from); t && t < to; prev = t, t = nextRunEt(pattern, t)) gap = Math.max(gap, t.getTime() - prev.getTime());
-  assert.ok(gap > 0 && gap <= 2 * 60_000, `longest gap between polls is ${gap / 1000}s`);
+  const every = jobs.find((j) => j.job.name === "live_stats")!.everySeconds!;
+  assert.equal(every, 15);
+  const { rows: [cfg] } = await db!.query(`select config_int('live_stats_deadline_seconds') as s`);
+  assert.ok(cfg.s < every, `a run (deadline ${cfg.s}s) finishes before the next poll is due, so none are skipped`);
 });
 
 test("summaries are fetched together, each with live_stats_deadline_seconds, so one slow game can't hold up the run", { skip }, async () => {
@@ -242,7 +253,7 @@ test("summaries are fetched together, each with live_stats_deadline_seconds, so 
   try {
     const r = await runLiveStats(db!, { getSummary });
     assert.equal(most, 2, "both summaries were in flight at once");
-    assert.deepEqual(asked.map(([, d]) => d), [40_000, 40_000]);
+    assert.deepEqual(asked.map(([, d]) => d), [12_000, 12_000]);
     assert.ok(r.status === "ok" && r.failed.some((f) => /deadline passed/.test(f)));
     assert.equal((await liveRow(G2))?.period_label, "Q3", "the slow game's failure didn't stop the other");
   } finally { await done(G1); await done(G2); }

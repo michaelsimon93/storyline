@@ -273,6 +273,6 @@ export function optionalScheduledJobs(db: Db, feed: TestFeed, alert: Alert, pick
     { key: "settlement_schedule_et", job: settleJob(alert, feed) },
     { key: "game_status_schedule_et", job: gameStatusJob() },
     { key: "pick_feed_schedule_et", job: pickFeedJob(picks, alert) },
-    { key: "live_stats_schedule_et", job: liveStatsJob() },
+    { intervalKey: "live_stats_interval_seconds", job: liveStatsJob() },
   ]);
 }
