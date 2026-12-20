@@ -1,4 +1,5 @@
-import type { FeedRow, GameRow, PlayerRow, TeamRow } from "@/lib/deck";
+import type { DeckLive, FeedRow, GameRow, PlayerRow, TeamRow } from "@/lib/deck";
+import type { GameLiveRow, PlayerLiveRow } from "@/lib/live-stats";
 import { COLUMNS } from "@/lib/load-deck";
 import type { MyPickRow } from "@/lib/my-picks";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +15,8 @@ export interface LoadedMyPicks {
   games: GameRow[];
   /** The same price-age limit as Stories, so the sheet's card reads Price delayed when Stories would. */
   maxPriceAgeSeconds: number;
+  /** The live rows for the picks' games (v1.1), so the sheet's card shows the stats side as Stories does. Absent with the live_stats flag off. */
+  live?: DeckLive;
 }
 
 // Why exported: test/load-deck-columns.test.ts checks these against the SQL read-contract in
@@ -26,6 +29,8 @@ export const MY_PICKS_COLUMNS = {
   players: COLUMNS.players,
   teams: COLUMNS.teams,
   games: COLUMNS.games,
+  game_live: COLUMNS.game_live,
+  player_live: COLUMNS.player_live,
 } as const;
 
 // Why: every pick the user has made, all days (spec §7: today's first, then past). No cap in v1: one $5 pick per card
@@ -44,20 +49,30 @@ export async function loadMyPicks(): Promise<LoadedMyPicks> {
   if (picks.length === 0) return { loadedAt, picks, cards: [], players: [], teams: [], games: [], maxPriceAgeSeconds: 0 };
 
   const cardIds = [...new Set(picks.map((p) => p.card_id))];
-  const [cards, teams, config] = await Promise.all([
+  const [cards, teams, config, flags] = await Promise.all([
     db.from("card_feed").select(MY_PICKS_COLUMNS.card_feed).in("id", cardIds),
     db.from("teams").select(MY_PICKS_COLUMNS.teams),
-    db.from("app_config").select("key, value").eq("key", "max_price_age_seconds"),
+    db.from("app_config").select("key, value").in("key", ["max_price_age_seconds", "live_stats_stale_seconds"]),
+    db.rpc("my_flags"),
   ]);
   const cardRows = must(cards, "card_feed") as unknown as FeedRow[];
-  const maxPriceAgeSeconds = Number(must(config, "app_config")[0]?.value);
+  const settings = new Map(must(config, "app_config").map((r) => [r.key, Number(r.value)]));
+  const maxPriceAgeSeconds = Number(settings.get("max_price_age_seconds"));
+  // As on Stories: a failed flag read hides the stats side instead of breaking the screen.
+  const liveOn = !flags.error && ((flags.data ?? []) as { key: string; enabled: boolean }[]).some((f) => f.key === "live_stats" && f.enabled);
+  const staleSeconds = settings.get("live_stats_stale_seconds");
+  if (liveOn && staleSeconds === undefined) throw new Error("app_config: live_stats_stale_seconds is not readable");
   // No defaults in code (ADR-018): a missing setting is a broken deploy, so fail loudly, as Stories does.
   if (!Number.isFinite(maxPriceAgeSeconds)) throw new Error("app_config: max_price_age_seconds is not readable");
   const playerIds = [...new Set(cardRows.map((c) => c.player_id).filter((x): x is string => x !== null))];
   const gameIds = [...new Set(cardRows.map((c) => c.game_id))];
-  const [players, games] = await Promise.all([
+  const live = liveOn && gameIds.length > 0 && playerIds.length > 0;
+  const [players, games, gameLive, playerLive] = await Promise.all([
     playerIds.length ? db.from("players").select(MY_PICKS_COLUMNS.players).in("id", playerIds) : { data: [], error: null },
     gameIds.length ? db.from("games").select(MY_PICKS_COLUMNS.games).in("id", gameIds) : { data: [], error: null },
+    live ? db.from("game_live").select(MY_PICKS_COLUMNS.game_live).in("game_id", gameIds) : { data: [], error: null },
+    // Only the picked players' lines: picks span every day, so the whole box score of every game would grow for months.
+    live ? db.from("player_live").select(MY_PICKS_COLUMNS.player_live).in("game_id", gameIds).in("player_id", playerIds) : { data: [], error: null },
   ]);
 
   return {
@@ -68,5 +83,8 @@ export async function loadMyPicks(): Promise<LoadedMyPicks> {
     teams: must(teams, "teams") as TeamRow[],
     games: must(games, "games") as GameRow[],
     maxPriceAgeSeconds,
+    live: liveOn
+      ? { games: must(gameLive, "game_live") as GameLiveRow[], players: must(playerLive, "player_live") as PlayerLiveRow[], staleSeconds: staleSeconds! }
+      : undefined,
   };
 }

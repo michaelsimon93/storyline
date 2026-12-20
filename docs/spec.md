@@ -157,7 +157,8 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - **Hasn't played yet:** ESPN lists him with no stats (or doesn't list him at all: no `player_live` row). During a game ESPN marks a player who hasn't checked in as did-not-play (verified Dec 18, OKC @ CHA), so that flag can't mean scratched. **Not playing** comes only from ESPN's Out status (the same one behind Ruled out): "Not playing · $5 back when the game settles" for a picker, "Not playing" otherwise. We still never void picks ourselves; Kalshi's result decides.
 - **ESPN corrections** can move a number down (a rebound taken away). The card shows what ESPN says now; the meter can move backwards.
 - **Final:** the scoreboard reads FINAL, the loser's score is muted, and the meter and box stats freeze at ESPN's final numbers. The footer follows the result states (Won, Lost, Result pending, Final no pick).
-- A `live_stats` flag (ADR-018) turns the poller and the stats side off together; off, Live cards look as they do today.
+- **My Picks:** tapping a pick opens its card in the pick sheet on the same stats side, live during the game and frozen at the final numbers after (Michael, Dec 19). The pick cells' ring and progress line come later (design.md §6).
+- A `live_stats` flag (ADR-018) turns the poller and the stats side off together; off, Live cards look as they do today. The first stats side a user sees on a page logs `flag_exposure`.
 - **We never void picks ourselves.** "Out" only blocks new picks. Every result comes from Kalshi, so if a player listed Out ends up playing, his picks settle on what actually happened.
 
 **Before storylines are published**

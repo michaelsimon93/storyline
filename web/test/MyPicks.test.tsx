@@ -155,4 +155,26 @@ describe("MyPicks (design.md §6)", () => {
     expect(within(sheet).getByText("Pending")).toBeInTheDocument();
     expect(within(sheet).getByText("Pays")).toBeInTheDocument();
   });
+
+  it("a live pick's sheet opens on the same stats side as Stories, and streams that game while open (STO-256)", async () => {
+    const live = {
+      games: [{ game_id: "g1", home_score: 60, away_score: 55, period_label: "Q3", phase: "live" as const, checked_at: "2026-12-07T22:59:30Z" }],
+      players: [{ game_id: "g1", player_id: "p1", played: true, minutes: 24, points: 18, rebounds: 4, assists: 3, offensive_rebounds: 1, blocks: 0, fouls: 2, fg_made: 7, fg_attempted: 14, threes_made: 2, threes_attempted: 5 }],
+      staleSeconds: 180,
+    };
+    render(<MyPicks data={{ ...data([pick()], [card({ state: "live" })]), live }} />);
+    const before = rt.channels;
+    await userEvent.click(screen.getByRole("button", { name: /Jayson Tatum/ }));
+    const sheet = await screen.findByTestId("pick-sheet");
+    expect(within(sheet).getByTestId("live-stats")).toHaveAccessibleName(/BOS 60, PHI 55, third quarter\. Jayson Tatum 18 of 25 points, 7 to go\./);
+    expect(rt.channels).toBe(before + 1);
+    expect(rt.filter).toMatchObject({ table: "player_live", filter: "game_id=in.(g1)" });
+  });
+
+  it("with the live_stats flag off the sheet's card has no stats side", async () => {
+    render(<MyPicks data={data([pick()], [card({ state: "live" })])} />);
+    await userEvent.click(screen.getByRole("button", { name: /Jayson Tatum/ }));
+    const sheet = await screen.findByTestId("pick-sheet");
+    expect(within(sheet).queryByTestId("live-stats")).toBeNull();
+  });
 });

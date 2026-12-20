@@ -1,10 +1,14 @@
+"use client";
+
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatBalance, formatMoney, formatPct, payoutCents } from "@/lib/money";
 import { tipoffLabel } from "@/lib/deck";
+import type { LiveView } from "@/lib/live-stats";
 import { cn } from "@/lib/utils";
 import { PayoutLine } from "./PayoutLine";
+import { LiveStatsSide } from "./LiveStatsSide";
 import { PickButtons, type Side } from "./PickButtons";
 import { PlayerArt, type HookIcon, type TeamArt } from "./PlayerArt";
 import { StatusBadge, type StatusKind } from "./StatusBadge";
@@ -62,6 +66,11 @@ export interface CardDetails {
   statRow?: string;
   /** Live: the period, "Q3". */
   period?: string;
+  /**
+   * The stats side (v1.1, STO-23): once a game has stats the card opens on it, and a flip button shows the story.
+   * Null or left out: the card has only its story side, as before v1.1 (flag off, before tip-off, no stats yet).
+   */
+  live?: LiveView | null;
   /** A pick is in flight: the buttons are off until place_pick answers, so a double tap can't place two. */
   busy?: boolean;
   /**
@@ -85,6 +94,11 @@ type StateProps =
 export type StoryCardProps = ({ state: "loading"; className?: string }) | (CardDetails & StateProps & { className?: string });
 
 const POST_TIPOFF: CardState[] = ["locked", "final-pending", "won", "lost", "void", "final-no-pick", "live"];
+
+/** Whether the card shows a stats side: after tip-off, once the game has stats (spec §4). The screens log flag_exposure from this. */
+export function hasStatsSide(state: CardState, live: LiveView | null | undefined): boolean {
+  return !!live && POST_TIPOFF.includes(state);
+}
 
 // Why: before tip-off there is no badge. The time is already in the line row ("vs CHI · 8:00 PM ET"), so showing it
 // again in the corner said the same thing twice (STO-174). Live and Final are the game's status, so they take the
@@ -226,9 +240,66 @@ function PickArea({ p }: { p: Extract<StoryCardProps, { story?: unknown }> }) {
   }
 }
 
+// A real 44px button over the footer's right edge, a turn-around icon in --text-muted on --surface-2 (design.md §3).
+function FlipButton({ toStory, onFlip }: { toStory: boolean; onFlip: () => void }) {
+  return (
+    <button
+      type="button"
+      data-testid="flip"
+      aria-label={toStory ? "Show story" : "Show stats"}
+      onClick={onFlip}
+      className="absolute right-0 bottom-0 grid size-11 place-items-center rounded-pill text-text-muted"
+    >
+      <span className="grid size-8 place-items-center rounded-pill border border-border bg-surface-2">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 12a9 9 0 0 1 15-6.7L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" /><path d="M8 16H3v5" />
+        </svg>
+      </span>
+    </button>
+  );
+}
+
+// Why both faces stay mounted: the turn is one CSS transform over --motion-flip, the same both ways (Michael, Dec 18),
+// and a face that unmounts can't turn. The face you can't see is inert and hidden from screen readers. Under reduced
+// motion nothing rotates: the faces crossfade over the same time (design.md §2).
+const FACE = "absolute inset-0 flex flex-col overflow-hidden rounded-card-inner bg-surface [backface-visibility:hidden] motion-reduce:transition-opacity motion-reduce:duration-(--motion-flip)";
+
 const FRAME = "relative h-(--card-h) w-[300px] shrink-0 overflow-hidden rounded-card shadow-card";
 
+type DetailProps = Extract<StoryCardProps, { story?: unknown }>;
+
+// The story side: the art, the line row, the blurb, the pick area and the footer. `flip` adds the flip button.
+function StorySide({ p, badge, post, flip }: { p: DetailProps; badge: { kind: StatusKind; label?: string } | null; post: boolean; flip?: React.ReactNode }) {
+  const { story } = p;
+  const footer = p.compactFooter ? compactFooter(p) : <Footer p={p} />;
+  return (
+    <>
+      <PlayerArt art={story} hook={story.hook} hookIcon={story.hookIcon} badge={badge && <StatusBadge {...badge} />} />
+      <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-3 pb-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-display text-[28px] leading-none font-extrabold text-text uppercase">{story.lineLabel}</span>
+          <GameStatus p={p} />
+        </div>
+        {p.statRow && post && <p className="text-[13px] font-semibold text-text-3">{p.statRow}</p>}
+        <p className="line-clamp-5 text-sm leading-5 text-text-2">{story.blurb}</p>
+        <div className="flex-1" />
+        <PickArea p={p} />
+        {/* Two lines tall on every card, so the longest footer (Out of funds, claimed) never moves the buttons. */}
+        {flip ? (
+          <div className="relative flex min-h-11 items-center justify-center px-11">{footer}{flip}</div>
+        ) : p.compactFooter ? (
+          footer ? <div className="min-h-10">{footer}</div> : <div className="h-1" />
+        ) : (
+          <div className="min-h-10">{footer}</div>
+        )}
+      </div>
+    </>
+  );
+}
+
 export function StoryCard(props: StoryCardProps) {
+  // Opens on the stats side whenever it has one (Michael, Dec 18: one side story, the other stats).
+  const [showStory, setShowStory] = React.useState(false);
   if (props.state === "loading") {
     // A card-shaped skeleton in the same frame and size. No spinner; static, so reduced motion needs nothing.
     return (
@@ -251,32 +322,49 @@ export function StoryCard(props: StoryCardProps) {
   const gray = p.state === "ruled-out" || p.state === "void";
   const post = POST_TIPOFF.includes(p.state);
 
+  // The stats side shows after tip-off only, once the game has stats (spec §4). Before then the flip is hidden.
+  const live = hasStatsSide(p.state, p.live) ? p.live! : null;
   return (
     <article
       data-state={p.state}
+      data-side={live ? (showStory ? "story" : "stats") : undefined}
       aria-busy={p.busy || undefined}
       aria-label={`${story.playerName}, ${story.lineLabel}`}
       className={cn(FRAME, gray && "grayscale", p.className)}
       style={{ backgroundImage: `linear-gradient(135deg, ${story.primaryColor}, ${story.secondaryColor})`, padding: 7 }}
     >
-      <div className="flex h-full flex-col overflow-hidden rounded-card-inner bg-surface">
-        <PlayerArt art={story} hook={story.hook} hookIcon={story.hookIcon} badge={badge && <StatusBadge {...badge} />} />
-        <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-3 pb-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="font-display text-[28px] leading-none font-extrabold text-text uppercase">{story.lineLabel}</span>
-            <GameStatus p={p} />
+      {live ? (
+        <div className="relative h-full [perspective:1200px]">
+          <div
+            className={cn(
+              "relative h-full transition-transform duration-(--motion-flip) ease-standard [transform-style:preserve-3d] motion-reduce:transition-none",
+              showStory && "motion-safe:[transform:rotateY(180deg)]",
+            )}
+          >
+            <div className={cn(FACE, showStory && "motion-reduce:opacity-0")} inert={showStory || undefined} aria-hidden={showStory || undefined}>
+              <PlayerArt art={story} hook={story.hook} hookIcon={story.hookIcon} badge={badge && <StatusBadge {...badge} />} />
+              <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-3 pb-3">
+                <LiveStatsSide v={live} playerName={story.playerName} />
+                <div className="relative flex min-h-11 items-center justify-center px-11">
+                  {p.compactFooter ? compactFooter(p) : <Footer p={p} />}
+                  <FlipButton toStory onFlip={() => setShowStory(true)} />
+                </div>
+              </div>
+            </div>
+            <div
+              className={cn(FACE, "motion-safe:[transform:rotateY(180deg)]", !showStory && "motion-reduce:opacity-0")}
+              inert={!showStory || undefined}
+              aria-hidden={!showStory || undefined}
+            >
+              <StorySide p={p} badge={badge} post={post} flip={<FlipButton toStory={false} onFlip={() => setShowStory(false)} />} />
+            </div>
           </div>
-          {p.statRow && post && <p className="text-[13px] font-semibold text-text-3">{p.statRow}</p>}
-          <p className="line-clamp-5 text-sm leading-5 text-text-2">{story.blurb}</p>
-          <div className="flex-1" />
-          <PickArea p={p} />
-          {/* Two lines tall on every card, so the longest footer (Out of funds, claimed) never moves the buttons. */}
-          {p.compactFooter ? (() => {
-            const f = compactFooter(p);
-            return f ? <div className="min-h-10">{f}</div> : <div className="h-1" />;
-          })() : <div className="min-h-10"><Footer p={p} /></div>}
         </div>
-      </div>
+      ) : (
+        <div className="flex h-full flex-col overflow-hidden rounded-card-inner bg-surface">
+          <StorySide p={p} badge={badge} post={post} />
+        </div>
+      )}
       {/* The sheen covers the whole card, text included (design.md §3). Contrast is tested with it on (STO-151). */}
       <div aria-hidden="true" className="sheen pointer-events-none absolute inset-0" />
     </article>

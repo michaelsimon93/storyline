@@ -9,7 +9,7 @@ import { StoryCard, type StoryCardProps } from "./StoryCard";
 
 // Why (STO-251, design.md §6): tapping a pick in My Picks opens its story card in a glass sheet, plus a receipt the
 // list has no room for: stake, what came back, Return, and when the pick was made. It is the real StoryCard in the
-// pick's current state, built by the same buildDeck as Stories, so a live-stats card (STO-23) shows up here for free.
+// pick's current state, built by the same buildDeck as Stories, so it opens on the same stats side during and after a game (STO-23, STO-256).
 // The card drops its footer (compactFooter): the tiles carry the money. No title bar or X: like the profile sheet it
 // closes by dragging down, tapping the scrim or Escape (vaul/Radix), and the drag follows the finger.
 // Won and lost sheets glow from behind the card (--halo-win / --halo-loss, Michael Dec 18: celebrate wins, softer losses).
@@ -25,7 +25,8 @@ export function PickSheet({
   card: StoryCardProps | null;
   view: PickSheetView | null;
 }) {
-  const hasFooter = card && card.state !== "loading" && ["ruled-out", "void", "paused", "price-delayed"].includes(card.state);
+  // A card with a stats side keeps its footer row: the flip button lives there (v1.1).
+  const hasFooter = card && card.state !== "loading" && (["ruled-out", "void", "paused", "price-delayed"].includes(card.state) || !!card.live);
   return (
     <Drawer open={open && card !== null && view !== null} onOpenChange={onOpenChange}>
       <DrawerContent
