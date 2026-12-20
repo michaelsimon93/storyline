@@ -42,6 +42,11 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
     expect(screen.getAllByText("Your YES at 58% · now 71%")[0]).toBeInTheDocument();
   });
 
+  it("under a minute the clock shows ESPN's tenths as sent", () => {
+    render(<StoryCard {...sample("live")} live={view({}, { clock: "45.3" })} />);
+    expect(screen.getByTestId("live-clock")).toHaveTextContent(/^45\.3$/);
+  });
+
   it("the flip button shows the story and back, and the hidden side is inert", () => {
     const { container } = render(<StoryCard {...sample("live")} live={view()} />);
     const article = container.querySelector("article")!;
@@ -142,6 +147,7 @@ describe("liveSummary", () => {
     expect(liveSummary(view({}, { period_label: "END Q3", phase: "break" }), "X")).toContain("end of the third quarter");
     expect(liveSummary(view({}, { period_label: "2OT" }), "X")).toContain("6:20 left in double overtime");
     expect(liveSummary(view({}, { clock: null }), "X")).toContain("NYK 78, third quarter.");
+    expect(liveSummary(view({}, { clock: "45.3", period_label: "Q4" }), "X")).toContain("45.3 seconds left in the fourth quarter");
     expect(liveSummary(view({}, { period_label: "HALF", phase: "break" }), "X")).toContain("halftime");
     expect(liveSummary(view({}, { phase: "final", period_label: "FINAL" }), "X")).toMatch(/NYK 78, final\. X 18 of 25 points\.$/);
   });

@@ -23,12 +23,17 @@ function periodWords(label: string): string {
   return label;
 }
 
+/** "6:20" reads as is; under a minute ESPN sends "45.3", which reads as "45.3 seconds". */
+function clockWords(clock: string): string {
+  return clock.includes(":") ? clock : `${clock} seconds`;
+}
+
 const STAT_WORDS: Record<string, string> = { PTS: "points", REB: "rebounds", AST: "assists", "3PM": "threes", PRA: "points, rebounds and assists" };
 
 /** The one sentence the tile reads as (design.md §3), away team first like the tile: "BOS 74, NYK 78, 6:20 left in the third quarter. 18 of 25 points, 7 to go." */
 export function liveSummary(v: LiveView, playerName: string): string {
   const period = periodWords(v.periodLabel);
-  const when = v.phase === "final" ? "final" : v.clock ? `${v.clock} left in ${/^Q/.test(v.periodLabel) ? "the " : ""}${period}` : period;
+  const when = v.phase === "final" ? "final" : v.clock ? `${clockWords(v.clock)} left in ${/^Q/.test(v.periodLabel) ? "the " : ""}${period}` : period;
   const stale = v.staleLabel ? ` ${v.staleLabel}.` : "";
   return `${v.away.abbr} ${v.away.score}, ${v.home.abbr} ${v.home.score}, ${when}. ${playerName} ${v.value} of ${v.line} ${STAT_WORDS[v.statLabel] ?? v.statLabel}${v.note ? `, ${v.note}` : ""}.${stale}`;
 }
