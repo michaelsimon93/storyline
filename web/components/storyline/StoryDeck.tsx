@@ -8,6 +8,7 @@ import { useClaim } from "@/components/ClaimProvider";
 import { cardView, liveFor, withLiveRows, type CardFacts, type DeckCard, type Funds } from "@/lib/deck";
 import type { GameLiveRow, PlayerLiveRow } from "@/lib/live-stats";
 import { useLiveStatsFeed } from "@/lib/live-stats-feed";
+import { useFlagExposure } from "@/lib/flag-exposure";
 import { formatMoney, payoutCents } from "@/lib/money";
 import { placePick } from "@/lib/place-pick";
 import type { Side } from "./PickButtons";
@@ -53,6 +54,7 @@ const PICK_ERROR = {
 export function cardProps(c: DeckCard, ctx: { stakeCents: number; balanceCents: number }, extra: Partial<StoryCardProps>): StoryCardProps {
   const base = {
     story: c.story, prices: c.prices, pricesUpdatedAt: c.facts.pricesUpdatedAt, stakeCents: ctx.stakeCents, balanceCents: ctx.balanceCents,
+    live: c.live ?? null,
     ...extra,
   };
   switch (c.state) {
@@ -123,7 +125,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
         // Status and result are patched too, so an event that already triggered a refresh doesn't trigger another on every tick.
         const live = p ? { yesCents: p.yesCents, noCents: p.noCents, pricesUpdatedAt: p.pricesUpdatedAt, marketStatus: p.marketStatus, result: p.result } : {};
         const facts: CardFacts = { ...c.facts, ...live, ...local[c.id], live: withLiveRows(c.liveBase, c.facts.live, liveGames, livePlayers) };
-        return { ...c, facts, live: liveFor(c.liveBase, facts, nowMs, deck.liveStaleSeconds ?? 0), ...cardView(facts, nowMs, deck.maxPriceAgeSeconds, funds) };
+        return { ...c, facts, live: liveFor(c.liveBase, facts, nowMs, deck.liveStaleSeconds), ...cardView(facts, nowMs, deck.maxPriceAgeSeconds, funds) };
       }),
     [deck, patches, local, liveGames, livePlayers, nowMs, funds],
   );
@@ -146,6 +148,8 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
       onResync: () => router.refresh(),
     },
   );
+
+  useFlagExposure("live_stats", cards.some((c) => c.live));
 
   useLiveStatsFeed(
     React.useMemo(() => [...new Set(deck.cards.flatMap((c) => (c.liveBase ? [c.liveBase.gameId] : [])))], [deck.cards]),
