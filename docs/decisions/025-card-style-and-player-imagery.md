@@ -25,7 +25,7 @@ Storyline cards should feel like modern trading cards in the app's dark, glassy 
 1. **Style A ships in v1. Style B joins in v1.1** with the stats experience.
 2. **The art area shows the ESPN headshot,** falling back to a number circle in team colors when the URL is missing or the image fails.
 3. **Headshots are stored as an ESPN URL on the player row.** Mirroring to Supabase Storage is the upgrade path. Michael hasn't confirmed this choice. The URL pattern and the jersey-number source are unverified, so STO-148 checks them in the worker (ADR-003).
-4. **No team logos in v1.** Revisit if they're wanted.
+4. **No team logos in v1.** Revisit if they're wanted. *Revisited in STO-262 (Dec 20): logos on the live scoreboard only.*
 5. **Licensing isn't a concern** for this non-commercial side project.
 6. **The flip gesture is reserved for style B,** so nothing else in v1 uses it.
 

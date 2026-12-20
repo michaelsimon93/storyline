@@ -40,7 +40,7 @@ function glow(hex: string) {
 function TeamMark({ abbr }: { abbr: string }) {
   const url = teamLogoUrl(abbr);
   const [brokenUrl, setBrokenUrl] = React.useState<string | null>(null);
-  if (brokenUrl === url) return <span data-testid="team-abbr" className="text-[17px] font-bold tracking-[0.06em] text-text-3">{abbr}</span>;
+  if (brokenUrl === url) return <span data-testid="team-abbr" className="min-w-9 text-center text-[17px] font-bold tracking-[0.06em] text-text-3">{abbr}</span>;
   // eslint-disable-next-line @next/next/no-img-element -- a 36px CDN logo; next/image would need ESPN allow-listed for no gain
   return <img data-testid="team-logo" src={url} alt="" onError={() => setBrokenUrl(url)} className="size-9 shrink-0 object-contain" />;
 }

@@ -373,7 +373,7 @@ Designed now, built after v1. v1 has no way into the List view (§6, STO-185).
 - End card in the loop. "Done" means seen all 10, not picked all 10 (STO-16, 20).
 - "Ruled out" never refunds until the market voids (STO-14, ADR-004).
 - Price delay: picks pause past `max_price_age_seconds` (15 minutes), enforced in `place_pick` (STO-41). Prices are assumed current until then (STO-177).
-- **Brand review (STO-58, ADR-025):** card style A, "modern foil", in v1; style B (stats flip) with v1.1 stats. ESPN headshots with a number-circle fallback. No team logos in v1.
+- **Brand review (STO-58, ADR-025):** card style A, "modern foil", in v1; style B (stats flip) with v1.1 stats. ESPN headshots with a number-circle fallback. No team logos in v1 (live scoreboard only since STO-262).
 - Inter for screen titles and CTAs, Barlow on cards. Glass surfaces. Price-first YES/NO buttons. A ticker of story chips replaces the page dots. The list view is designed for after v1.
 - **Deferred to v1.1:** stake tiers (Coin flip / Gut call / Lock), a detail sheet with fact bullets, the "price moved" confirmation.
 - **Live stats (STO-23, Michael Dec 18):** a stats side that the card opens on during a game, with a flip to the story; meter zone in `--win`/`--loss` by pick side, fill in team colors; a ring on live pick cells (§3 Live stats side, §6). Still open: the pre-game stats side (last 5 games).
