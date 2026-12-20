@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CARD_SAMPLES } from "@/app/dev/components/sample-data";
-import { StoryCard } from "@/components/storyline/StoryCard";
+import { StoryCard, hasStatsSide } from "@/components/storyline/StoryCard";
 import { liveSummary } from "@/components/storyline/LiveStatsSide";
 import { liveView, LINE_AT, type GameLiveRow, type LiveViewInput, type PlayerLiveRow } from "@/lib/live-stats";
 
@@ -111,5 +111,15 @@ describe("liveSummary", () => {
     expect(liveSummary(view({}, { period_label: "2OT" }), "X")).toContain("double overtime");
     expect(liveSummary(view({}, { period_label: "HALF", phase: "break" }), "X")).toContain("halftime");
     expect(liveSummary(view({}, { phase: "final", period_label: "FINAL" }), "X")).toMatch(/BOS 74, final\. X 18 of 25 points\.$/);
+  });
+});
+
+describe("hasStatsSide (what flag_exposure is logged from)", () => {
+  it("is true only after tip-off with stats", () => {
+    expect(hasStatsSide("live", view())).toBe(true);
+    expect(hasStatsSide("won", view())).toBe(true);
+    expect(hasStatsSide("open", view())).toBe(false);
+    expect(hasStatsSide("picked", view())).toBe(false);
+    expect(hasStatsSide("live", null)).toBe(false);
   });
 });

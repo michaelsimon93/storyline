@@ -17,7 +17,7 @@ import type { LoadedDeck } from "@/lib/load-deck";
 import { useSeen } from "@/lib/seen";
 import { cn } from "@/lib/utils";
 import { EndCard, MAX_SHORTCUTS } from "./EndCard";
-import { StoryCard, type StoryCardProps } from "./StoryCard";
+import { StoryCard, hasStatsSide, type StoryCardProps } from "./StoryCard";
 import { StoryTicker } from "./StoryTicker";
 
 // Why: the page renders every card on the server, so the first card is in the HTML before any script runs
@@ -149,7 +149,7 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
     },
   );
 
-  useFlagExposure("live_stats", cards.some((c) => c.live));
+  useFlagExposure("live_stats", cards.some((c) => hasStatsSide(c.state, c.live)));
 
   useLiveStatsFeed(
     React.useMemo(() => [...new Set(deck.cards.flatMap((c) => (c.liveBase ? [c.liveBase.gameId] : [])))], [deck.cards]),

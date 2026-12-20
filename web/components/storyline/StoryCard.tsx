@@ -95,6 +95,11 @@ export type StoryCardProps = ({ state: "loading"; className?: string }) | (CardD
 
 const POST_TIPOFF: CardState[] = ["locked", "final-pending", "won", "lost", "void", "final-no-pick", "live"];
 
+/** Whether the card shows a stats side: after tip-off, once the game has stats (spec §4). The screens log flag_exposure from this. */
+export function hasStatsSide(state: CardState, live: LiveView | null | undefined): boolean {
+  return !!live && POST_TIPOFF.includes(state);
+}
+
 // Why: before tip-off there is no badge. The time is already in the line row ("vs CHI · 8:00 PM ET"), so showing it
 // again in the corner said the same thing twice (STO-174). Live and Final are the game's status, so they take the
 // time's place in the line row instead of a corner badge (Michael, STO-197). Only states about the pick get a badge.
@@ -318,7 +323,7 @@ export function StoryCard(props: StoryCardProps) {
   const post = POST_TIPOFF.includes(p.state);
 
   // The stats side shows after tip-off only, once the game has stats (spec §4). Before then the flip is hidden.
-  const live = post && p.live ? p.live : null;
+  const live = hasStatsSide(p.state, p.live) ? p.live! : null;
   return (
     <article
       data-state={p.state}

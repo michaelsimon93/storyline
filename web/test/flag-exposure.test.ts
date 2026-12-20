@@ -19,9 +19,12 @@ describe("logFlagExposure (ADR-018)", () => {
     expect(db.insert).toHaveBeenCalledWith("events", { user_id: "u1", event: "flag_exposure", props: { flag: "live_stats", enabled: true } });
   });
 
-  it("writes nothing without a session", async () => {
+  it("writes nothing without a session, and still logs once the session is there", async () => {
     db.session = null;
     await logFlagExposure("live_stats", true);
     expect(db.insert).not.toHaveBeenCalled();
+    db.session = { user: { id: "u1" } };
+    await logFlagExposure("live_stats", true);
+    expect(db.insert).toHaveBeenCalledTimes(1);
   });
 });

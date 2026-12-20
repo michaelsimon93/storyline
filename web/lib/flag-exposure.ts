@@ -12,12 +12,13 @@ const logged = new Set<string>();
 export async function logFlagExposure(flag: string, enabled: boolean): Promise<void> {
   const key = `${flag}:${enabled}`;
   if (logged.has(key)) return;
-  logged.add(key);
   try {
     const db = createClient();
     const { data } = await db.auth.getSession();
     const userId = data.session?.user.id;
-    if (!userId) return;
+    // No session yet: leave it unmarked, so the next render can log it once the session is there.
+    if (!userId || logged.has(key)) return;
+    logged.add(key);
     await db.from("events").insert({ user_id: userId, event: "flag_exposure", props: { flag, enabled } });
   } catch {
     // ignore: analytics only

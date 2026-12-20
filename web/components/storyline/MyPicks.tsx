@@ -15,6 +15,7 @@ import { TAB_ICONS } from "@/lib/tabs";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import { PickRow } from "./PickRow";
 import { PickSheet } from "./PickSheet";
+import { hasStatsSide } from "./StoryCard";
 import { cardProps } from "./StoryDeck";
 import { MessageIcon, MessageScreen } from "./MessageScreen";
 import { PicksStats } from "./PicksStats";
@@ -117,7 +118,7 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
       view: pickSheetView(row, item.kind, deckCard),
     };
   }, [selectedId, data, cards, view, nowMs, liveGames, livePlayers]);
-  useFlagExposure("live_stats", sheetOpen && !!sheet?.card && sheet.card.state !== "loading" && !!sheet.card.live);
+  useFlagExposure("live_stats", sheetOpen && !!sheet && sheet.card.state !== "loading" && hasStatsSide(sheet.card.state, sheet.card.live));
 
   // Only the open sheet's game streams: the list itself shows no live stats until the cells are built.
   const sheetGame = sheetOpen && selectedId ? cards.find((c) => c.id === data.picks.find((p) => p.id === selectedId)?.card_id)?.game_id : undefined;
