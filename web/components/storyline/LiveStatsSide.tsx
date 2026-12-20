@@ -25,9 +25,10 @@ function periodWords(label: string): string {
 
 const STAT_WORDS: Record<string, string> = { PTS: "points", REB: "rebounds", AST: "assists", "3PM": "threes", PRA: "points, rebounds and assists" };
 
-/** The one sentence the tile reads as (design.md §3), away team first like the tile: "BOS 74, NYK 78, third quarter. 18 of 25 points, 7 to go." */
+/** The one sentence the tile reads as (design.md §3), away team first like the tile: "BOS 74, NYK 78, 6:20 left in the third quarter. 18 of 25 points, 7 to go." */
 export function liveSummary(v: LiveView, playerName: string): string {
-  const when = v.phase === "final" ? "final" : periodWords(v.periodLabel);
+  const period = periodWords(v.periodLabel);
+  const when = v.phase === "final" ? "final" : v.clock ? `${v.clock} left in ${/^Q/.test(v.periodLabel) ? "the " : ""}${period}` : period;
   const stale = v.staleLabel ? ` ${v.staleLabel}.` : "";
   return `${v.away.abbr} ${v.away.score}, ${v.home.abbr} ${v.home.score}, ${when}. ${playerName} ${v.value} of ${v.line} ${STAT_WORDS[v.statLabel] ?? v.statLabel}${v.note ? `, ${v.note}` : ""}.${stale}`;
 }
@@ -62,7 +63,10 @@ function Scoreboard({ v }: { v: LiveView }) {
         {v.phase === "final" ? (
           <span className="font-sans text-xs font-bold tracking-[0.1em] text-text">FINAL</span>
         ) : (
-          <span data-testid="live-period" className="text-[17px] leading-none font-bold tracking-[0.06em] text-text-2">{v.periodLabel}</span>
+          <span className="flex flex-col items-center leading-none">
+            <span data-testid="live-period" className="text-[17px] leading-none font-bold tracking-[0.06em] text-text-2">{v.periodLabel}</span>
+            {v.clock && <span data-testid="live-clock" className="mt-1 font-sans text-xs font-semibold tabular-nums text-text-muted">{v.clock}</span>}
+          </span>
         )}
         <span className="flex items-center gap-2.5">{score("home")}{team("home")}</span>
       </div>

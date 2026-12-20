@@ -184,7 +184,7 @@ describe("labels", () => {
 });
 
 describe("buildDeck: live stats (STO-255)", () => {
-  const game = { game_id: "g1", home_score: 78, away_score: 74, period_label: "Q3", phase: "live" as const, checked_at: "2026-12-07T20:00:00Z" };
+  const game = { game_id: "g1", home_score: 78, away_score: 74, period_label: "Q3", phase: "live" as const, clock: null, checked_at: "2026-12-07T20:00:00Z" };
   const p1 = {
     game_id: "g1", player_id: "p1", played: true, minutes: 28, points: 18, rebounds: 7, assists: 5, offensive_rebounds: 2,
     blocks: 1, fouls: 3, fg_made: 7, fg_attempted: 15, threes_made: 2, threes_attempted: 6,
@@ -221,7 +221,7 @@ describe("buildDeck: live stats (STO-255)", () => {
 
 describe("withLiveRows", () => {
   const base = { gameId: "g1", playerId: "p1", stat: "points" as const, strike: 25, isOut: false, home: { abbr: "NYK", primary: "#006BB6" }, away: { abbr: "BOS", primary: "#007A33" }, playerColors: { primary: "#000000", secondary: "#FFFFFF" } };
-  const g = (s: number) => ({ game_id: "g1", home_score: s, away_score: 0, period_label: "Q1", phase: "live" as const, checked_at: "2026-12-07T20:00:00Z" });
+  const g = (s: number) => ({ game_id: "g1", home_score: s, away_score: 0, period_label: "Q1", phase: "live" as const, clock: null, checked_at: "2026-12-07T20:00:00Z" });
   const pl = (pts: number, player_id = "p1") => ({ game_id: "g1", player_id, played: true, minutes: 1, points: pts, rebounds: 0, assists: 0, offensive_rebounds: 0, blocks: 0, fouls: 0, fg_made: 0, fg_attempted: 0, threes_made: 0, threes_attempted: 0 });
 
   it("lays newer Realtime rows over the server's, per game and per player", () => {

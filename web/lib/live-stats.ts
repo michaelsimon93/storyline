@@ -13,6 +13,8 @@ export interface GameLiveRow {
   away_score: number;
   period_label: string;
   phase: "live" | "break" | "final";
+  /** ESPN's game clock as of the last poll ("6:20", "45.3"); null at breaks and once final (STO-264). */
+  clock: string | null;
   checked_at: string;
 }
 /** player_live as the app reads it. */
@@ -143,6 +145,8 @@ export interface LiveView {
   away: LiveTeam;
   /** "Q3", "HALF", "END Q3", "OT", "FINAL". */
   periodLabel: string;
+  /** The game clock under the period while the period is being played ("6:20"); null at breaks and on Final. */
+  clock: string | null;
   phase: GameLiveRow["phase"];
   /** On Final, the side whose score is muted. Never set during a game: a lead isn't highlighted (Michael). */
   loser: "home" | "away" | null;
@@ -200,6 +204,7 @@ export function liveView(i: LiveViewInput, nowMs: number, staleSeconds: number):
     home: { ...i.home, score: game.home_score },
     away: { ...i.away, score: game.away_score },
     periodLabel: game.period_label,
+    clock: game.phase === "live" ? game.clock ?? null : null,
     phase: game.phase,
     loser,
     statLabel: LIVE_STAT_LABEL[i.stat],

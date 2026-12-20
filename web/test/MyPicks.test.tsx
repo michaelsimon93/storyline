@@ -158,7 +158,7 @@ describe("MyPicks (design.md §6)", () => {
 
   it("a live pick's sheet opens on the same stats side as Stories, and streams that game while open (STO-256)", async () => {
     const live = {
-      games: [{ game_id: "g1", home_score: 60, away_score: 55, period_label: "Q3", phase: "live" as const, checked_at: "2026-12-07T22:59:30Z" }],
+      games: [{ game_id: "g1", home_score: 60, away_score: 55, period_label: "Q3", phase: "live" as const, clock: null, checked_at: "2026-12-07T22:59:30Z" }],
       players: [{ game_id: "g1", player_id: "p1", played: true, minutes: 24, points: 18, rebounds: 4, assists: 3, offensive_rebounds: 1, blocks: 0, fouls: 2, fg_made: 7, fg_attempted: 14, threes_made: 2, threes_attempted: 5 }],
       staleSeconds: 180,
     };

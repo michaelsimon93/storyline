@@ -206,7 +206,7 @@ select t_eq('web deck: players columns', (select count(*) >= 0 from (select id, 
 select t_eq('web deck: teams columns', (select count(*) >= 0 from (select id, abbr, primary_color, secondary_color from teams) x), true);
 select t_eq('web deck: games columns', (select count(*) >= 0 from (select id, home_team_id, away_team_id from games) x), true);
 select t_eq('web deck: own picks columns', (select count(*) >= 0 from (select id, card_id, market_id, side, price_cents, stake_cents, status, payout_cents, credit_id, created_at, settled_at from picks) x), true);
-select t_eq('web deck: game_live columns', (select count(*) >= 0 from (select game_id, home_score, away_score, period_label, phase, checked_at from game_live) x), true);
+select t_eq('web deck: game_live columns', (select count(*) >= 0 from (select game_id, home_score, away_score, period_label, phase, clock, checked_at from game_live) x), true);
 select t_eq('web deck: player_live columns', (select count(*) >= 0 from (select game_id, player_id, played, minutes, points, rebounds, assists, offensive_rebounds, blocks, fouls, fg_made, fg_attempted, threes_made, threes_attempted from player_live) x), true);
 select t_eq('web deck: the live stats stale limit is readable by the app', (select count(*) = 1 from app_config where key = 'live_stats_stale_seconds'), true);
 select t_eq('web deck: the live_stats flag is in my_flags', (select count(*) = 1 from my_flags() where key = 'live_stats'), true);
