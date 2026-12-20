@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 // vaul is built on Radix Dialog, so it traps focus and closes on Escape too.
 // noBodyStyles (STO-259): on iOS, vaul pins <body> with position: fixed on open "to force Safari toolbar to show".
 // When the toolbar was collapsed, it then expanded over the sheet's bottom and hid the pick sheet's last line.
-// Radix Dialog (under vaul) still locks page scroll, so dropping vaul's body styles loses nothing.
+// Page scroll stays locked: vaul's own usePreventScroll handles iOS and doesn't depend on noBodyStyles.
 export function Drawer(props: React.ComponentProps<typeof DrawerPrimitive.Root>) {
   return <DrawerPrimitive.Root noBodyStyles {...props} />;
 }
