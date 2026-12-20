@@ -6,9 +6,9 @@
 //   the 03:00 rollover gets its final box score (reviewer, PR 152); it stops once that's written. Once game_live reads final the
 //   game is never polled again, so the final numbers stay as Final cards and settled pick cells show them.
 // - Which players: only those on a card for that game. A carded player ESPN doesn't list is left alone.
-// - Safe to re-run: every write is an upsert keyed by game (and player). A row only changes when a value did, so
-//   Realtime sends nothing for a quiet minute. game_live.checked_at moves on every poll, so the app can tell
-//   "nothing happened" from "we stopped hearing" (live_stats_stale_seconds).
+// - Safe to re-run: every write is an upsert keyed by game (and player). A player_live row only changes when a value
+//   did. game_live.checked_at moves on every poll (so its row, and a Realtime event, goes out every poll), letting the
+//   app tell "nothing happened" from "we stopped hearing" (live_stats_stale_seconds); updated_at moves only on a change.
 // - Values are what ESPN says now: a correction can lower a number, and we write it (spec §4).
 // - Quiet when idle: the flag and "any game to poll?" are checked before withRun, so a run with nothing to do makes no
 //   ESPN call and writes no pipeline_runs row (it runs every 15 seconds, all day).
