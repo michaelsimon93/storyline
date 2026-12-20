@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PickRowKind } from "@/components/storyline/PickRow";
 import { buildDeck, type FeedRow } from "@/lib/deck";
 import type { MyPickRow } from "@/lib/my-picks";
-import { pickSheetView } from "@/lib/pick-sheet";
+import { fitSheet, pickSheetView, SHEET_MIN_CARD_SCALE } from "@/lib/pick-sheet";
 
 const feed: FeedRow = {
   id: "c1", market_id: "m1", sort_key: 1, subject: "player", player_id: "p1", team_id: 1, game_id: "g1", blurb: "Blurb", storyline_type: "hot_streak",
@@ -58,5 +58,27 @@ describe("pickSheetView (STO-251, design.md §6)", () => {
   it("only won and lost get a halo", () => {
     const halo = (kind: PickRowKind) => pickSheetView(row(), kind, card).halo;
     expect([halo("won"), halo("lost"), halo("didnt-play"), halo("ruled-out"), halo("live"), halo("upcoming")]).toEqual(["win", "loss", null, null, null, null]);
+  });
+});
+
+describe("fitSheet (STO-259: fit the pick sheet to what the browser shows)", () => {
+  const base = { layoutBottom: 874, viewTop: 0, viewHeight: 874, naturalHeight: 730, cardHeight: 488 };
+  it("leaves the sheet alone when everything fits", () => {
+    expect(fitSheet(base)).toEqual({ bottom: 0, maxHeight: 862, cardScale: 1 });
+  });
+  it("lifts the sheet above a toolbar drawn over the page's bottom edge", () => {
+    expect(fitSheet({ ...base, viewHeight: 804 }).bottom).toBe(70);
+  });
+  it("shrinks the card just enough for the receipt to fit the visible height", () => {
+    const f = fitSheet({ ...base, viewTop: 0, viewHeight: 700 });
+    expect(f.maxHeight).toBe(688);
+    expect(f.cardScale).toBeCloseTo((488 - 42) / 488);
+    expect(488 * (1 - f.cardScale)).toBeCloseTo(42);
+  });
+  it("stops shrinking at the floor and lets the sheet scroll instead", () => {
+    expect(fitSheet({ ...base, viewHeight: 400 }).cardScale).toBe(SHEET_MIN_CARD_SCALE);
+  });
+  it("never moves the sheet down", () => {
+    expect(fitSheet({ ...base, layoutBottom: 800 }).bottom).toBe(0);
   });
 });
