@@ -53,6 +53,7 @@ This setup is built for where Storyline is today: one always-on worker running j
 | All day | `price_poll` | Prices refresh about every 30s, backing off when rate-limited |
 | Tip-off | | Picks lock. Prices stay live |
 | During games | `game_status` | Every 2 minutes, ESPN's scoreboard moves cards to Live, then Final |
+| During games | `live_stats` | Every minute, ESPN box scores update each live card's score, quarter and stat line |
 | During and after games | settle | Every minute, Kalshi's results settle picks (a Yes can win mid-game). Payouts hit the ledger exactly once |
 
 **Why 7 AM:** early enough that fans wake up to something new, late enough that Kalshi has usually listed the day's props. Listing times vary (some days props appear mid-morning), so the pipeline retries every hour until evening and stays quiet until props appear.
@@ -117,6 +118,6 @@ cd web && npm install && npm run dev
 
 ## Roadmap
 
-- **Shipped:** daily AI-curated storylines, Yes/No picks with live prices, settlement from Kalshi results, display names and profiles, My Picks (with a tap-through sheet per pick), a daily reward wheel ($5 to $100, weighted odds picked by the server), leaderboard, Discord alerts and pick feed
-- **Next:** more story types (revenge games, milestones, matchups, breakouts), team markets (spread, moneyline, total), a "What we're watching" view for days with no games, live stat progress on cards (a stats side each card opens on during a game, with a meter toward the line)
+- **Shipped:** daily AI-curated storylines, Yes/No picks with live prices, settlement from Kalshi results, display names and profiles, My Picks (with a tap-through sheet per pick), live stats on cards during games (score, quarter and a meter toward the line, on a stats side the card flips to), a daily reward wheel ($5 to $100, weighted odds picked by the server), leaderboard, Discord alerts and pick feed
+- **Next:** more story types (revenge games, milestones, matchups, breakouts), team markets (spread, moneyline, total), a "What we're watching" view for days with no games, live progress rings on My Picks
 - **Later:** sign-in, follows and sharing, contests, an admin dashboard over the existing risk views, NFL
