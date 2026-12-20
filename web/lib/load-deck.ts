@@ -1,4 +1,5 @@
-import { buildDeck, type DeckCard, type FeedRow, type GameRow, type PickRow, type PlayerRow, type TeamRow } from "@/lib/deck";
+import { buildDeck, type DeckCard, type DeckLive, type FeedRow, type GameRow, type PickRow, type PlayerRow, type TeamRow } from "@/lib/deck";
+import type { GameLiveRow, PlayerLiveRow } from "@/lib/live-stats";
 import { payoutCents } from "@/lib/money";
 import { loadProfile } from "@/lib/load-profile";
 import { createClient } from "@/lib/supabase/server";
@@ -16,6 +17,8 @@ export interface LoadedDeck {
   /** What they'd collect if every pick hit, in cents (the settlement payout rule). */
   ifAllHitCents: number;
   cards: DeckCard[];
+  /** Stats older than this read "Updated 9:42 PM". Null when the live_stats flag is off: no stats side, no Realtime channel. */
+  liveStaleSeconds: number | null;
 }
 
 // Why exported: test/load-deck-columns.test.ts checks these against the SQL read-contract in
@@ -26,6 +29,8 @@ export const COLUMNS = {
   teams: "id, abbr, primary_color, secondary_color",
   games: "id, home_team_id, away_team_id",
   picks: "card_id, side, price_cents, stake_cents, status",
+  game_live: "game_id, home_score, away_score, period_label, phase, checked_at",
+  player_live: "game_id, player_id, played, minutes, points, rebounds, assists, offensive_rebounds, blocks, fouls, fg_made, fg_attempted, threes_made, threes_attempted",
 } as const;
 
 // Why: card_feed has the card, its market and its state, but not the player's name, headshot, number or the
@@ -41,11 +46,14 @@ export async function loadDeck(): Promise<LoadedDeck> {
   };
 
   // The balance read joins the first batch (STO-216): it's cached per request, so it's usually the page's own read.
-  const [day, teams, config, profile] = await Promise.all([
+  const [day, teams, config, profile, flags] = await Promise.all([
     db.rpc("storyline_today"),
     db.from("teams").select(COLUMNS.teams),
-    db.from("app_config").select("key, value").in("key", ["pick_stake_cents", "max_price_age_seconds"]),
+    db.from("app_config").select("key, value").in("key", ["pick_stake_cents", "max_price_age_seconds", "live_stats_stale_seconds"]),
     loadProfile(),
+    // Why my_flags and not a hard-coded check: the live_stats flag turns the worker and the stats side off together (spec §4).
+    // A failed flag read hides the stats side rather than breaking the page: Live cards then look as they did before v1.1.
+    db.rpc("my_flags"),
   ]);
   const today = must(day, "storyline_today") as unknown as string;
   const settings = new Map(must(config, "app_config").map((r) => [r.key, Number(r.value)]));
@@ -55,6 +63,9 @@ export async function loadDeck(): Promise<LoadedDeck> {
   if (stakeCents === undefined || maxPriceAgeSeconds === undefined) throw new Error("app_config: pick_stake_cents or max_price_age_seconds is not readable");
 
   const balanceCents = profile?.balanceCents ?? 0;
+  const liveOn = !flags.error && ((flags.data ?? []) as { key: string; enabled: boolean }[]).some((f) => f.key === "live_stats" && f.enabled);
+  const liveStaleSeconds = liveOn ? settings.get("live_stats_stale_seconds") : undefined;
+  if (liveOn && liveStaleSeconds === undefined) throw new Error("app_config: live_stats_stale_seconds is not readable");
 
   const feed = must(
     await db.from("card_feed").select(COLUMNS.card_feed).eq("slate_date", today).eq("placement", "core").order("sort_key"),
@@ -63,12 +74,19 @@ export async function loadDeck(): Promise<LoadedDeck> {
 
   const playerIds = [...new Set(feed.map((c) => c.player_id).filter((x): x is string => x !== null))];
   const gameIds = [...new Set(feed.map((c) => c.game_id))];
-  const [players, games, picks] = await Promise.all([
+  const live = liveOn && gameIds.length > 0;
+  const [players, games, picks, gameLive, playerLive] = await Promise.all([
     playerIds.length ? db.from("players").select(COLUMNS.players).in("id", playerIds) : { data: [], error: null },
     gameIds.length ? db.from("games").select(COLUMNS.games).in("id", gameIds) : { data: [], error: null },
     // Scoped to the signed-in user by RLS (read_own_picks); don't add a user filter, and don't widen that policy.
     feed.length ? db.from("picks").select(COLUMNS.picks).in("card_id", feed.map((c) => c.id)) : { data: [], error: null },
+    live ? db.from("game_live").select(COLUMNS.game_live).in("game_id", gameIds) : { data: [], error: null },
+    // Every player row for the slate's games, not only carded players: a game has ~26, and the card picks its own.
+    live ? db.from("player_live").select(COLUMNS.player_live).in("game_id", gameIds) : { data: [], error: null },
   ]);
+  const deckLive: DeckLive | undefined = liveOn
+    ? { games: must(gameLive, "game_live") as GameLiveRow[], players: must(playerLive, "player_live") as PlayerLiveRow[], staleSeconds: liveStaleSeconds! }
+    : undefined;
   const allPicks = must(picks, "picks") as PickRow[];
   // Voided picks stay in the list so a Void card knows it had one, but they are not today's picks.
   // One pick per card per user (a voided free trade can be reissued), so count each card once.
@@ -86,7 +104,8 @@ export async function loadDeck(): Promise<LoadedDeck> {
       must(players, "players") as PlayerRow[],
       must(teams, "teams") as TeamRow[],
       must(games, "games") as GameRow[],
-      { nowMs: loadedAt, maxPriceAgeSeconds, picks: allPicks, funds: { balanceCents, stakeCents } },
+      { nowMs: loadedAt, maxPriceAgeSeconds, picks: allPicks, funds: { balanceCents, stakeCents }, live: deckLive },
     ),
+    liveStaleSeconds: liveOn ? liveStaleSeconds! : null,
   };
 }

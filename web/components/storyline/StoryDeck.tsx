@@ -5,7 +5,9 @@ import useEmblaCarousel from "embla-carousel-react";
 import { useRouter } from "next/navigation";
 import { useBalance } from "@/components/BalanceProvider";
 import { useClaim } from "@/components/ClaimProvider";
-import { cardView, type CardFacts, type DeckCard, type Funds } from "@/lib/deck";
+import { cardView, liveFor, withLiveRows, type CardFacts, type DeckCard, type Funds } from "@/lib/deck";
+import type { GameLiveRow, PlayerLiveRow } from "@/lib/live-stats";
+import { useLiveStatsFeed } from "@/lib/live-stats-feed";
 import { formatMoney, payoutCents } from "@/lib/money";
 import { placePick } from "@/lib/place-pick";
 import type { Side } from "./PickButtons";
@@ -88,6 +90,9 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
   const claim = useClaim();
   const funds = React.useMemo<Funds>(() => ({ balanceCents, stakeCents }), [balanceCents, stakeCents]);
   const [patches, setPatches] = React.useState<Record<string, MarketPatch>>({});
+  // Live stat rows from Realtime (v1.1), keyed by game and by game:player, until the next server load.
+  const [liveGames, setLiveGames] = React.useState<Record<string, GameLiveRow>>({});
+  const [livePlayers, setLivePlayers] = React.useState<Record<string, PlayerLiveRow>>({});
   // Local facts until the next server load: a placed pick, or what a refused pick told us about the card.
   const [local, setLocal] = React.useState<Record<string, Partial<CardFacts>>>({});
   const [pending, setPending] = React.useState<string | null>(null);
@@ -100,6 +105,8 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
   // A new deck from the server (reconnect, state change) already holds the newest rows: drop the patches and restart the clock.
   React.useEffect(() => {
     setPatches({});
+    setLiveGames({});
+    setLivePlayers({});
     setLocal({});
     setFailure(null);
     setNowMs(deck.loadedAt);
@@ -115,10 +122,10 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
         const p = patches[c.marketId];
         // Status and result are patched too, so an event that already triggered a refresh doesn't trigger another on every tick.
         const live = p ? { yesCents: p.yesCents, noCents: p.noCents, pricesUpdatedAt: p.pricesUpdatedAt, marketStatus: p.marketStatus, result: p.result } : {};
-        const facts = { ...c.facts, ...live, ...local[c.id] };
-        return { ...c, facts, ...cardView(facts, nowMs, deck.maxPriceAgeSeconds, funds) };
+        const facts: CardFacts = { ...c.facts, ...live, ...local[c.id], live: withLiveRows(c.liveBase, c.facts.live, liveGames, livePlayers) };
+        return { ...c, facts, live: liveFor(c.liveBase, facts, nowMs, deck.liveStaleSeconds ?? 0), ...cardView(facts, nowMs, deck.maxPriceAgeSeconds, funds) };
       }),
-    [deck, patches, local, nowMs, funds],
+    [deck, patches, local, liveGames, livePlayers, nowMs, funds],
   );
 
   const cardsRef = React.useRef(cards);
@@ -136,6 +143,16 @@ export function StoryDeck({ deck }: { deck: LoadedDeck }) {
         // A status or result change moves the card to another state (Paused, Settled...) that card_feed decides, not us.
         if (c && (c.facts.marketStatus !== patch.marketStatus || c.facts.result !== patch.result)) router.refresh();
       },
+      onResync: () => router.refresh(),
+    },
+  );
+
+  useLiveStatsFeed(
+    React.useMemo(() => [...new Set(deck.cards.flatMap((c) => (c.liveBase ? [c.liveBase.gameId] : [])))], [deck.cards]),
+    deck.liveStaleSeconds !== null,
+    {
+      onGame: (g) => setLiveGames((prev) => ({ ...prev, [g.game_id]: g })),
+      onPlayer: (p) => setLivePlayers((prev) => ({ ...prev, [`${p.game_id}:${p.player_id}`]: p })),
       onResync: () => router.refresh(),
     },
   );

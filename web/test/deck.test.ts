@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDeck, cardView, lineLabel, resolveState, tipoffLabel, type CardFacts, type DeckContext, type FeedRow, type PickRow, type GameRow, type PlayerRow, type TeamRow } from "@/lib/deck";
+import { buildDeck, cardView, lineLabel, resolveState, tipoffLabel, withLiveRows, type CardFacts, type DeckLive, type DeckContext, type FeedRow, type PickRow, type GameRow, type PlayerRow, type TeamRow } from "@/lib/deck";
 
 const teams: TeamRow[] = [
   { id: 1, abbr: "BOS", primary_color: "#007A33", secondary_color: "#BA9653" },
@@ -180,5 +180,59 @@ describe("labels", () => {
   });
   it("formats tip time in ET whatever the server zone is", () => {
     expect(tipoffLabel("2026-07-01T23:00:00Z")).toBe("7:00 PM"); // EDT
+  });
+});
+
+describe("buildDeck: live stats (STO-255)", () => {
+  const game = { game_id: "g1", home_score: 78, away_score: 74, period_label: "Q3", phase: "live" as const, checked_at: "2026-12-07T20:00:00Z" };
+  const p1 = {
+    game_id: "g1", player_id: "p1", played: true, minutes: 28, points: 18, rebounds: 7, assists: 5, offensive_rebounds: 2,
+    blocks: 1, fouls: 3, fg_made: 7, fg_attempted: 15, threes_made: 2, threes_attempted: 6,
+  };
+  const live = (over: Partial<DeckLive> = {}): DeckLive => ({ games: [game], players: [p1], staleSeconds: 180, ...over });
+  const build = (r: Partial<FeedRow> = {}, c: Partial<DeckContext> = {}) => buildDeck([row({ state: "live", ...r })], players, teams, games, ctx(c))[0];
+
+  it("gives a player card its stats side once its game has a live row, with the home team first", () => {
+    const card = build({}, { live: live() });
+    expect(card.live).toMatchObject({ home: { abbr: "NYK", score: 78 }, away: { abbr: "BOS", score: 74 }, value: 18, note: "7 to go" });
+    // The Knicks have no colors in this table: the scoreboard falls back like the card does.
+    expect(card.live!.home.primary).toMatch(/^#/);
+  });
+
+  it("has no stats side with the flag off, before the game has a row, or on a card the stats side can't show", () => {
+    expect(build({}, {}).live).toBeNull();
+    expect(build({}, { live: live({ games: [] }) }).live).toBeNull();
+    expect(build({ subject: "team", player_id: null }, { live: live() }).live).toBeNull();
+    expect(build({ stat: "steals" }, { live: live() }).live).toBeNull();
+    expect(build({ strike: null }, { live: live() }).live).toBeNull();
+  });
+
+  it("reads the user's pick side for the zone, and treats a voided pick as no pick", () => {
+    const pick = (status: PickRow["status"]): PickRow => ({ card_id: "c1", side: "no", price_cents: 40, stake_cents: 500, status });
+    expect(build({}, { live: live(), picks: [pick("open")] }).live!.zone).toBe("var(--loss)");
+    expect(build({}, { live: live(), picks: [pick("void")] }).live!.zone).toBe("var(--divider-idle)");
+  });
+
+  it("uses only its own player's row from the game", () => {
+    const other = { ...p1, player_id: "p2", points: 40 };
+    expect(build({}, { live: live({ players: [other] }) }).live).toMatchObject({ value: 0, playerStatus: "not-yet" });
+  });
+});
+
+describe("withLiveRows", () => {
+  const base = { gameId: "g1", playerId: "p1", stat: "points" as const, strike: 25, isOut: false, home: { abbr: "NYK", primary: "#006BB6" }, away: { abbr: "BOS", primary: "#007A33" }, playerColors: { primary: "#000000", secondary: "#FFFFFF" } };
+  const g = (s: number) => ({ game_id: "g1", home_score: s, away_score: 0, period_label: "Q1", phase: "live" as const, checked_at: "2026-12-07T20:00:00Z" });
+  const pl = (pts: number, player_id = "p1") => ({ game_id: "g1", player_id, played: true, minutes: 1, points: pts, rebounds: 0, assists: 0, offensive_rebounds: 0, blocks: 0, fouls: 0, fg_made: 0, fg_attempted: 0, threes_made: 0, threes_attempted: 0 });
+
+  it("lays newer Realtime rows over the server's, per game and per player", () => {
+    const server = { game: g(10), player: pl(5) };
+    expect(withLiveRows(base, server, { g1: g(12) }, {})).toEqual({ game: g(12), player: pl(5) });
+    expect(withLiveRows(base, server, {}, { "g1:p1": pl(7), "g1:p2": pl(30, "p2") })).toEqual({ game: g(10), player: pl(7) });
+  });
+
+  it("gives a card its first stats when the game's first row arrives over Realtime", () => {
+    expect(withLiveRows(base, null, { g1: g(2) }, {})).toEqual({ game: g(2), player: null });
+    expect(withLiveRows(base, null, {}, { "g1:p1": pl(2) })).toBeNull(); // no game row yet: no stats side
+    expect(withLiveRows(null, null, { g1: g(2) }, {})).toBeNull();
   });
 });

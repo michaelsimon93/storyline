@@ -2,6 +2,7 @@ import type { CardPick, CardStory } from "@/components/storyline/StoryCard";
 import type { Side } from "@/components/storyline/PickButtons";
 import type { HookIcon } from "@/components/storyline/PlayerArt";
 import { FALLBACK_TEAM_PRIMARY, FALLBACK_TEAM_SECONDARY } from "@/lib/brand-colors";
+import { isLiveStat, liveView, type GameLiveRow, type LiveFacts, type LiveView, type LiveViewInput, type PlayerLiveRow } from "@/lib/live-stats";
 
 // Why: one pure function turns database rows into what the cards show, so the rules (stat labels, opponent,
 // tip time in ET) live in one place and are testable without a database (STO-16). The page loads rows; the
@@ -53,7 +54,16 @@ export interface CardFacts {
   marketStatus: FeedRow["market_status"];
   result: FeedRow["result"];
   pick: PickRow | null;
+  /** The worker's game_live and player_live rows (v1.1); null with no stats yet, or the live_stats flag off. */
+  live?: LiveFacts | null;
 }
+
+/** What the stats side needs besides the live rows; null when the card can't have one (a team card, an unknown stat). */
+export type LiveBase = Omit<LiveViewInput, "facts" | "side"> & {
+  /** Which Realtime rows belong to this card. */
+  gameId: string;
+  playerId: string;
+};
 
 export interface DeckCard {
   id: string;
@@ -66,6 +76,9 @@ export interface DeckCard {
   /** Which way a settled market went; only set on Final, no pick. */
   hit: Side | null;
   facts: CardFacts;
+  liveBase?: LiveBase | null;
+  /** The stats side (v1.1, STO-23). Null until the game has stats, and always null with the live_stats flag off. */
+  live?: LiveView | null;
 }
 
 const STAT_LABEL: Record<string, string> = { points: "PTS", rebounds: "REB", assists: "AST", threes: "3PM" };
@@ -164,12 +177,41 @@ export function cardView(f: CardFacts, nowMs: number, maxPriceAgeSeconds: number
   };
 }
 
+/**
+ * The stats side for a card, or null. Pure like cardView, so the browser re-runs it when a Realtime row arrives
+ * and as the clock moves (stale is decided against "now"). A voided pick counts as no pick, as on the card.
+ */
+export function liveFor(base: LiveBase | null | undefined, f: CardFacts, nowMs: number, staleSeconds: number): LiveView | null {
+  if (!base || !f.live) return null;
+  const side = f.pick && f.pick.status !== "void" ? f.pick.side : null;
+  return liveView({ ...base, facts: f.live, side }, nowMs, staleSeconds);
+}
+
+/**
+ * A card's live rows with any newer ones from Realtime laid over them (keyed by game id and "game:player").
+ * The server's rows stay until a newer one arrives, so a Realtime update for another player never blanks this one.
+ */
+export function withLiveRows(base: LiveBase | null | undefined, server: LiveFacts | null | undefined, games: Record<string, GameLiveRow>, players: Record<string, PlayerLiveRow>): LiveFacts | null {
+  if (!base) return null;
+  const game = games[base.gameId] ?? server?.game;
+  if (!game) return null;
+  return { game, player: players[`${base.gameId}:${base.playerId}`] ?? server?.player ?? null };
+}
+
+/** The live rows for the slate's games and the stale limit. Absent when the live_stats flag is off for this user. */
+export interface DeckLive {
+  games: GameLiveRow[];
+  players: PlayerLiveRow[];
+  staleSeconds: number;
+}
+
 export interface DeckContext {
   nowMs: number;
   maxPriceAgeSeconds: number;
   picks: PickRow[];
   /** Lets the server render Out of funds in the first paint, so the card doesn't flip after hydration. */
   funds?: Funds;
+  live?: DeckLive;
 }
 
 export function buildDeck(
@@ -182,6 +224,8 @@ export function buildDeck(
   const playerById = new Map(players.map((p) => [p.id, p]));
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const gameById = new Map(games.map((g) => [g.id, g]));
+  const liveGame = new Map((ctx.live?.games ?? []).map((g) => [g.game_id, g]));
+  const livePlayer = new Map((ctx.live?.players ?? []).map((p) => [`${p.game_id}:${p.player_id}`, p]));
   // A voided free trade can be reissued, so a card may have a void row and a live one: the live one is the pick.
   const pickByCard = new Map<string, PickRow>();
   for (const p of ctx.picks) {
@@ -228,7 +272,30 @@ export function buildDeck(
         marketStatus: row.market_status,
         result: row.result,
         pick: pickRow,
+        live: null,
       };
-      return { id: row.id, marketId: row.market_id, story, facts, ...cardView(facts, ctx.nowMs, ctx.maxPriceAgeSeconds, ctx.funds) };
+      // Only a player card on a stat the stats side knows gets one, and only when both teams resolve (the scoreboard needs them).
+      const home = game ? teamById.get(game.home_team_id) : undefined;
+      const away = game ? teamById.get(game.away_team_id) : undefined;
+      const liveBase: LiveBase | null =
+        ctx.live && row.subject === "player" && row.player_id && isLiveStat(row.stat) && row.strike !== null && home && away
+          ? {
+              gameId: row.game_id,
+              playerId: row.player_id,
+              stat: row.stat,
+              strike: row.strike,
+              isOut: row.is_out,
+              home: { abbr: home.abbr, primary: home.primary_color ?? FALLBACK_TEAM_PRIMARY },
+              away: { abbr: away.abbr, primary: away.primary_color ?? FALLBACK_TEAM_PRIMARY },
+              playerColors: { primary: story.primaryColor, secondary: story.secondaryColor },
+            }
+          : null;
+      const g = liveBase ? liveGame.get(row.game_id) : undefined;
+      if (g) facts.live = { game: g, player: livePlayer.get(`${row.game_id}:${row.player_id}`) ?? null };
+      return {
+        id: row.id, marketId: row.market_id, story, facts, liveBase,
+        live: liveFor(liveBase, facts, ctx.nowMs, ctx.live?.staleSeconds ?? 0),
+        ...cardView(facts, ctx.nowMs, ctx.maxPriceAgeSeconds, ctx.funds),
+      };
     });
 }
