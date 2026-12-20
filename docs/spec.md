@@ -147,10 +147,10 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 | Points | MIN · FG · 3PT · AST |
 | Rebounds | MIN · PTS · OREB · BLK |
 | Assists | MIN · PTS · FG · REB |
-| Threes | MIN · PTS · 3PA · FG |
+| Threes | MIN · PTS · 3PT · FG |
 | Points + rebounds + assists | MIN · PTS · REB · AST |
 
-  Always minutes, plus points on any line that isn't points (Michael, Dec 18). PRA's value is summed from points, rebounds and assists; threes made is the first half of ESPN's "3PT" ("4-9" → 4).
+  Always minutes, plus points on any line that isn't points (Michael, Dec 18). Threes cards show 3PT made-attempted ("7-14"), not attempts alone, even though the made count repeats the meter (Michael, Dec 20). PRA's value is summed from points, rebounds and assists; threes made is the first half of ESPN's "3PT" ("4-9" → 4).
 - **Progress wording:** short of the line, "N to go" (= line − value) for a YES pick or no pick, "N to spare" (= line − value − 1, since "12+" hits at 12) for a NO pick. Once the line is reached, nothing (the meter shows it). No game clock in v1: a 60-second poll would make it jump. Breaks read HALF, END Q3, OT, 2OT.
 - **No stats yet** (tip-off just happened, or ESPN hasn't posted the box score): the card stays on the story side with no flip button, as Live does today.
 - **Stale:** if the game's stats were last checked (`game_live.checked_at`) longer ago than `live_stats_stale_seconds` (an `app_config` row, 180), the stats side shows "Updated 9:42 PM" and keeps the last numbers.

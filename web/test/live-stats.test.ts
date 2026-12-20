@@ -25,11 +25,12 @@ describe("boxStrip (spec §4 table)", () => {
     expect(labels("points")).toEqual(["MIN", "FG", "3PT", "AST"]);
     expect(labels("rebounds")).toEqual(["MIN", "PTS", "OREB", "BLK"]);
     expect(labels("assists")).toEqual(["MIN", "PTS", "FG", "REB"]);
-    expect(labels("threes")).toEqual(["MIN", "PTS", "3PA", "FG"]);
+    expect(labels("threes")).toEqual(["MIN", "PTS", "3PT", "FG"]);
     expect(labels("pra")).toEqual(["MIN", "PTS", "REB", "AST"]);
   });
   it("shows made-attempted pairs", () => {
     expect(boxStrip("points", P).map((c) => c.value)).toEqual(["28", "7-15", "2-6", "5"]);
+    expect(boxStrip("threes", P).map((c) => c.value)).toEqual(["28", String(P.points), "2-6", "7-15"]);
   });
 });
 

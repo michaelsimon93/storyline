@@ -58,11 +58,13 @@ export interface BoxCell { label: string; value: string }
 export function boxStrip(stat: LiveStat, p: PlayerLiveRow): BoxCell[] {
   const c = (label: string, value: number | string): BoxCell => ({ label, value: String(value) });
   const min = c("MIN", p.minutes), pts = c("PTS", p.points), fg = c("FG", `${p.fg_made}-${p.fg_attempted}`);
+  const threes = c("3PT", `${p.threes_made}-${p.threes_attempted}`);
   switch (stat) {
-    case "points": return [min, fg, c("3PT", `${p.threes_made}-${p.threes_attempted}`), c("AST", p.assists)];
+    case "points": return [min, fg, threes, c("AST", p.assists)];
     case "rebounds": return [min, pts, c("OREB", p.offensive_rebounds), c("BLK", p.blocks)];
     case "assists": return [min, pts, fg, c("REB", p.rebounds)];
-    case "threes": return [min, pts, c("3PA", p.threes_attempted), fg];
+    // Made-attempted, not attempts alone (Michael, Dec 20: "14 3PA" read oddly). It repeats the meter's made count.
+    case "threes": return [min, pts, threes, fg];
     case "pra": return [min, pts, c("REB", p.rebounds), c("AST", p.assists)];
   }
 }
