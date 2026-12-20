@@ -24,14 +24,16 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
   it("a Live card with stats opens on the stats side, reading as one sentence", () => {
     const { container } = render(<StoryCard {...sample("live")} live={view()} />);
     expect(container.querySelector("article")).toHaveAttribute("data-side", "stats");
-    expect(stats()).toHaveAccessibleName("NYK 78, BOS 74, third quarter. Jayson Tatum 18 of 25 points, 7 to go.");
+    expect(stats()).toHaveAccessibleName("BOS 74, NYK 78, third quarter. Jayson Tatum 18 of 25 points, 7 to go.");
     // The center is the period alone: no LIVE label (Michael, STO-262). Each side shows the team's logo.
     expect(within(stats()).queryByText("LIVE")).toBeNull();
     expect(within(stats()).getByTestId("live-period")).toHaveTextContent(/^Q3$/);
     expect(within(stats()).getAllByTestId("team-logo").map((i) => i.getAttribute("src"))).toEqual([
-      "https://a.espncdn.com/i/teamlogos/nba/500/ny.png",
       "https://a.espncdn.com/i/teamlogos/nba/500/bos.png",
+      "https://a.espncdn.com/i/teamlogos/nba/500/ny.png",
     ]);
+    // Away on the left, home on the right (Michael, STO-263): NYK is home here.
+    expect(within(stats()).getByText("74").compareDocumentPosition(within(stats()).getByText("78")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(stats()).getByText("7 to go")).toBeInTheDocument();
     expect(within(stats()).getAllByText(/^(MIN|FG|3PT|AST)$/)).toHaveLength(4);
     // The footer on this side matches the story side's Live footer.
@@ -93,7 +95,7 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
     render(<StoryCard {...sample("live")} live={view()} />);
     const board = screen.getByTestId("live-scoreboard");
     fireEvent.error(within(board).getAllByTestId("team-logo")[0]);
-    expect(within(board).getByTestId("team-abbr")).toHaveTextContent("NYK");
+    expect(within(board).getByTestId("team-abbr")).toHaveTextContent("BOS");
     expect(within(board).getAllByTestId("team-logo")).toHaveLength(1);
   });
 
@@ -130,7 +132,7 @@ describe("liveSummary", () => {
     expect(liveSummary(view({}, { period_label: "END Q3", phase: "break" }), "X")).toContain("end of the third quarter");
     expect(liveSummary(view({}, { period_label: "2OT" }), "X")).toContain("double overtime");
     expect(liveSummary(view({}, { period_label: "HALF", phase: "break" }), "X")).toContain("halftime");
-    expect(liveSummary(view({}, { phase: "final", period_label: "FINAL" }), "X")).toMatch(/BOS 74, final\. X 18 of 25 points\.$/);
+    expect(liveSummary(view({}, { phase: "final", period_label: "FINAL" }), "X")).toMatch(/NYK 78, final\. X 18 of 25 points\.$/);
   });
 });
 
