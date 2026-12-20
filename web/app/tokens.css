@@ -127,6 +127,7 @@
   --motion-fast: 150ms;
   --motion-base: 200ms;
   --motion-sheet: 250ms;
+  --motion-flip: 450ms; /* the card flip between story and stats sides, the same both ways (Michael, Dec 18) */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   /* The tab bar lens settles with a slight overshoot, like a drop of glass (STO-230). */
   --ease-lens: cubic-bezier(0.3, 1.35, 0.5, 1);

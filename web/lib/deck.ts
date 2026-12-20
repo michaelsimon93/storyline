@@ -181,8 +181,9 @@ export function cardView(f: CardFacts, nowMs: number, maxPriceAgeSeconds: number
  * The stats side for a card, or null. Pure like cardView, so the browser re-runs it when a Realtime row arrives
  * and as the clock moves (stale is decided against "now"). A voided pick counts as no pick, as on the card.
  */
-export function liveFor(base: LiveBase | null | undefined, f: CardFacts, nowMs: number, staleSeconds: number): LiveView | null {
-  if (!base || !f.live) return null;
+export function liveFor(base: LiveBase | null | undefined, f: CardFacts, nowMs: number, staleSeconds: number | null): LiveView | null {
+  // No stale limit means the live_stats flag is off for this user: no stats side at all.
+  if (!base || !f.live || staleSeconds === null) return null;
   const side = f.pick && f.pick.status !== "void" ? f.pick.side : null;
   return liveView({ ...base, facts: f.live, side }, nowMs, staleSeconds);
 }
@@ -294,7 +295,7 @@ export function buildDeck(
       if (g) facts.live = { game: g, player: livePlayer.get(`${row.game_id}:${row.player_id}`) ?? null };
       return {
         id: row.id, marketId: row.market_id, story, facts, liveBase,
-        live: liveFor(liveBase, facts, ctx.nowMs, ctx.live?.staleSeconds ?? 0),
+        live: liveFor(liveBase, facts, ctx.nowMs, ctx.live?.staleSeconds ?? null),
         ...cardView(facts, ctx.nowMs, ctx.maxPriceAgeSeconds, ctx.funds),
       };
     });
