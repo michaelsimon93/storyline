@@ -109,6 +109,17 @@ test("a job's schedule row parses to its cron pattern; missing, mistyped or unpa
   assert.ok(!badCron.ok && /story_schedule_et/.test(badCron.problem));
 });
 
+test("an interval row parses to whole seconds; missing, mistyped or non-positive rows say why (STO-264)", async () => {
+  const { parseInterval } = await import("../src/lib/jobSchedules.js");
+  const k = "live_stats_interval_seconds";
+  assert.deepEqual(parseInterval(k, [{ key: k, value: 15 }]), { ok: true, seconds: 15 });
+  assert.deepEqual(parseInterval(k, []), { ok: false, problem: `missing ${k}` });
+  for (const value of ["15", 0, 2.5, null]) {
+    const r = parseInterval(k, [{ key: k, value }]);
+    assert.ok(!r.ok && /whole number of seconds/.test(r.problem), JSON.stringify(value));
+  }
+});
+
 test("the settlement settings load on their own, and a missing one names itself without touching the startup config", () => {
   assert.deepEqual(parseSettlementConfig([
     { key: "settlement_alert_repeat_minutes", value: 60 }, { key: "settlement_stuck_after_minutes", value: 480 },

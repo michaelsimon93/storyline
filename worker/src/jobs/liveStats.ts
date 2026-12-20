@@ -1,5 +1,5 @@
 // The live-stats poll (STO-254, STO-23; spec §4 "Live stats", ADR-029). While a carded game is on, it reads ESPN's game
-// summary about once a minute and writes the score to game_live and each carded player's box stats to player_live.
+// summary every 15 seconds (STO-264, for the clock) and writes the score and clock to game_live and each carded player's box stats to player_live.
 //
 // - Which games: today's slate (storyline_today()) and yesterday's, with at least one card, that are in progress, plus
 //   games that went final but whose final box score isn't written yet. Yesterday's is there so a game still running at
@@ -11,9 +11,9 @@
 //   "nothing happened" from "we stopped hearing" (live_stats_stale_seconds).
 // - Values are what ESPN says now: a correction can lower a number, and we write it (spec §4).
 // - Quiet when idle: the flag and "any game to poll?" are checked before withRun, so a run with nothing to do makes no
-//   ESPN call and writes no pipeline_runs row (it runs every minute, all day).
+//   ESPN call and writes no pipeline_runs row (it runs every 15 seconds, all day).
 // - Summaries are fetched together, each with live_stats_deadline_seconds, so one slow game can't push the next
-//   minute's run back (the scheduler skips a run while the last one is still going; qa, PR 152).
+//   run back (the scheduler skips a run while the last one is still going; qa, PR 152).
 // - One game's failure (its fetch, its answer, or its write) doesn't stop the others; it is listed in `failed`. If every
 //   game failed the run throws, so it is recorded failed and alerted like any job.
 // - Written only when it checks out: ESPN's home and away team ids must match ours (no ids on our side = not checked =
@@ -91,7 +91,7 @@ export async function runLiveStats(db: Db, opts: { date?: string; getSummary?: G
       if (s.phase === "final" && s.players.size === 0) { result.waiting.push(`${g.label}: final, box score not posted yet`); continue; }
       try {
         result.players += await write(db, g.id, s, carded.filter((c) => c.game_id === g.id));
-        result.games.push(`${g.label}: ${s.away.score}-${s.home.score} ${s.periodLabel}`);
+        result.games.push(`${g.label}: ${s.away.score}-${s.home.score} ${s.periodLabel}${s.clock ? ` ${s.clock}` : ""}`);
       } catch (err) {
         result.failed.push(`${g.label}: ${err instanceof Error ? err.message : err}`);
       }
@@ -104,15 +104,15 @@ export async function runLiveStats(db: Db, opts: { date?: string; getSummary?: G
 /** Upserts one game's score and its carded players' lines. Returns the number of player rows sent. */
 async function write(db: Db, gameId: string, s: LiveSummary, carded: { player_id: string; espn: string }[]): Promise<number> {
   await db.query(
-    `insert into game_live (game_id, home_score, away_score, period, period_label, phase)
-     values ($1, $2, $3, $4, $5, $6)
+    `insert into game_live (game_id, home_score, away_score, period, period_label, phase, clock)
+     values ($1, $2, $3, $4, $5, $6, $7)
      on conflict (game_id) do update set
        home_score = excluded.home_score, away_score = excluded.away_score, period = excluded.period,
-       period_label = excluded.period_label, phase = excluded.phase, checked_at = now(),
-       updated_at = case when (game_live.home_score, game_live.away_score, game_live.period, game_live.period_label, game_live.phase)
-                              is distinct from (excluded.home_score, excluded.away_score, excluded.period, excluded.period_label, excluded.phase)
+       period_label = excluded.period_label, phase = excluded.phase, clock = excluded.clock, checked_at = now(),
+       updated_at = case when (game_live.home_score, game_live.away_score, game_live.period, game_live.period_label, game_live.phase, game_live.clock)
+                              is distinct from (excluded.home_score, excluded.away_score, excluded.period, excluded.period_label, excluded.phase, excluded.clock)
                          then now() else game_live.updated_at end`,
-    [gameId, s.home.score, s.away.score, s.period, s.periodLabel, s.phase]);
+    [gameId, s.home.score, s.away.score, s.period, s.periodLabel, s.phase, s.clock]);
 
   const rows = carded.filter((c) => s.players.has(c.espn)).map((c) => {
     const p = s.players.get(c.espn) ?? null;

@@ -52,6 +52,21 @@ test("breaks and overtime: HALF, END Q3, OT, 2OT, END OT", () => {
   assert.equal(periodLabel("STATUS_SOMETHING_NEW", 4).label, "Q4", "an unknown status name still reads by its period");
 });
 
+test("the game clock: ESPN's displayClock while live; none at breaks, final, or when it's missing or odd", () => {
+  assert.equal(parseLiveSummary(live()).clock, "6:20");
+  const withStatus = (name: string, clock?: unknown) => {
+    const d = live(); const st = d.header.competitions[0].status; st.type.name = name;
+    if (clock === undefined) delete st.displayClock; else st.displayClock = clock;
+    return parseLiveSummary(d).clock;
+  };
+  assert.equal(withStatus("STATUS_IN_PROGRESS", "45.3"), "45.3", "under a minute ESPN shows tenths");
+  assert.equal(withStatus("STATUS_HALFTIME", "0.0"), null, "at a break the clock is stale");
+  assert.equal(withStatus("STATUS_END_PERIOD", "0.0"), null);
+  assert.equal(parseLiveSummary(final()).clock, null);
+  assert.equal(withStatus("STATUS_IN_PROGRESS"), null, "no clock hides the clock but still parses the score");
+  assert.equal(withStatus("STATUS_IN_PROGRESS", "6:20 - 3rd"), null, "an odd value is dropped, not stored");
+});
+
 test("just after tip-off there's no box score yet: a score row and no players", () => {
   const d = live(); delete d.boxscore;
   const s = parseLiveSummary(d);

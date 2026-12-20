@@ -9,7 +9,8 @@ import type { Alert } from "./alert.js";
 import { alertText } from "./alertText.js";
 import { validateSchedules, type Job, type Scheduled } from "../scheduler.js";
 
-export interface OptionalSchedule { key: string; job: Job }
+/** A job on a cron row (`key`), or on an every-N-seconds row (`intervalKey`) for jobs that need to run more than once a minute. */
+export type OptionalSchedule = { key: string; job: Job; intervalKey?: never } | { intervalKey: string; job: Job; key?: never };
 
 /** Pure: the cron pattern in an app_config row, or the reason it can't be used. */
 export function parseSchedule(key: string, rows: { key: string; value: unknown }[], job: string): { ok: true; pattern: string } | { ok: false; problem: string } {
@@ -20,19 +21,35 @@ export function parseSchedule(key: string, rows: { key: string; value: unknown }
   return { ok: true, pattern: row.value };
 }
 
+/** Pure: the whole number of seconds (at least 1) in an app_config row, or the reason it can't be used. */
+export function parseInterval(key: string, rows: { key: string; value: unknown }[]): { ok: true; seconds: number } | { ok: false; problem: string } {
+  const row = rows.find((r) => r.key === key);
+  if (!row) return { ok: false, problem: `missing ${key}` };
+  const v = row.value;
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 1) return { ok: false, problem: `${key} should be a whole number of seconds, got ${JSON.stringify(row.value)}` };
+  return { ok: true, seconds: v };
+}
+
 /**
  * The schedule for each job that has a usable row. A job whose row is missing, malformed or unreadable is left out and
  * alerted by name; the others are unaffected. Never throws (an alert that can't be sent is logged), so it can't stop startup.
  */
 export async function loadOptionalSchedules(db: Db, alert: Alert, jobs: OptionalSchedule[]): Promise<Scheduled[]> {
   const out: Scheduled[] = [];
-  for (const { key, job } of jobs) {
+  for (const s of jobs) {
+    const { job } = s;
+    const key = s.key ?? s.intervalKey;
     let problem: string | undefined;
     let cause: unknown;
     try {
       const { rows } = await db.query<{ key: string; value: unknown }>(`select key, value from app_config where key = $1`, [key]);
-      const parsed = parseSchedule(key, rows, job.name);
-      if (parsed.ok) out.push({ job, pattern: parsed.pattern }); else problem = parsed.problem;
+      if (s.intervalKey !== undefined) {
+        const parsed = parseInterval(key, rows);
+        if (parsed.ok) out.push({ job, everySeconds: parsed.seconds }); else problem = parsed.problem;
+      } else {
+        const parsed = parseSchedule(key, rows, job.name);
+        if (parsed.ok) out.push({ job, pattern: parsed.pattern }); else problem = parsed.problem;
+      }
     } catch (err) {
       problem = `${key} could not be read: ${err instanceof Error ? err.message : err}`;
       cause = err;
