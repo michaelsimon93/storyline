@@ -1,7 +1,10 @@
+"use client";
+
 import * as React from "react";
 import { SURFACE_COLOR, TEXT_MUTED_COLOR } from "@/lib/brand-colors";
 import { LINE_AT, type LiveView } from "@/lib/live-stats";
 import { teamGlow } from "@/lib/team-contrast";
+import { teamLogoUrl } from "@/lib/team-logos";
 import { cn } from "@/lib/utils";
 
 // Why: the stats side only lays out a LiveView (lib/live-stats.ts decides every word and number), so the story card
@@ -33,11 +36,20 @@ function glow(hex: string) {
   return teamGlow(hex, SURFACE_COLOR, TEXT_MUTED_COLOR).color;
 }
 
+/** The team's logo (36px, the scores' height); its abbreviation if the image fails. Decorative: the tile's summary names the teams. */
+function TeamMark({ abbr }: { abbr: string }) {
+  const url = teamLogoUrl(abbr);
+  const [brokenUrl, setBrokenUrl] = React.useState<string | null>(null);
+  if (brokenUrl === url) return <span data-testid="team-abbr" className="min-w-9 text-center text-[17px] font-bold tracking-[0.06em] text-text-3">{abbr}</span>;
+  // eslint-disable-next-line @next/next/no-img-element -- a 36px CDN logo; next/image would need ESPN allow-listed for no gain
+  return <img data-testid="team-logo" src={url} alt="" onError={() => setBrokenUrl(url)} className="size-9 shrink-0 object-contain" />;
+}
+
 function Scoreboard({ v }: { v: LiveView }) {
   const score = (side: "home" | "away") => (
     <span className={cn("text-[34px] leading-none font-extrabold", v.loser === side ? "text-text-muted" : "text-text")}>{v[side].score}</span>
   );
-  const abbr = (side: "home" | "away") => <span className="text-[17px] font-bold tracking-[0.06em] text-text-3">{v[side].abbr}</span>;
+  const team = (side: "home" | "away") => <TeamMark abbr={v[side].abbr} />;
   const home = glow(v.home.primary), away = glow(v.away.primary);
   return (
     <div
@@ -46,16 +58,13 @@ function Scoreboard({ v }: { v: LiveView }) {
       style={{ backgroundImage: `linear-gradient(100deg, ${home} 0%, ${home} 25%, ${away} 75%, ${away} 100%)` }}
     >
       <div className="flex items-center justify-between font-display uppercase">
-        <span className="flex items-baseline gap-2">{abbr("home")}{score("home")}</span>
+        <span className="flex items-center gap-2.5">{team("home")}{score("home")}</span>
         {v.phase === "final" ? (
           <span className="font-sans text-xs font-bold tracking-[0.1em] text-text">FINAL</span>
         ) : (
-          <span className="flex flex-col items-center leading-none">
-            <span className="font-sans text-[11px] font-bold tracking-[0.08em] text-text"><span className="text-live">● </span>LIVE</span>
-            <span className="mt-1 text-[17px] font-bold tracking-[0.06em] text-text-2">{v.periodLabel}</span>
-          </span>
+          <span data-testid="live-period" className="text-[17px] leading-none font-bold tracking-[0.06em] text-text-2">{v.periodLabel}</span>
         )}
-        <span className="flex items-baseline gap-2">{score("away")}{abbr("away")}</span>
+        <span className="flex items-center gap-2.5">{score("away")}{team("away")}</span>
       </div>
     </div>
   );

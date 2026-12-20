@@ -25,8 +25,13 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
     const { container } = render(<StoryCard {...sample("live")} live={view()} />);
     expect(container.querySelector("article")).toHaveAttribute("data-side", "stats");
     expect(stats()).toHaveAccessibleName("NYK 78, BOS 74, third quarter. Jayson Tatum 18 of 25 points, 7 to go.");
-    expect(within(stats()).getByText("LIVE")).toBeInTheDocument();
-    expect(within(stats()).getByText("Q3")).toBeInTheDocument();
+    // The center is the period alone: no LIVE label (Michael, STO-262). Each side shows the team's logo.
+    expect(within(stats()).queryByText("LIVE")).toBeNull();
+    expect(within(stats()).getByTestId("live-period")).toHaveTextContent(/^Q3$/);
+    expect(within(stats()).getAllByTestId("team-logo").map((i) => i.getAttribute("src"))).toEqual([
+      "https://a.espncdn.com/i/teamlogos/nba/500/ny.png",
+      "https://a.espncdn.com/i/teamlogos/nba/500/bos.png",
+    ]);
     expect(within(stats()).getByText("7 to go")).toBeInTheDocument();
     expect(within(stats()).getAllByText(/^(MIN|FG|3PT|AST)$/)).toHaveLength(4);
     // The footer on this side matches the story side's Live footer.
@@ -82,6 +87,14 @@ describe("story card stats side (design.md §3 Live stats side)", () => {
     expect(within(board).getByText("104")).toHaveClass("text-text");
     expect(screen.queryByTestId("live-note")).toBeNull();
     expect(screen.getAllByText("WON · $8.62")[0]).toBeInTheDocument();
+  });
+
+  it("a logo that fails to load falls back to the team's abbreviation", () => {
+    render(<StoryCard {...sample("live")} live={view()} />);
+    const board = screen.getByTestId("live-scoreboard");
+    fireEvent.error(within(board).getAllByTestId("team-logo")[0]);
+    expect(within(board).getByTestId("team-abbr")).toHaveTextContent("NYK");
+    expect(within(board).getAllByTestId("team-logo")).toHaveLength(1);
   });
 
   it("never highlights the leader during a game", () => {
