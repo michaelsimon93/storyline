@@ -57,3 +57,33 @@ export function pickSheetView(row: MyPickRow, kind: PickRowKind, card: DeckCard)
     halo: kind === "won" ? "win" : kind === "lost" ? "loss" : null,
   };
 }
+
+/** Smallest the pick sheet's card may shrink to make the receipt fit before the sheet scrolls instead. */
+export const SHEET_MIN_CARD_SCALE = 0.9;
+/** Page left showing above the sheet, px. */
+export const SHEET_TOP_GAP = 12;
+
+export interface SheetFitInput {
+  /** Where a `position: fixed; bottom: 0` box ends, in layout-viewport px. */
+  layoutBottom: number;
+  /** window.visualViewport offsetTop and height: the part of the page the browser actually shows. */
+  viewTop: number;
+  viewHeight: number;
+  /** The sheet's full height with the card at full size. */
+  naturalHeight: number;
+  cardHeight: number;
+}
+
+/**
+ * Fit the pick sheet to what's on screen (STO-259). iPhone browsers can show their bottom toolbar over the page while
+ * `bottom: 0` still means the screen's bottom edge, so the sheet's last line sat behind the toolbar. Lift the sheet by
+ * the covered strip, cap it to the visible height, and shrink the card (down to SHEET_MIN_CARD_SCALE, 90%: below that its 11px labels get too small) so the receipt
+ * still fits; past that the sheet scrolls.
+ */
+export function fitSheet(i: SheetFitInput): { bottom: number; maxHeight: number; cardScale: number } {
+  const bottom = Math.max(0, Math.round(i.layoutBottom - (i.viewTop + i.viewHeight)));
+  const maxHeight = Math.floor(i.viewHeight - SHEET_TOP_GAP);
+  const over = i.naturalHeight - maxHeight;
+  const cardScale = over > 0 ? Math.max(SHEET_MIN_CARD_SCALE, (i.cardHeight - over) / i.cardHeight) : 1;
+  return { bottom, maxHeight, cardScale };
+}
