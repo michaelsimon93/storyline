@@ -59,7 +59,7 @@ export function pickSheetView(row: MyPickRow, kind: PickRowKind, card: DeckCard)
 }
 
 /** Smallest the pick sheet's card may shrink to make the receipt fit before the sheet scrolls instead. */
-export const SHEET_MIN_CARD_SCALE = 0.8;
+export const SHEET_MIN_CARD_SCALE = 0.9;
 /** Page left showing above the sheet, px. */
 export const SHEET_TOP_GAP = 12;
 
@@ -77,7 +77,7 @@ export interface SheetFitInput {
 /**
  * Fit the pick sheet to what's on screen (STO-259). iPhone browsers can show their bottom toolbar over the page while
  * `bottom: 0` still means the screen's bottom edge, so the sheet's last line sat behind the toolbar. Lift the sheet by
- * the covered strip, cap it to the visible height, and shrink the card (down to SHEET_MIN_CARD_SCALE) so the receipt
+ * the covered strip, cap it to the visible height, and shrink the card (down to SHEET_MIN_CARD_SCALE, 90%: below that its 11px labels get too small) so the receipt
  * still fits; past that the sheet scrolls.
  */
 export function fitSheet(i: SheetFitInput): { bottom: number; maxHeight: number; cardScale: number } {

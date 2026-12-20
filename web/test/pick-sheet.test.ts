@@ -77,6 +77,7 @@ describe("fitSheet (STO-259: fit the pick sheet to what the browser shows)", () 
   });
   it("stops shrinking at the floor and lets the sheet scroll instead", () => {
     expect(fitSheet({ ...base, viewHeight: 400 }).cardScale).toBe(SHEET_MIN_CARD_SCALE);
+    expect(SHEET_MIN_CARD_SCALE).toBe(0.9);
   });
   it("never moves the sheet down", () => {
     expect(fitSheet({ ...base, layoutBottom: 800 }).bottom).toBe(0);
