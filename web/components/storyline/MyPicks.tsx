@@ -8,6 +8,9 @@ import { buildDeck, type FeedRow } from "@/lib/deck";
 import { buildMyPicks, type MyPickItem } from "@/lib/my-picks";
 import { pickSheetView } from "@/lib/pick-sheet";
 import { useLivePrices, type MarketPatch } from "@/lib/live-prices";
+import { useLiveStatsFeed } from "@/lib/live-stats-feed";
+import { useFlagExposure } from "@/lib/flag-exposure";
+import type { GameLiveRow, PlayerLiveRow } from "@/lib/live-stats";
 import { TAB_ICONS } from "@/lib/tabs";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import { PickRow } from "./PickRow";
@@ -62,10 +65,15 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
   const [patches, setPatches] = React.useState<Record<string, MarketPatch>>({});
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = React.useState(false);
+  // Live stat rows from Realtime for the open sheet's game (v1.1), until the next server load.
+  const [liveGames, setLiveGames] = React.useState<Record<string, GameLiveRow>>({});
+  const [livePlayers, setLivePlayers] = React.useState<Record<string, PlayerLiveRow>>({});
 
   // A new load from the server holds the newest rows: drop the patches and restart the clock from its time.
   React.useEffect(() => {
     setPatches({});
+    setLiveGames({});
+    setLivePlayers({});
     setNowMs(Date.now());
   }, [data]);
 
@@ -91,17 +99,33 @@ export function MyPicks({ data }: { data: LoadedMyPicks }) {
     const item = row && [...view.open, ...view.settled].find((p) => p.id === row.id);
     const feed = row && cards.find((c) => c.id === row.card_id);
     if (!row || !item || !feed) return null;
+    // The server's live rows with any newer ones from Realtime laid over them, by game and by game:player.
+    const live = data.live && {
+      ...data.live,
+      games: Object.values({ ...Object.fromEntries(data.live.games.map((g) => [g.game_id, g])), ...liveGames }),
+      players: Object.values({ ...Object.fromEntries(data.live.players.map((p) => [`${p.game_id}:${p.player_id}`, p])), ...livePlayers }),
+    };
     const [deckCard] = buildDeck([feed], data.players, data.teams, data.games, {
       nowMs,
       maxPriceAgeSeconds: data.maxPriceAgeSeconds,
       picks: data.picks.filter((p) => p.card_id === row.card_id),
+      live,
     });
     if (!deckCard) return null;
     return {
       card: cardProps(deckCard, { stakeCents: row.stake_cents, balanceCents: 0 }, {}),
       view: pickSheetView(row, item.kind, deckCard),
     };
-  }, [selectedId, data, cards, view, nowMs]);
+  }, [selectedId, data, cards, view, nowMs, liveGames, livePlayers]);
+  useFlagExposure("live_stats", sheetOpen && !!sheet?.card && sheet.card.state !== "loading" && !!sheet.card.live);
+
+  // Only the open sheet's game streams: the list itself shows no live stats until the cells are built.
+  const sheetGame = sheetOpen && selectedId ? cards.find((c) => c.id === data.picks.find((p) => p.id === selectedId)?.card_id)?.game_id : undefined;
+  useLiveStatsFeed(React.useMemo(() => (sheetGame ? [sheetGame] : []), [sheetGame]), !!data.live, {
+    onGame: (g) => setLiveGames((prev) => ({ ...prev, [g.game_id]: g })),
+    onPlayer: (p) => setLivePlayers((prev) => ({ ...prev, [`${p.game_id}:${p.player_id}`]: p })),
+    onResync: () => router.refresh(),
+  });
   const select = React.useCallback((id: string) => {
     setSelectedId(id);
     setSheetOpen(true);
