@@ -90,6 +90,23 @@ test("ESPN: a 429 or 5xx is not retried on the other host, once fetchJson is out
   }
 });
 
+// Attacks STO-264 "one summary's deadline is shorter than the poll interval": the 403 retry on the other host must share the caller's deadline, not start a fresh one.
+test("ESPN: the 403 retry on the other host stays inside the caller's deadline", async () => {
+  const original = globalThis.fetch;
+  restore = () => { globalThis.fetch = original; };
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.hostname === espn.WEB_HOST) { await new Promise((r) => setTimeout(r, 300)); return json({}, 403); }   // a slow 403
+    return new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal!.reason)));   // other host hangs
+  }) as typeof fetch;
+  const keepAlive = setTimeout(() => {}, 5_000);   // AbortSignal.timeout's timer doesn't hold the event loop open
+  const started = Date.now();
+  await assert.rejects(espn.getLiveSummary("401910133", { deadlineMs: 400 }));
+  const took = Date.now() - started;
+  clearTimeout(keepAlive);
+  assert.ok(took < 400 + 150, `a 400ms deadline took ${took}ms: the other host got a fresh deadline`);
+});
+
 test("ESPN: a 403 on the game log has no other host to try", async () => {
   const m = installFetch(() => json({}, 403));
   restore = m.restore;
