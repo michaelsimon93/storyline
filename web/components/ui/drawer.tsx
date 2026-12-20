@@ -6,7 +6,12 @@ import { cn } from "@/lib/utils";
 
 // Why: the bottom sheet is a glass surface with --radius-sheet top corners (design.md §2 Glass).
 // vaul is built on Radix Dialog, so it traps focus and closes on Escape too.
-export const Drawer = DrawerPrimitive.Root;
+// noBodyStyles (STO-259): on iOS, vaul pins <body> with position: fixed on open "to force Safari toolbar to show".
+// When the toolbar was collapsed, it then expanded over the sheet's bottom and hid the pick sheet's last line.
+// Radix Dialog (under vaul) still locks page scroll, so dropping vaul's body styles loses nothing.
+export function Drawer(props: React.ComponentProps<typeof DrawerPrimitive.Root>) {
+  return <DrawerPrimitive.Root noBodyStyles {...props} />;
+}
 export const DrawerTrigger = DrawerPrimitive.Trigger;
 export const DrawerClose = DrawerPrimitive.Close;
 
