@@ -166,7 +166,7 @@ describe("MyPicks (design.md §6)", () => {
     const before = rt.channels;
     await userEvent.click(screen.getByRole("button", { name: /Jayson Tatum/ }));
     const sheet = await screen.findByTestId("pick-sheet");
-    expect(within(sheet).getByTestId("live-stats")).toHaveAccessibleName(/BOS 60, PHI 55, third quarter\. Jayson Tatum 18 of 25 points, 7 to go\./);
+    expect(within(sheet).getByTestId("live-stats")).toHaveAccessibleName(/PHI 55, BOS 60, third quarter\. Jayson Tatum 18 of 25 points, 7 to go\./);
     expect(rt.channels).toBe(before + 1);
     expect(rt.filter).toMatchObject({ table: "player_live", filter: "game_id=in.(g1)" });
   });
