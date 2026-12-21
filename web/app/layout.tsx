@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "@/components/ui/sonner";
 import { BG_COLOR } from "@/lib/brand-colors";
 import { APP_DESCRIPTION } from "@/lib/copy";
@@ -23,6 +24,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh font-sans antialiased">
         {children}
         <Toaster />
+        {/* Why (STO-179): cookie-free page views, visitors, referrers and devices in Vercel → Analytics. Takes no props,
+            so it only sees the URL; no anonymous ID or display name is sent. Our routes carry no IDs or query strings. */}
+        <Analytics />
       </body>
     </html>
   );
