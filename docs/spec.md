@@ -18,7 +18,7 @@
 3. A user can make a pick.
 4. A user can swipe through all of today's cards.
 5. A user can view their picks and see how they resulted.
-6. The Leaderboard ranks users by Return (STO-236). The list view was removed to keep the card above the tab bar on phones (STO-185) and returns after v1.
+6. The Leaderboard ranks users by Return, Wins or Volume (STO-236, STO-267). The list view was removed to keep the card above the tab bar on phones (STO-185) and returns after v1.
 7. Users have a play-money bankroll: $100 to start, $5 per pick.
 8. Users set a display name on first visit.
 
@@ -28,7 +28,7 @@
 |---|---|---|
 | **v1 — core loop** | Curation pipeline, cards (Open / Out / Locked / Settled), $5 picks, settlement, My Picks, $100 starting balance, daily claim (a spin for $5 to $100 since STO-247), display name, waiting state, carousel, events logging | See real progress fast; friends picking on real cards |
 | **v1.1 — retention** | Live stat progress on cards, "price moved" prompt | Reasons to come back daily and during games |
-| **v2+** | Login, onboarding, leaderboard tabs beyond Return, consensus split, share my picks, where to watch, cash out, user-set wager/line, admin dashboard | — |
+| **v2+** | Login, onboarding, consensus split, share my picks, where to watch, cash out, user-set wager/line, admin dashboard | — |
 
 **Architecture rule:** v1 is built so v1.1 *adds* to it and doesn't change what's there. The data model includes v1.1's fields and states from day one (see §9 groundwork). Sections below tag v1.1 items explicitly.
 
@@ -267,7 +267,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
 - Shows the current balance and the W–L record.
 - Tapping a pick opens its sheet (STO-251, design.md §6): the story card as it is now, what was staked and came back, and when the pick was made.
 
-**Leaderboard** (STO-236): ranks everyone with a won or lost pick by Return, all-time; Wins and Volume tabs are "coming soon" (design.md §6).
+**Leaderboard** (STO-236, STO-267): ranks everyone with a won or lost pick by Return, Wins (won picks) or Volume (stakes on settled picks), all-time, one tab each (design.md §6).
 
 **Acceptance criteria**
 - [ ] The user's ID survives a page reload and a browser restart.
@@ -299,7 +299,7 @@ Runs each morning so the day's storylines are live **by 7:00 ET** (publish 6:50;
   - `grant_claimed`, `claim_modal_shown`, `claim_modal_dismissed` (STO-22)
 - Added in v1.1: `price_moved_prompt` (+ accepted/declined).
 - Display names are visible to all users (needed for the leaderboard and for following friends later). Picks stay private in v1. Friends seeing each other's picks comes with the follow feature.
-- **Leaderboard (STO-236):** each listed user's Return (settled net) is visible to all signed-in users, read only through `leaderboard_return()`, which returns rank, display name and Return and nothing else. Balances, picks and records stay private. You're listed once you have a won or lost pick.
+- **Leaderboard (STO-236):** each listed user's Return (settled net) is visible to all signed-in users, read only through `leaderboard(category)` (and its `leaderboard_return()` wrapper), which returns rank, display name and that category's number (Return, wins or Volume) and nothing else. Balances, picks and records stay private. You're listed once you have a won or lost pick.
 - Analysis is plain SQL queries. There are no dashboards in v1.
 - **Primary v1 signal is the morning read habit** (opens + how much of the pack gets viewed), not just picks. Units showed many fans read daily without picking. `card_view` carries the deck position so pack completion can be measured.
 
@@ -331,7 +331,7 @@ The web app and the worker are one repo with shared TypeScript types (`Card`, `P
 - Login and accounts
 - Real money
 - User-chosen wager amounts
-- List view (removed in STO-185; returns after v1). The Leaderboard ranks by Return only (STO-236)
+- List view (removed in STO-185; returns after v1). The Leaderboard ranks by Return, Wins and Volume only (STO-236, STO-267)
 - Human review queue and admin dashboard. Later, the dashboard will manage cards, blurbs, lines, re-resulting, and bonus funds. The risk views, reconciliation check, Discord risk reports and card suspend switch it will sit on top of **are** in v1: see `risk.md` (ADR-023).
 - Polymarket and cross-exchange prices
 - NFL and other sports
@@ -340,7 +340,7 @@ The web app and the worker are one repo with shared TypeScript types (`Card`, `P
 
 - **Where to watch (later):** show each game's network on the card and link out to it. ESPN's scoreboard already provides broadcasts tagged national / home / away, e.g. "Prime Video" (national) or "MyMi / Bucks App" (away). Two pieces of work: (1) a small table mapping network names to watch URLs, and (2) logic to show the national feed first and then a local feed relevant to the user. Some games have no broadcast listed, so the card needs a fallback.
 - **Cash out (later):** sell a pick back before it settles at the current price, as prediction-market platforms allow.
-- **Leaderboard:** v1 ranks everyone with a won or lost pick by Return, all-time, ties sharing a rank (STO-236; Michael, Dec 15). Wins and Volume rankings are later tabs; a combined score (winnings, streaks, referrals) is still TBD (STO-27).
+- **Leaderboard:** v1 ranks everyone with a won or lost pick by Return, Wins or Volume, all-time, ties sharing a rank (STO-236, STO-267; Michael, Dec 15 and Dec 20); a combined score (winnings, streaks, referrals) is still TBD (STO-27).
 
 - **Consensus split (later):** "62% of Storyline users picked Yes" on each card. This comes from our own pick data, so it needs no new data source.
 - **Streaks (later):** consecutive slate days with cards on which the user made **at least one pick**. Days without cards don't break a streak (ADR-015).

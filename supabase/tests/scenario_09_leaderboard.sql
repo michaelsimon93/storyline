@@ -77,6 +77,32 @@ select t_eq('leaderboard: the caller''s row says how far behind the next rank up
 select t_eq('leaderboard: other users'' rows carry no gap',
   (select count(*)::int from leaderboard_return() where not is_me and (behind_rank is not null or behind_cents is not null)), 0);
 
+
+-- ---------------------------------------------------------------- Wins and Volume (STO-267)
+-- Earlier scenarios' users may hold more wins or volume than the Lb_ users, so these check values and shared ranks only.
+select t_eq('leaderboard wins: counts won picks; a loss lists you but adds nothing (Charlie 1-1 has 1)',
+  (select string_agg(display_name || ':' || value, ',' order by lower(display_name))
+   from leaderboard('wins') where display_name like 'Lb\_%'),
+  'Lb_Alpha:1,Lb_Bravo:1,Lb_Charlie:1,Lb_Delta:1');
+select t_eq('leaderboard wins: equal wins share one rank',
+  (select count(distinct rank)::int from leaderboard('wins') where display_name like 'Lb\_%'), 1);
+select t_eq('leaderboard volume: sums settled stakes, a free-credit stake included (Delta) and a loss included (Charlie)',
+  (select string_agg(display_name || ':' || value, ',' order by lower(display_name))
+   from leaderboard('volume') where display_name like 'Lb\_%'),
+  'Lb_Alpha:100000,Lb_Bravo:200000,Lb_Charlie:200000,Lb_Delta:200000');
+select t_eq('leaderboard volume: equal volume shares a rank',
+  (select count(distinct rank)::int from leaderboard('volume') where display_name in ('Lb_Bravo', 'Lb_Charlie', 'Lb_Delta')), 1);
+select t_eq('leaderboard volume: less volume ranks below',
+  (select a.rank > b.rank from leaderboard('volume') a, leaderboard('volume') b
+   where a.display_name = 'Lb_Alpha' and b.display_name = 'Lb_Bravo'), true);
+select t_eq('leaderboard wins/volume: the same users are listed as on Return',
+  (select count(*)::int from (select display_name from leaderboard('wins') except select display_name from leaderboard_return()) d)
+  + (select count(*)::int from (select display_name from leaderboard('volume') except select display_name from leaderboard_return()) d), 0);
+select t_eq('leaderboard: leaderboard_return() is leaderboard(''return'')',
+  (select count(*)::int from (select * from leaderboard_return() except select * from leaderboard('return')) d), 0);
+select t_err('leaderboard: an unknown category is an error, not an empty board',
+  $q$select * from leaderboard('streaks')$q$, 'unknown leaderboard category%');
+
 select as_user('b9000000-0000-0000-0000-0000000000a2');
 select t_eq('leaderboard: a tie is not "ahead": Bravo, tied at #2, is behind #1',
   (select (behind_rank, behind_cents)::text from leaderboard_return() where is_me), '(1,100000)');
@@ -87,17 +113,51 @@ select as_user('b9000000-0000-0000-0000-0000000000a5');
 select t_eq('leaderboard: an unlisted caller has no row of their own (the app says they join once a pick wins or loses)',
   (select count(*)::int from leaderboard_return() where is_me), 0);
 
+-- attacks the Wins/Volume pinned-row gap: for each caller and category, behind_* must point at the nearest strictly
+-- higher number on the board (a tie is not "ahead"), in the category's own unit, or be null at the top
+create function pg_temp.lb_gap_ok(p_category text) returns boolean language sql as $$
+  with b as (select * from leaderboard(p_category)), me as (select * from b where is_me),
+  want as (select b.rank, b.value - me.value as gap from b, me where b.value > me.value order by b.value asc limit 1)
+  select (select (behind_rank, behind_value)::text from me) = coalesce((select (w.rank, w.gap)::text from want w), '(,)')
+     and exists (select 1 from me)
+$$;
+select as_user('b9000000-0000-0000-0000-0000000000a3');
+select t_eq('leaderboard wins/volume: Alpha''s gap is the nearest higher number, in wins and in cents',
+  pg_temp.lb_gap_ok('wins') and pg_temp.lb_gap_ok('volume'), true);
+select as_user('b9000000-0000-0000-0000-0000000000a2');
+select t_eq('leaderboard wins/volume: Bravo, tied with others, gets the gap to the next higher number, not to a tie',
+  pg_temp.lb_gap_ok('wins') and pg_temp.lb_gap_ok('volume'), true);
+-- attacks privacy: only the caller's own gap may leave the function, on every category
+select t_eq('leaderboard wins/volume: other users'' rows carry no gap',
+  (select count(*)::int from leaderboard('wins') where not is_me and (behind_rank is not null or behind_value is not null))
+  + (select count(*)::int from leaderboard('volume') where not is_me and (behind_rank is not null or behind_value is not null)), 0);
+-- attacks the approved "settled" rule and pick privacy: an open pick must not move Wins or Volume (the board would
+-- otherwise reveal a user's pending picks the moment they're placed)
+reset role;
+select pg_temp.lb_pick('b9000000-0000-0000-0000-0000000000a3', 'c2', 'open', 500, null);
+set role authenticated; select as_user('b9000000-0000-0000-0000-0000000000a3');
+select t_eq('leaderboard wins/volume: an open pick adds nothing to Wins or Volume (Alpha stays 1 win, $1,000)',
+  (select w.value || ':' || v.value from leaderboard('wins') w, leaderboard('volume') v
+   where w.display_name = 'Lb_Alpha' and v.display_name = 'Lb_Alpha'), '1:100000');
+reset role;
+delete from picks where user_id = 'b9000000-0000-0000-0000-0000000000a3' and status = 'open';
+set role authenticated;
+
 -- ---------------------------------------------------------------- privacy: rank, name and Return only
 reset role;
 select t_eq('leaderboard: returns only rank, name, Return and the caller''s own gap (no user id, balance, picks or record)',
   pg_get_function_result('leaderboard_return'::regproc),
   'TABLE(rank integer, display_name text, return_cents integer, is_me boolean, behind_rank integer, behind_cents integer)');
+select t_eq('leaderboard(category): returns only rank, name, the number and the caller''s own gap',
+  pg_get_function_result('leaderboard(text)'::regprocedure),
+  'TABLE(rank integer, display_name text, value integer, is_me boolean, behind_rank integer, behind_value integer)');
 set role authenticated; select as_user('b9000000-0000-0000-0000-0000000000a4');
 select t_eq('leaderboard: users still can''t read anyone else''s picks directly',
   (select count(*)::int from picks where user_id <> 'b9000000-0000-0000-0000-0000000000a4'), 0);
 reset role;
 set role anon;
 select t_err('leaderboard: anon can''t call it', $q$select * from leaderboard_return()$q$, 'permission denied%');
+select t_err('leaderboard: anon can''t call the category board either', $q$select * from leaderboard('wins')$q$, 'permission denied%');
 reset role;
 
 -- ---------------------------------------------------------------- the size cap keeps the caller's own row
@@ -133,6 +193,9 @@ select pg_temp.lb_pick('b9000000-0000-0000-0000-0000000000a8', 'c2', 'void', 500
 set role authenticated; select as_user('b9000000-0000-0000-0000-0000000000a8');
 select t_eq('leaderboard: a free-credit loss lists you at $0 Return; a free-credit void adds nothing',
   (select return_cents || ':' || is_me from leaderboard_return() where display_name = 'Lb_Hotel'), '0:true');
+select t_eq('leaderboard: a free-credit loss and void count toward Volume, not Wins',
+  (select w.value || ':' || v.value from leaderboard('wins') w, leaderboard('volume') v
+   where w.display_name = 'Lb_Hotel' and v.display_name = 'Lb_Hotel'), '0:10000');
 reset role;
 
 -- attacks a call with no user id: is_me must be false, not null, so the app never has to guess

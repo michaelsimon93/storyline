@@ -1,7 +1,7 @@
 // Sample data for /dev/components (STO-43): no backend calls. Team colors are copied from the real 30-team table
 // (worker/src/domain/nbaTeams.ts), so this file is allowlisted for raw colors in scripts/check-raw-colors.mjs.
 import type { CardStory, StoryCardProps } from "@/components/storyline/StoryCard";
-import type { LeaderRow } from "@/lib/leaderboard";
+import type { Boards, LeaderRow } from "@/lib/leaderboard";
 import type { LoadedMyPicks } from "@/lib/load-my-picks";
 import type { MyPickRow } from "@/lib/my-picks";
 import type { FeedRow } from "@/lib/deck";
@@ -129,12 +129,26 @@ export const SAMPLE_MY_PICKS: LoadedMyPicks = {
   maxPriceAgeSeconds: 120,
 };
 
-/** Leaderboard sample (STO-236): the B2 board's names, with you at #14. */
-export const SAMPLE_LEADERS: LeaderRow[] = [
-  ["BuzzerBeater", 4218], ["Hoopz_Kid", 3140], ["MikeTheSixth", 2795], ["dimes_only", 1962], ["RimRunner22", 1508],
-  ["TripleDbl", 944], ["glassEater", 610], ["LateFouls", 485], ["jaybird_23", 220], ["Corner3s", 105], ["AndOne", 0],
-  ["Fastbreak", -226], ["PostUpPete", -498],
-].map(([display_name, return_cents], i) => ({
-  rank: i + 1, display_name: display_name as string, return_cents: return_cents as number, is_me: false, behind_rank: null, behind_cents: null,
-}));
-SAMPLE_LEADERS.push({ rank: 14, display_name: "SwishFan482", return_cents: -634, is_me: true, behind_rank: 13, behind_cents: 136 });
+/** Leaderboard sample (STO-236, STO-267): the B2 board's names, with you at #14 on Return. */
+const LEADER_NAMES = ["BuzzerBeater", "Hoopz_Kid", "MikeTheSixth", "dimes_only", "RimRunner22", "TripleDbl", "glassEater",
+  "LateFouls", "jaybird_23", "Corner3s", "AndOne", "Fastbreak", "PostUpPete"];
+const sampleBoard = (values: number[], me: Omit<LeaderRow, "display_name" | "is_me">): LeaderRow[] => {
+  // Rank like the SQL: ties share a rank.
+  const rows = values.map((value, i) => ({
+    rank: values.indexOf(value) + 1, display_name: LEADER_NAMES[i], value, is_me: false, behind_rank: null, behind_value: null,
+  }));
+  return [...rows, { ...me, display_name: "SwishFan482", is_me: true }];
+};
+export const SAMPLE_BOARDS: Boards = {
+  return: sampleBoard([4218, 3140, 2795, 1962, 1508, 944, 610, 485, 220, 105, 0, -226, -498],
+    { rank: 14, value: -634, behind_rank: 13, behind_value: 136 }),
+  wins: sampleBoard([23, 19, 17, 17, 14, 12, 11, 9, 9, 8, 6, 5, 4], { rank: 14, value: 3, behind_rank: 13, behind_value: 1 }),
+  volume: sampleBoard([184500, 96000, 61250, 42000, 38500, 25000, 21000, 15500, 12000, 9000, 7500, 6000, 5500],
+    { rank: 14, value: 3000, behind_rank: 13, behind_value: 2500 }),
+};
+/** The same boards before you have a won or lost pick: you're not listed. */
+export const SAMPLE_BOARDS_OFF: Boards = {
+  return: SAMPLE_BOARDS.return.filter((r) => !r.is_me),
+  wins: SAMPLE_BOARDS.wins.filter((r) => !r.is_me),
+  volume: SAMPLE_BOARDS.volume.filter((r) => !r.is_me),
+};
