@@ -30,7 +30,7 @@ import { StatTile } from "@/components/storyline/StatTile";
 import { StatusBadge } from "@/components/storyline/StatusBadge";
 import { StoryCard } from "@/components/storyline/StoryCard";
 import { Leaderboard } from "@/components/storyline/Leaderboard";
-import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, GRAY_HEADSHOT, SAMPLE_LEADERS, SAMPLE_MY_PICKS, TEAM_COLORS } from "./sample-data";
+import { ART_CARD, ART_SAMPLES, CARD_SAMPLES, GRAY_HEADSHOT, SAMPLE_BOARDS, SAMPLE_BOARDS_OFF, SAMPLE_MY_PICKS, TEAM_COLORS } from "./sample-data";
 
 const SAMPLE_WHEEL = [500, 1000, 1500, 2500, 5000, 10000];
 
@@ -165,17 +165,17 @@ function StorylineComponents() {
         <EmptyState variant="christmas-eve" />
       </Section>
 
-      <Section title="Leaderboard: ranked, not ranked yet, empty (STO-236)">
+      <Section title="Leaderboard: ranked, not ranked yet, empty (STO-236; Wins and Volume tabs STO-267)">
         {/* translateZ makes each frame the pinned row's containing block, so it sits at the frame's bottom, not the page's. */}
-        {[SAMPLE_LEADERS, SAMPLE_LEADERS.filter((r) => !r.is_me), []].map((rows, i) => (
+        {[SAMPLE_BOARDS, SAMPLE_BOARDS_OFF, { return: [], wins: [], volume: [] }].map((boards, i) => (
           <div key={i} className="relative h-[700px] overflow-y-auto rounded-tile border border-border-subtle px-6 [transform:translateZ(0)]">
-            <Leaderboard rows={rows} name="SwishFan482" />
+            <Leaderboard boards={boards} name="SwishFan482" />
           </div>
         ))}
       </Section>
 
-      <Section title="ComingSoon: Leaders Wins and Volume tabs (STO-236)">
-        <ComingSoon title="Wins" line="A board for most wins is on its way. Your stats count from day one." />
+      <Section title="ComingSoon: the shared coming-soon frame (no screen uses it since STO-267)">
+        <ComingSoon title="Feature" line="A short line on what is coming and when." />
       </Section>
 
       <Section title="EndCard: some unseen, all seen">

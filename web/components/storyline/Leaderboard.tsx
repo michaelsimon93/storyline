@@ -3,43 +3,27 @@
 import { useState } from "react";
 import type * as React from "react";
 import Link from "next/link";
-import { ComingSoon, TrophyIcon } from "@/components/ComingSoon";
+import { TrophyIcon } from "@/components/ComingSoon";
 import { buttonVariants } from "@/components/ui/button";
 import { initials } from "@/components/storyline/AvatarButton";
 import { MessageScreen } from "@/components/storyline/MessageScreen";
-import { buildBoard, medalOf, type LeaderRow } from "@/lib/leaderboard";
-import { formatMoney, formatSignedMoney } from "@/lib/money";
+import { behindLine, buildBoard, CATEGORIES, formatValue, medalOf, type Boards, type Category, type LeaderRow } from "@/lib/leaderboard";
 import { cn } from "@/lib/utils";
 
 // Why (STO-236, canvas board B2, Michael Dec 15): a top-3 podium, then plain rows on the background, and your own row
 // pinned in glass above the tab bar so you always see where you stand. Only Return shows (no record), colored and
 // signed like the Picks tab, since the sign is the cue that isn't color (design.md §4, §7). Sizes start at the 320
-// board's and step up from 360px (Michael: the 402 type felt clunky at 320). Wins and Volume are tabs that say
-// "coming soon" until they rank (Michael, Dec 16).
+// board's and step up from 360px (Michael: the 402 type felt clunky at 320). Wins and Volume (STO-267) are the same
+// board with a different number: Wins a bare count, Volume compact money, both in --text since neither is a gain or a
+// loss.
 
-const CATEGORIES = [
-  { id: "return", label: "Return" },
-  { id: "wins", label: "Wins" },
-  { id: "volume", label: "Volume" },
-] as const;
-type Category = (typeof CATEGORIES)[number]["id"];
-
-export function Leaderboard({ rows, name }: { rows: LeaderRow[]; name: string }) {
+export function Leaderboard({ boards, name }: { boards: Boards; name: string }) {
   const [tab, setTab] = useState<Category>("return");
   return (
     <div className="pt-3">
       <CategoryTabs value={tab} onChange={setTab} />
       <div role="tabpanel" id={`leaders-${tab}`} aria-labelledby={`leaders-tab-${tab}`}>
-        {tab === "return" ? (
-          <ReturnBoard rows={rows} name={name} />
-        ) : (
-          <ComingSoon
-            // The tabs row sits above the frame, so it gives up that height to keep the screen from scrolling.
-            className="min-h-[calc(100dvh-15rem)] pt-[max(0px,calc((100dvh-15rem-21rem)/2))]"
-            title={tab === "wins" ? "Wins" : "Volume"}
-            line={`A board for most ${tab === "wins" ? "wins" : "volume"} is on its way. Your stats count from day one.`}
-          />
-        )}
+        <CategoryBoard key={tab} category={tab} rows={boards[tab]} name={name} />
       </div>
     </div>
   );
@@ -90,7 +74,7 @@ function CategoryTabs({ value, onChange }: { value: Category; onChange: (c: Cate
   );
 }
 
-function ReturnBoard({ rows, name }: { rows: LeaderRow[]; name: string }) {
+function CategoryBoard({ category, rows, name }: { category: Category; rows: LeaderRow[]; name: string }) {
   if (rows.length === 0) {
     return (
       <MessageScreen
@@ -111,15 +95,15 @@ function ReturnBoard({ rows, name }: { rows: LeaderRow[]; name: string }) {
   return (
     // pb leaves room for the pinned row, so the last row can scroll clear of it.
     <div className="pb-20">
-      <Podium rows={board.podium} />
+      <Podium rows={board.podium} category={category} />
       {board.rest.length > 0 && (
         <ol aria-label="More leaders" className="flex flex-col">
           {board.rest.map((r) => (
-            <BoardRow key={`${r.rank}-${r.display_name}`} row={r} />
+            <BoardRow key={`${r.rank}-${r.display_name}`} row={r} category={category} />
           ))}
         </ol>
       )}
-      <PinnedRow me={board.me} name={name} />
+      <PinnedRow me={board.me} name={name} category={category} />
     </div>
   );
 }
@@ -128,21 +112,21 @@ const RING = { gold: "border-reward shadow-podium-gold", silver: "border-medal-s
 const BADGE = { gold: "bg-reward", silver: "bg-medal-silver", bronze: "bg-medal-bronze" } as const;
 
 /** #2, #1, #3 left to right, #1 raised. Each tile fades into the background; the avatar overlaps its top edge. */
-function Podium({ rows }: { rows: LeaderRow[] }) {
+function Podium({ rows, category }: { rows: LeaderRow[]; category: Category }) {
   // Visual order puts #1 in the middle; the list order (and screen readers) stays 1, 2, 3.
   const order = [1, 0, 2];
   return (
     <ol aria-label="Top three" className="grid grid-cols-3 items-end gap-1.5 pt-5 pb-2 min-[360px]:gap-2">
       {rows.map((r, i) => (
         <li key={`${r.rank}-${r.display_name}`} style={{ order: order.indexOf(i) }} className="min-w-0">
-          <PodiumStep row={r} first={i === 0} />
+          <PodiumStep row={r} first={i === 0} category={category} />
         </li>
       ))}
     </ol>
   );
 }
 
-function PodiumStep({ row, first }: { row: LeaderRow; first: boolean }) {
+function PodiumStep({ row, first, category }: { row: LeaderRow; first: boolean; category: Category }) {
   // The podium is the first three rows, so rank is 1-3 and there's always a medal. (With ranks 1, 2, 3, 3 the second #3
   // sits first in the list, without a medal: rare, and the list never shows medals.)
   const medal = medalOf(row.rank) ?? "bronze";
@@ -179,13 +163,13 @@ function PodiumStep({ row, first }: { row: LeaderRow; first: boolean }) {
           {row.display_name}
           {row.is_me && <span className="sr-only"> (you)</span>}
         </span>
-        <ReturnValue cents={row.return_cents} className="text-[19px] min-[360px]:text-[28px]" />
+        <Value category={category} value={row.value} className="text-[19px] min-[360px]:text-[28px]" />
       </div>
     </div>
   );
 }
 
-function BoardRow({ row }: { row: LeaderRow }) {
+function BoardRow({ row, category }: { row: LeaderRow; category: Category }) {
   return (
     <li className="flex h-[54px] items-center gap-3 border-b border-border-subtle last:border-b-0 min-[360px]:h-16">
       <span className="w-6 shrink-0 text-[15px] font-semibold text-text-muted tabular-nums">
@@ -197,7 +181,7 @@ function BoardRow({ row }: { row: LeaderRow }) {
         {row.display_name}
         {row.is_me && <span className="sr-only"> (you)</span>}
       </span>
-      <ReturnValue cents={row.return_cents} className="text-[19px] min-[360px]:text-[24px]" />
+      <Value category={category} value={row.value} className="text-[19px] min-[360px]:text-[24px]" />
     </li>
   );
 }
@@ -206,12 +190,12 @@ function BoardRow({ row }: { row: LeaderRow }) {
  * Your row, always in view above the tab bar (layout A's pinned row, kept under B2). Off the board it says how to get
  * on (Michael, Dec 15: you're listed once a pick wins or loses); on it, how far you are from the next rank up.
  */
-function PinnedRow({ me, name }: { me: LeaderRow | null; name: string }) {
+function PinnedRow({ me, name, category }: { me: LeaderRow | null; name: string; category: Category }) {
   const line = !me
     ? "You join the board once a pick wins or loses"
-    : me.behind_rank == null || me.behind_cents == null
+    : me.behind_rank == null || me.behind_value == null
       ? "Top of the board"
-      : `${formatMoney(me.behind_cents)} behind #${me.behind_rank}`;
+      : behindLine(category, me.behind_value, me.behind_rank);
   return (
     <section
       aria-label="Your rank"
@@ -237,7 +221,7 @@ function PinnedRow({ me, name }: { me: LeaderRow | null; name: string }) {
             <span className="truncate text-[15px] font-semibold text-text min-[360px]:text-[16px]">{name}</span>
             <span className="text-[13px] leading-snug text-text-muted">{line}</span>
           </span>
-          {me && <ReturnValue cents={me.return_cents} className="text-[20px] min-[360px]:text-[24px]" />}
+          {me && <Value category={category} value={me.value} className="text-[20px] min-[360px]:text-[24px]" />}
         </div>
       </div>
     </section>
@@ -255,17 +239,16 @@ function Disc({ name }: { name: string }) {
   );
 }
 
-/** Return as on the Picks tab: signed, --win above zero, --loss below, neutral at $0.00. */
-function ReturnValue({ cents, className }: { cents: number; className?: string }) {
+/**
+ * The category's number. Return as on the Picks tab: signed, --win above zero, --loss below, neutral at $0.00. Wins and
+ * Volume aren't a gain or a loss, so they stay --text (design.md §4).
+ */
+function Value({ category, value, className }: { category: Category; value: number; className?: string }) {
+  const tone = category === "return" && value > 0 ? "text-win" : category === "return" && value < 0 ? "text-loss" : "text-text";
   return (
-    <span
-      className={cn(
-        "shrink-0 font-display leading-none font-extrabold tabular-nums",
-        cents > 0 ? "text-win" : cents < 0 ? "text-loss" : "text-text",
-        className,
-      )}
-    >
-      {formatSignedMoney(cents)}
+    <span className={cn("shrink-0 font-display leading-none font-extrabold tabular-nums", tone, className)}>
+      {formatValue(category, value)}
+      {category === "wins" && <span className="sr-only">{value === 1 ? " win" : " wins"}</span>}
     </span>
   );
 }
