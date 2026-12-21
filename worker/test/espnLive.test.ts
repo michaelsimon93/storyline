@@ -74,6 +74,23 @@ test("just after tip-off there's no box score yet: a score row and no players", 
   assert.equal(s.home.score, 76);
 });
 
+// Prod, Dec 19-20 2026: ESPN sent "-" and "--" as a live player's minutes (16 failed runs, 346 more with a game dropped,
+// STO-269). FG parsed fine before minutes threw, so the rest of that row was real counts. Recorded final box scores for
+// those games have no dashes, so this is live-only; the fixture is the recorded live summary with minutes swapped in.
+test("a live player whose minutes ESPN shows as - or -- reads 0 minutes, keeps his stats, and doesn't drop the game", () => {
+  for (const dash of ["--", "-"]) {
+    const d = live(); d.boxscore.players[0].statistics[0].athletes[0].stats[0] = dash;
+    const s = parseLiveSummary(d);
+    assert.deepEqual(s.players.get(SGA), { minutes: 0, points: 9, rebounds: 2, assists: 4, offensiveRebounds: 1, blocks: 0,
+      fouls: 1, fgMade: 3, fgAttempted: 15, threesMade: 1, threesAttempted: 5 }, `minutes ${dash}`);
+    assert.equal(s.home.score, 76, "the game's score is still read");
+  }
+  const odd = live(); odd.boxscore.players[0].statistics[0].athletes[0].stats[0] = "22:14";
+  assert.throws(() => parseLiveSummary(odd), /minutes is not a count/, "any other non-count still fails loudly");
+  const dashedPoints = live(); dashedPoints.boxscore.players[0].statistics[0].athletes[0].stats[1] = "--";
+  assert.throws(() => parseLiveSummary(dashedPoints), /points is not a count/, "only minutes tolerates the dash");
+});
+
 test("reordered stat columns still land in the right place", () => {
   const d = live();
   for (const t of d.boxscore.players) {

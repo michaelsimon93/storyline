@@ -9,6 +9,8 @@
 // - athlete.active means "on the court right now", not "on the roster": it isn't read.
 // - The final summary has no period or clock; the period label comes from the status name.
 // - displayClock is only kept while the period is being played: at a break it still shows the last value ("0.0").
+// - Mid-game ESPN sometimes shows a player's minutes as "-" or "--" while the rest of his row is real counts (prod,
+//   Dec 19-20 2026, STO-269). That reads as 0 minutes; only minutes gets this pass, every other stat stays strict.
 
 type Obj = Record<string, unknown>;
 
@@ -29,6 +31,10 @@ function int(v: unknown, what: string): number {
   const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
   if (typeof n !== "number" || !Number.isInteger(n) || n < 0) throw new Error(`ESPN summary: ${what} is not a count (${String(v)})`);
   return n;
+}
+/** Minutes. ESPN's "-" / "--" (seen live, not on finals) is treated as 0; unverified that it means "none yet" (STO-269). */
+function minutesOf(v: unknown): number {
+  return v === "-" || v === "--" ? 0 : int(v, "minutes");
 }
 /** "7-11" → [7, 11]. */
 function madeOf(v: unknown, what: string): [number, number] {
@@ -131,7 +137,7 @@ export function parseLiveSummary(raw: unknown): LiveSummary {
       const [fgMade, fgAttempted] = madeOf(stats[idx.fg], "FG");
       const [threesMade, threesAttempted] = madeOf(stats[idx.threes], "3PT");
       players.set(id, {
-        minutes: int(stats[idx.minutes], "minutes"), points: int(stats[idx.points], "points"),
+        minutes: minutesOf(stats[idx.minutes]), points: int(stats[idx.points], "points"),
         rebounds: int(stats[idx.rebounds], "rebounds"), assists: int(stats[idx.assists], "assists"),
         offensiveRebounds: int(stats[idx.offensiveRebounds], "offensive rebounds"), blocks: int(stats[idx.blocks], "blocks"),
         fouls: int(stats[idx.fouls], "fouls"), fgMade, fgAttempted, threesMade, threesAttempted,
