@@ -106,7 +106,7 @@ describe("Leaderboard (STO-236)", () => {
     expect(screen.getByText("$1.8K").className).toMatch(/text-text/);
     const pinned = screen.getByRole("region", { name: "Your rank" });
     expect(pinned).toHaveTextContent("Rank 3");
-    expect(pinned).toHaveTextContent("$330 behind #2");
+    expect(pinned).toHaveTextContent("$330.00 behind #2");
     expect(pinned).toHaveTextContent("$90");
     expect(pinned).not.toHaveTextContent("+");
   });

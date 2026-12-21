@@ -53,9 +53,9 @@ export function formatValue(category: Category, value: number): string {
   return formatCompactMoney(value);
 }
 
-/** The pinned row's gap to the next rank up: "$1.36 behind #13", "2 wins behind #3", "$45 behind #3". */
+/** The pinned row's gap to the next rank up: "$1.36 behind #13", "2 wins behind #3", "$12.00 behind #3". Money gaps keep two decimals, like Return's. */
 export function behindLine(category: Category, gap: number, rank: number): string {
-  const amount = category === "return" ? formatMoney(gap) : category === "wins" ? `${gap} ${gap === 1 ? "win" : "wins"}` : formatCompactMoney(gap);
+  const amount = category === "wins" ? `${gap} ${gap === 1 ? "win" : "wins"}` : formatMoney(gap);
   return `${amount} behind #${rank}`;
 }
 
