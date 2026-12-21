@@ -32,7 +32,7 @@ function int(v: unknown, what: string): number {
   if (typeof n !== "number" || !Number.isInteger(n) || n < 0) throw new Error(`ESPN summary: ${what} is not a count (${String(v)})`);
   return n;
 }
-/** Minutes, where ESPN's "-" / "--" (seen live, not on finals) means none yet. */
+/** Minutes. ESPN's "-" / "--" (seen live, not on finals) is treated as 0; unverified that it means "none yet" (STO-269). */
 function minutesOf(v: unknown): number {
   return v === "-" || v === "--" ? 0 : int(v, "minutes");
 }
